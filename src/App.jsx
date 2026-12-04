@@ -80,10 +80,10 @@ const loadTestsScreen = () => import("./components/TestsScreen");
 const loadProgressScreen = () => import("./components/ProgressScreen");
 const loadProfileNewScreen = () => import("./components/ProfileNewScreen");
 
-const StudyScreen = React.lazy(loadStudyScreen);
-const TestsScreen = React.lazy(loadTestsScreen);
-const ProgressScreen = React.lazy(loadProgressScreen);
-const ProfileNewScreen = React.lazy(loadProfileNewScreen);
+const StudyScreen = lazy(loadStudyScreen);
+const TestsScreen = lazy(loadTestsScreen);
+const ProgressScreen = lazy(loadProgressScreen);
+const ProfileNewScreen = lazy(loadProfileNewScreen);
 
 // Seamless background prefetch after first paint so tab switches feel instant
 if (typeof window !== "undefined") {
@@ -13999,6 +13999,7 @@ export default function App() {
       {/* Main content — always fills available width */}
       <div className={showSidebar?"cq-main":""} style={{flex:1,width:"100%",minWidth:0}}>
         <div className="cq-content-wrap" style={{background:T.bg,minHeight:"100dvh"}}>
+          <Suspense fallback={<div style={{minHeight:"100dvh",background:"#FFFCF3"}}/>}>
 
           {screen==="landing"&&(
             <WelcomeScreen
@@ -14157,7 +14158,7 @@ export default function App() {
           )}
           {screen==="editprofile"&&user&&<EditProfileScreen user={user} onBack={()=>setScreen("profile")} onSave={updated=>{setUser(updated);UserCache.set(updated);setScreen("profile");}} dark={dark} setDark={setDark} T={T} showToast={show}/>}
           {screen==="founder"&&user&&isFounder(user)&&<FounderDashboardScreen onBack={()=>setScreen("profile")} T={T} showToast={show}/>}
-
+          </Suspense>
         </div>
       </div>
 

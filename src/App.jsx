@@ -5930,6 +5930,7 @@ function ExamScreen({config,user,onEnd,onQuit,onLimitHit,dark,setDark,T,navOffse
         return;
       }
     }
+    if(typeof navigator!=="undefined"&&navigator.vibrate)navigator.vibrate(12);
     setAnswers(a=>({...a,[current]:opt}));
     setLastAnswer(opt);
     setTimeout(()=>setLastAnswer(null),300);

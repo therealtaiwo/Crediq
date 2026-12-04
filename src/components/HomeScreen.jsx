@@ -465,88 +465,83 @@ export default function HomeScreen({
               </div>
             )}
 
-            {/* Notification Cards List */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              {notifications.map((item) => (
-                <div
+            {/* Clean Editorial Notification Feed (Zero Card Overload — iOS / Linear style) */}
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {notifications.map((item, idx) => (
+                <button
                   key={item.id}
+                  type="button"
+                  onClick={() => handleNotifItemAction(item)}
                   style={{
-                    background: "#FFFFFF",
-                    border: "1px solid #E4E8E3",
-                    borderRadius: "18px",
-                    padding: "16px",
-                    boxShadow: "var(--cq-shadow-card)",
+                    width: "100%",
+                    textAlign: "left",
+                    background: "transparent",
+                    border: "none",
+                    borderTop: idx === 0 ? "1px solid #E8ECE7" : "none",
+                    borderBottom: "1px solid #E8ECE7",
+                    padding: "14px 4px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "12px",
+                    fontFamily: "'Onest', sans-serif",
                   }}
                 >
-                  <div
+                  <span
                     style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      marginBottom: "6px",
+                      width: "8px",
+                      height: "8px",
+                      borderRadius: "50%",
+                      background: item.tagColor === "#FAB008" ? "#FAB008" : "#16684A",
+                      marginTop: "7px",
+                      flexShrink: 0,
                     }}
-                  >
-                    <span
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
                       style={{
-                        fontSize: "11px",
-                        fontWeight: 800,
-                        letterSpacing: "0.06em",
-                        color: item.tagColor === "#FAB008" ? "#B88100" : item.tagColor,
-                        background:
-                          item.tagColor === "#FAB008" ? "#FDF3D7" : "#E8EFEA",
-                        padding: "3px 10px",
-                        borderRadius: "999px",
+                        display: "flex",
+                        alignItems: "baseline",
+                        justifyContent: "space-between",
+                        gap: "8px",
+                        marginBottom: "3px",
                       }}
                     >
-                      {item.tag}
-                    </span>
-                    <span style={{ fontSize: "12px", color: "#56645E", fontWeight: 500 }}>
-                      {item.timeLabel}
+                      <span
+                        style={{
+                          fontSize: "15px",
+                          fontWeight: 800,
+                          color: "#0B4644",
+                          lineHeight: 1.25,
+                        }}
+                      >
+                        {item.title}
+                      </span>
+                      <span style={{ fontSize: "11.5px", color: "#7A8983", fontWeight: 600, flexShrink: 0 }}>
+                        {item.timeLabel}
+                      </span>
+                    </div>
+                    <p
+                      style={{
+                        fontSize: "13.5px",
+                        color: "#56645E",
+                        lineHeight: 1.44,
+                        margin: "0 0 6px",
+                      }}
+                    >
+                      {item.body}
+                    </p>
+                    <span
+                      style={{
+                        fontSize: "12.5px",
+                        fontWeight: 800,
+                        color: "#16684A",
+                      }}
+                    >
+                      {item.ctaLabel || "Open"} →
                     </span>
                   </div>
-
-                  <div
-                    style={{
-                      fontSize: "16.5px",
-                      fontWeight: 800,
-                      color: "#0B4644",
-                      marginBottom: "4px",
-                    }}
-                  >
-                    {item.title}
-                  </div>
-                  <p
-                    style={{
-                      fontSize: "13.5px",
-                      color: "#56645E",
-                      lineHeight: 1.44,
-                      marginBottom: "12px",
-                    }}
-                  >
-                    {item.body}
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={() => handleNotifItemAction(item)}
-                    style={{
-                      background: "#E8EFEA",
-                      border: "none",
-                      borderRadius: "11px",
-                      padding: "8px 14px",
-                      fontSize: "13px",
-                      fontWeight: 800,
-                      color: "#0B4644",
-                      cursor: "pointer",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    <span>{item.ctaLabel}</span>
-                    <span>→</span>
-                  </button>
-                </div>
+                </button>
               ))}
             </div>
           </div>

@@ -13361,6 +13361,11 @@ export default function App() {
   const [historyLoaded,setHistoryLoaded]=useState(true);
   const [streak,setStreak]=useState({count:0,studiedToday:false});
   const {toasts,show}=useToast();
+
+  // Always reset scroll to top on every screen change (e.g., Onboarding -> Home)
+  useEffect(()=>{
+    window.scrollTo({top:0,left:0,behavior:"instant"});
+  },[screen]);
   const T=dark?DARK:LIGHT;
   const userDocUnsub=useRef(null);
 

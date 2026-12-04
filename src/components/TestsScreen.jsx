@@ -8,6 +8,7 @@ import {
   TestModeBrandIcon,
 } from "./CrediQIcons";
 import { getCurriculumForSubject } from "../data/studyCurriculum";
+import { PurposefulPrepLoader } from "./MotionPrimitives";
 
 // ─── FOUR STUDENT-FACING MODES (Natural Student Copy, Custom Brand SVG Icons) ─
 const TEST_MODES = [
@@ -85,6 +86,7 @@ export default function TestsScreen({
   const [customTimeMins, setCustomTimeMins] = useState(25);
   const [theoryCount, setTheoryCount] = useState(2);
   const [theoryYear, setTheoryYear] = useState("all");
+  const [preparingHall, setPreparingHall] = useState(null);
   const [mockScope, setMockScope] = useState(
     activeTrack === "JAMB" ? "full_utme" : "single_subject"
   );
@@ -126,7 +128,7 @@ export default function TestsScreen({
     return shuffled.slice(0, count).map((q) => ({ ...q, subject: subjectName }));
   };
 
-  const handleLaunchMode = () => {
+  const runLaunchNow = () => {
     if (activeTrack === "JUPEB" && paperFormat === "theory" && onOpenTheory) {
       onOpenTheory({
         subject: selectedSubject,
@@ -239,6 +241,47 @@ export default function TestsScreen({
   };
 
   const activeModeObj = TEST_MODES.find((m) => m.id === selectedMode) || TEST_MODES[0];
+
+  const handleLaunchMode = () => {
+    if (!qbHasData && !(activeTrack === "JUPEB" && paperFormat === "theory")) {
+      if (onRetryLoad) onRetryLoad();
+      return;
+    }
+    const label =
+      paperFormat === "theory"
+        ? `${selectedSubject} Theory Paper`
+        : `${selectedSubject} · ${activeModeObj.title}`;
+    setPreparingHall(label);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    setTimeout(() => {
+      setPreparingHall(null);
+      runLaunchNow();
+    }, 1350);
+  };
+
+  if (preparingHall) {
+    return (
+      <PurposefulPrepLoader
+        eyebrow={`${activeTrack} EXAM HALL`}
+        title="Arranging your exam hall"
+        subtitle={preparingHall}
+        steps={[
+          "Arranging your seat & exam sheet…",
+          "Pulling verified past questions…",
+          "Setting your exam timer…",
+        ]}
+        mascot={
+          <QMascotImage
+            pose="attentive"
+            priority={true}
+            size={384}
+            alt="Q arranging the exam hall"
+            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+          />
+        }
+      />
+    );
+  }
 
   return (
     <div className="cq-page-shell">

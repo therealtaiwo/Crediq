@@ -15,6 +15,7 @@ import {
 import { getCurriculumForSubject } from "../data/studyCurriculum";
 import { filterHistoryForTrack } from "../services/supabaseBridge";
 import TopicVisualDiagram from "./TopicVisualDiagram";
+import { PurposefulPrepLoader } from "./MotionPrimitives";
 
 // ─── CLASSIC SOLID GOLD PLAY BUTTON (Exact Match to Screenshot 1) ────────────
 function ClassicGoldPlayButton({ onClick, label = "Start topic" }) {
@@ -104,18 +105,20 @@ function pickBestQVoice() {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices() || [];
   const en = voices.filter((v) => /^en/i.test(v.lang));
-  const preferred = [
-    /Natural/i,
-    /Google UK English Female/i,
-    /Google US English/i,
-    /Aria|Jenny|Libby|Sonia|Ryan/i,
-    /Samantha|Daniel|Karen/i,
+  // Strictly prefer youthful, energetic male peer voices (19-year-old past student vibe — never female/auntie)
+  const excludeFemale = /Female|Zira|Samantha|Victoria|Jenny|Aria|Sonia|Libby|Karen|Moira|Tessa|Fiona|Hazel|Susan|Catherine|Linda|Heera/i;
+  const malePool = en.filter((v) => !excludeFemale.test(v.name));
+  const preferredYoungMale = [
+    /Ryan.*Natural|Guy.*Natural|Christopher.*Natural|Andrew.*Natural|Brian.*Natural/i,
+    /Google UK English Male/i,
+    /Ryan|Guy|Christopher|Andrew|Liam|Aaron|Alex|Daniel|David|Mark|George/i,
+    /Male/i,
   ];
-  for (const pat of preferred) {
-    const match = en.find((v) => pat.test(v.name));
+  for (const pat of preferredYoungMale) {
+    const match = malePool.find((v) => pat.test(v.name));
     if (match) return match;
   }
-  return en[0] || voices[0] || null;
+  return malePool[0] || en[0] || voices[0] || null;
 }
 
 // ─── SUBTLE COMPACT LISTEN PILL (Custom Brand Speaker SVG — Zero Emojis) ────
@@ -139,9 +142,9 @@ function QVoiceStudyPill({ textToRead = "", topicTitle = "" }) {
       setSpeaking(false);
       return;
     }
-    let rate = 0.98;
+    let rate = 1.04;
     try {
-      rate = Number(localStorage.getItem("cq_voice_rate")) || 0.98;
+      rate = Number(localStorage.getItem("cq_voice_rate")) || 1.04;
     } catch {}
     window.speechSynthesis.cancel();
     const spokenText = prepareTextForQVoice(textToRead);
@@ -149,7 +152,7 @@ function QVoiceStudyPill({ textToRead = "", topicTitle = "" }) {
     const bestVoice = pickBestQVoice();
     if (bestVoice) u.voice = bestVoice;
     u.rate = rate;
-    u.pitch = 1.03;
+    u.pitch = 1.08;
     u.onend = () => setSpeaking(false);
     u.onerror = () => setSpeaking(false);
     utterRef.current = u;
@@ -762,24 +765,28 @@ export default function StudyScreen({
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     let loadedNotes = null;
+    const minDelay = new Promise((r) => setTimeout(r, 1150));
     if (fetchTopicNotes) {
       try {
-        const res = await Promise.race([
-          fetchTopicNotes({
-            subject: selectedSubject,
-            topic: topic.title,
-            courseCode,
-            courseName: topic.title,
-            examTrack: activeTrack,
-            studyStyle: "textbook",
-            keywords: [],
-          }),
-          new Promise((resolve) => setTimeout(() => resolve({ text: null }), 25000)),
+        const [res] = await Promise.all([
+          Promise.race([
+            fetchTopicNotes({
+              subject: selectedSubject,
+              topic: topic.title,
+              courseCode,
+              courseName: topic.title,
+              examTrack: activeTrack,
+              studyStyle: "textbook",
+              keywords: [],
+            }),
+            new Promise((resolve) => setTimeout(() => resolve({ text: null }), 25000)),
+          ]),
+          minDelay,
         ]);
         if (res?.text) loadedNotes = res.text;
       } catch {}
     } else {
-      await new Promise((r) => setTimeout(r, 480));
+      await minDelay;
     }
 
     setActiveTopicFlow((prev) =>
@@ -793,67 +800,25 @@ export default function StudyScreen({
   if (activeTopicFlow && activeTopicFlow.step === "preparing") {
     const { topic, courseCode } = activeTopicFlow;
     return (
-      <div
-        className="cq-page-shell"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: "85dvh",
-        }}
-      >
-        <div
-          className="cq-container"
-          style={{
-            textAlign: "center",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-          }}
-        >
-          <motion.div
-            initial={{ scale: 0.85, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1, y: [0, -8, 0] }}
-            transition={{ duration: 0.5 }}
-            style={{ width: "156px", height: "156px", marginBottom: "14px" }}
-          >
-            <QMascotImage
-              pose="thinking"
-              priority={true}
-              size={384}
-              alt="Q preparing your lesson"
-              style={{ width: "100%", height: "100%", objectFit: "contain" }}
-            />
-          </motion.div>
-
-          <div
-            style={{
-              fontSize: "12px",
-              fontWeight: 800,
-              color: "#16684A",
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              marginBottom: "6px",
-            }}
-          >
-            {activeTrack} · {courseCode}
-          </div>
-          <h2
-            style={{
-              fontSize: "26px",
-              fontWeight: 800,
-              color: "#0B4644",
-              marginBottom: "6px",
-            }}
-          >
-            Setting up your lesson<span className="cq-gold-dot">.</span>
-          </h2>
-          <p style={{ fontSize: "15px", color: "#56645E", maxWidth: "290px" }}>
-            Preparing visual diagrams and examples for{" "}
-            <strong style={{ color: "#0B4644" }}>{topic.title}</strong>...
-          </p>
-        </div>
-      </div>
+      <PurposefulPrepLoader
+        eyebrow={`${activeTrack} · ${courseCode}`}
+        title="Preparing your classroom"
+        subtitle={topic.title}
+        steps={[
+          "Wiping the board & setting up notes…",
+          "Drawing diagrams & key formulas…",
+          "Opening your lesson…",
+        ]}
+        mascot={
+          <QMascotImage
+            pose="thinking"
+            priority={true}
+            size={384}
+            alt="Q preparing your classroom"
+            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+          />
+        }
+      />
     );
   }
 

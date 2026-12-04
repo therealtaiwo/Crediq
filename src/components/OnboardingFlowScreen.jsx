@@ -552,11 +552,12 @@ export default function OnboardingFlowScreen({
   onSignIn,
 }) {
   // Stages:
-  // "welcome" -> "ask_name" -> "step1_prep" -> "step2_subjects" ->
-  //   BOTH:  "distinct_setup" -> "shared_foundation" -> "utme_glance" -> "jupeb_glance" -> "step3_ready"
-  //   JAMB:  "utme_glance" -> "step3_ready"
-  //   JUPEB: "jupeb_glance" -> "step3_ready"
+  // Streamlined 4-step cinematic onboarding (zero Continue-Continue-Continue fatigue)
   const [stage, setStage] = useState(initialShowWelcome ? "welcome" : "ask_name");
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [stage]);
 
   const [learnerName, setLearnerName] = useState(() => {
     const existing = user?.name?.trim();
@@ -632,13 +633,7 @@ export default function OnboardingFlowScreen({
 
   const handleStep2Continue = () => {
     if (!isStep2Valid) return;
-    if (isBoth) {
-      setStage("distinct_setup");
-    } else if (hasJamb) {
-      setStage("utme_glance");
-    } else {
-      setStage("jupeb_glance");
-    }
+    setStage("step3_ready");
   };
 
   const uniqueConfiguredSubjects = useMemo(() => {
@@ -1280,24 +1275,28 @@ export default function OnboardingFlowScreen({
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={!isStep2Valid}
-            onClick={handleStep2Continue}
-            style={{
-              width: "100%",
-              height: "58px",
-              borderRadius: "16px",
-              background: isStep2Valid ? "#0B4644" : "#7A948E",
-              color: isStep2Valid ? "#FFFFFF" : "rgba(255,255,255,0.75)",
-              border: "none",
-              fontSize: "18px",
-              fontWeight: 700,
-              cursor: isStep2Valid ? "pointer" : "not-allowed",
-            }}
-          >
-            Continue
-          </button>
+          <div style={{ position: "sticky", bottom: "14px", paddingTop: "10px", background: "linear-gradient(180deg, rgba(255,252,243,0) 0%, #FFFCF3 28%)" }}>
+            <button
+              type="button"
+              disabled={!isStep2Valid}
+              onClick={handleStep2Continue}
+              className="btn-press"
+              style={{
+                width: "100%",
+                height: "58px",
+                borderRadius: "16px",
+                background: isStep2Valid ? "#0B4644" : "#7A948E",
+                color: isStep2Valid ? "#FFFFFF" : "rgba(255,255,255,0.75)",
+                border: "none",
+                fontSize: "18px",
+                fontWeight: 700,
+                cursor: isStep2Valid ? "pointer" : "not-allowed",
+                boxShadow: isStep2Valid ? "0 10px 24px rgba(11,70,68,0.2)" : "none",
+              }}
+            >
+              Continue →
+            </button>
+          </div>
         </div>
       </div>
     );

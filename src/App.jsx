@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment, lazy, Suspense } from "react";
+import { AnimatedNumber } from "./components/MotionPrimitives";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, Play, Target, BarChart2, Shuffle, Flame, Sun, Moon, LogOut,
@@ -8669,7 +8670,7 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
                   <span>SESSION COMPLETE · {(subject==="Mixed"?"EXAM MOCK":subject).toUpperCase()}</span>
                 </div>
                 <div style={{fontSize:52,fontWeight:800,color:"#FAB008",lineHeight:1,letterSpacing:"-0.03em"}}>
-                  {pct}%
+                  <AnimatedNumber value={pct} suffix="%" duration={900}/>
                 </div>
                 <div style={{fontSize:15,fontWeight:700,color:"#FFFFFF",marginTop:6}}>
                   {correct} of {total} correct · Grade {g}

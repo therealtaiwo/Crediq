@@ -8,7 +8,7 @@ import {
   TestModeBrandIcon,
 } from "./CrediQIcons";
 import { getCurriculumForSubject } from "../data/studyCurriculum";
-import { PurposefulPrepLoader } from "./MotionPrimitives";
+import { ExamDeskBriefLoader } from "./MotionPrimitives";
 
 // ─── FOUR STUDENT-FACING MODES (Natural Student Copy, Custom Brand SVG Icons) ─
 const TEST_MODES = [
@@ -247,35 +247,73 @@ export default function TestsScreen({
       if (onRetryLoad) onRetryLoad();
       return;
     }
-    const label =
-      paperFormat === "theory"
-        ? `${selectedSubject} Theory Paper`
-        : `${selectedSubject} · ${activeModeObj.title}`;
-    setPreparingHall(label);
+
+    let briefMeta = {
+      subject: selectedSubject,
+      modeTitle: activeModeObj.title,
+      questionCountLabel: "30",
+      timeLabel: activeTrack === "JAMB" ? "25m" : "30m",
+      paceLabel: activeTrack === "JAMB" ? "40s / Q" : "60s / Q",
+    };
+
+    if (paperFormat === "theory") {
+      briefMeta = {
+        subject: selectedSubject,
+        modeTitle: theoryCount === 4 ? "Full Theory Paper" : "Quick Theory Paper",
+        questionCountLabel: `${theoryCount} Written`,
+        timeLabel: theoryCount === 4 ? "40m" : "20m",
+        paceLabel: "Rubric Mark",
+      };
+    } else if (selectedMode === "guided") {
+      briefMeta = {
+        subject: selectedSubject,
+        modeTitle: "Guided Practice",
+        questionCountLabel: "15",
+        timeLabel: "Untimed",
+        paceLabel: "With Hints",
+      };
+    } else if (selectedMode === "mock") {
+      const isFullUtme = activeTrack === "JAMB" && mockScope === "full_utme";
+      briefMeta = {
+        subject: isFullUtme ? "2026 UTME Full Mock" : selectedSubject,
+        modeTitle: isFullUtme ? "4 Subjects Combined" : `${activeTrack} Exam Mock`,
+        questionCountLabel: isFullUtme ? "180" : activeTrack === "JAMB" ? (selectedSubject === "Use of English" ? "60" : "40") : "50",
+        timeLabel: isFullUtme ? "120m" : activeTrack === "JAMB" ? "40m" : "60m",
+        paceLabel: activeTrack === "JAMB" ? "40s / Q" : "60s / Q",
+      };
+    } else if (selectedMode === "custom") {
+      briefMeta = {
+        subject: selectedSubject,
+        modeTitle: selectedTopic === "all" ? "Custom Practice" : selectedTopic,
+        questionCountLabel: String(customCount),
+        timeLabel: customTimeMins > 0 ? `${customTimeMins}m` : "Untimed",
+        paceLabel: customTimeMins > 0 ? `${Math.round((customTimeMins * 60) / customCount)}s / Q` : "Your Pace",
+      };
+    }
+
+    setPreparingHall(briefMeta);
     window.scrollTo({ top: 0, behavior: "instant" });
     setTimeout(() => {
       setPreparingHall(null);
       runLaunchNow();
-    }, 1350);
+    }, 2650);
   };
 
   if (preparingHall) {
     return (
-      <PurposefulPrepLoader
-        eyebrow={`${activeTrack} EXAM HALL`}
-        title="Arranging your exam hall"
-        subtitle={preparingHall}
-        steps={[
-          "Arranging your seat & exam sheet…",
-          "Pulling verified past questions…",
-          "Setting your exam timer…",
-        ]}
+      <ExamDeskBriefLoader
+        examTrack={activeTrack}
+        subject={preparingHall.subject}
+        modeTitle={preparingHall.modeTitle}
+        questionCountLabel={preparingHall.questionCountLabel}
+        timeLabel={preparingHall.timeLabel}
+        paceLabel={preparingHall.paceLabel}
         mascot={
           <QMascotImage
             pose="attentive"
             priority={true}
-            size={384}
-            alt="Q arranging the exam hall"
+            size={256}
+            alt="Q briefing you before the exam"
             style={{ width: "100%", height: "100%", objectFit: "contain" }}
           />
         }

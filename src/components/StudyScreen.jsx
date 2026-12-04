@@ -15,7 +15,7 @@ import {
 import { getCurriculumForSubject } from "../data/studyCurriculum";
 import { filterHistoryForTrack } from "../services/supabaseBridge";
 import TopicVisualDiagram from "./TopicVisualDiagram";
-import { PurposefulPrepLoader } from "./MotionPrimitives";
+import { ClassroomSketchLoader } from "./MotionPrimitives";
 
 // ─── CLASSIC SOLID GOLD PLAY BUTTON (Exact Match to Screenshot 1) ────────────
 function ClassicGoldPlayButton({ onClick, label = "Start topic" }) {
@@ -765,7 +765,7 @@ export default function StudyScreen({
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     let loadedNotes = null;
-    const minDelay = new Promise((r) => setTimeout(r, 1150));
+    const minDelay = new Promise((r) => setTimeout(r, 2650));
     if (fetchTopicNotes) {
       try {
         const [res] = await Promise.all([
@@ -796,25 +796,19 @@ export default function StudyScreen({
     );
   };
 
-  // ── Q CLASSROOM PREPARATION LOADER ─────────────────────────────────────────
+  // ── Q LIVE CHALKBOARD SKETCH LOADER (~2.65s Readable Pace) ────────────────
   if (activeTopicFlow && activeTopicFlow.step === "preparing") {
     const { topic, courseCode } = activeTopicFlow;
     return (
-      <PurposefulPrepLoader
-        eyebrow={`${activeTrack} · ${courseCode}`}
-        title="Preparing your classroom"
-        subtitle={topic.title}
-        steps={[
-          "Wiping the board & setting up notes…",
-          "Drawing diagrams & key formulas…",
-          "Opening your lesson…",
-        ]}
+      <ClassroomSketchLoader
+        courseLabel={`${activeTrack} · ${courseCode}`}
+        topicTitle={topic.title}
         mascot={
           <QMascotImage
-            pose="thinking"
+            pose="helpful"
             priority={true}
-            size={384}
-            alt="Q preparing your classroom"
+            size={256}
+            alt="Q sketching your lesson on the board"
             style={{ width: "100%", height: "100%", objectFit: "contain" }}
           />
         }

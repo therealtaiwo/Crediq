@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
 import { QMascotImage } from "./CrediQIcons";
-import { PurposefulPrepLoader } from "./MotionPrimitives";
+import { PlanRevealCinema } from "./MotionPrimitives";
+import { getDaysUntilExam } from "../config/examConfig";
 import { saveLearnerOnboardingAndPaths } from "../services/supabaseBridge";
 
 // ─── OFFICIAL SUBJECT LISTS (Matched to Screenshots & Supabase Subject Catalogs) ───
@@ -636,15 +637,6 @@ export default function OnboardingFlowScreen({
     if (!isStep2Valid) return;
     setStage("building_plan");
   };
-
-  // Auto-advance the 2.2s Cal AI-style animated plan builder into step3_ready
-  useEffect(() => {
-    if (stage !== "building_plan") return;
-    const t = setTimeout(() => {
-      setStage("step3_ready");
-    }, 2200);
-    return () => clearTimeout(t);
-  }, [stage]);
 
   const uniqueConfiguredSubjects = useMemo(() => {
     const list = [];
@@ -1312,25 +1304,24 @@ export default function OnboardingFlowScreen({
     );
   }
 
-  // ── STAGE 2.5: CAL AI-STYLE 2.2s ANIMATED PLAN BUILDER ────────────────────
+  // ── STAGE 2.5: DARK-STAGE PERSONAL PLAN LOCK-IN (User-Paced Exit — Never Auto-Skips!) ─
   if (stage === "building_plan") {
     const examLabel = isBoth ? "JAMB + JUPEB" : hasJamb ? "JAMB UTME" : "JUPEB";
+    const daysLeft = getDaysUntilExam(hasJamb ? "JAMB" : "JUPEB");
     return (
-      <PurposefulPrepLoader
-        eyebrow={`${examLabel} PERSONAL PLAN`}
-        title="Building your study plan"
-        subtitle={`${uniqueConfiguredSubjects.length} subjects · Daily 15-min goal`}
-        steps={[
-          `Locking in ${uniqueConfiguredSubjects.slice(0, 2).join(", ")}${uniqueConfiguredSubjects.length > 2 ? " & more" : ""}…`,
-          "Setting your exam countdown…",
-          "Your personal plan is ready!",
-        ]}
-        mascot={
+      <PlanRevealCinema
+        learnerName={learnerName || user?.name || "Scholar"}
+        examLabel={examLabel}
+        daysLeft={daysLeft}
+        subjects={uniqueConfiguredSubjects}
+        saving={saving}
+        onComplete={handleCompleteOnboarding}
+        mascotReady={
           <QMascotImage
-            pose="proud"
+            pose="celebration"
             priority={true}
             size={384}
-            alt="Q building your study plan"
+            alt="Q celebrating your locked-in plan"
             style={{ width: "100%", height: "100%", objectFit: "contain" }}
           />
         }

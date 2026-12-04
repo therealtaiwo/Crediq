@@ -8051,9 +8051,24 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,resumeSession,onRe
     setTheoryQLoading(false);
   };
 
+  const [comboStreak,setComboStreak]=useState(0);
+
   const pickOption=letter=>{
     if(revealed)return;
     setSelectedOpt(letter);setRevealed(true);
+    const curQ=session?.[idx];
+    const right=curQ&&answersMatch(letter,curQ.correctAnswer);
+    if(right){
+      const nextStreak=comboStreak+1;
+      setComboStreak(nextStreak);
+      try{
+        if(typeof navigator!=="undefined"&&navigator.vibrate){
+          navigator.vibrate(nextStreak>=3?[14,36,20]:12);
+        }
+      }catch{}
+    }else{
+      setComboStreak(0);
+    }
   };
 
   const next=()=>{
@@ -8302,10 +8317,22 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,resumeSession,onRe
 
         {revealed&&(
           <div className="fi1" style={{marginTop:16}}>
-            <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
-              {isCorrect
-                ?<><CheckCircle size={18} color="#16684A"/><span style={{color:"#16684A",fontSize:14,fontWeight:800}}>Spot on — that’s correct!</span></>
-                :<><AlertCircle size={18} color="#C93B2B"/><span style={{color:"#C93B2B",fontSize:14,fontWeight:800}}>Not quite — correct answer is {q.correctAnswer}</span></>}
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,marginBottom:10}}>
+              <div style={{display:"flex",alignItems:"center",gap:8}}>
+                {isCorrect
+                  ?<><CheckCircle size={18} color="#16684A"/><span style={{color:"#16684A",fontSize:14,fontWeight:800}}>Spot on — that’s correct!</span></>
+                  :<><AlertCircle size={18} color="#C93B2B"/><span style={{color:"#C93B2B",fontSize:14,fontWeight:800}}>Not quite — correct answer is {q.correctAnswer}</span></>}
+              </div>
+              {isCorrect&&comboStreak>=3&&(
+                <motion.span
+                  initial={{scale:0.7,opacity:0,y:6}}
+                  animate={{scale:1,opacity:1,y:0}}
+                  transition={{type:"spring",stiffness:440,damping:18}}
+                  style={{background:"#FAB008",color:"#0B4644",fontSize:11.5,fontWeight:900,padding:"4px 11px",borderRadius:999,letterSpacing:"0.04em",boxShadow:"0 4px 12px rgba(250,176,8,0.28)"}}
+                >
+                  ★ {comboStreak} IN A ROW!
+                </motion.span>
+              )}
             </div>
             {q.explanation&&(
               <div style={{padding:16,borderRadius:18,background:"#FFFFFF",border:"1.5px solid #E4E8E3",fontSize:14.5,lineHeight:1.58,color:"#0B4644",whiteSpace:"pre-wrap",marginBottom:6}}>
@@ -8656,50 +8683,81 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
             </button>
           </div>
 
-          {/* Hero Score Card in Deep Forest + Gold + Q Mascot */}
+          {/* 3-Beat Duolingo-Choreographed Hero Score Card */}
           <motion.div
-            initial={{opacity:0,y:14}}
-            animate={{opacity:1,y:0}}
-            transition={{duration:0.38,ease:EASE}}
-            style={{background:"linear-gradient(145deg, #0B4644 0%, #0E5651 100%)",borderRadius:26,padding:"22px 20px",color:"#FFFFFF",marginBottom:16,boxShadow:"0 14px 34px rgba(11,70,68,0.2)"}}
+            initial={{opacity:0,y:16,scale:0.98}}
+            animate={{opacity:1,y:0,scale:1}}
+            transition={{duration:0.42,ease:EASE}}
+            style={{background:"radial-gradient(circle at 85% 20%, rgba(250,176,8,0.16) 0%, rgba(11,70,68,0) 52%), linear-gradient(155deg, #07312F 0%, #0B4644 58%, #0E5651 100%)",borderRadius:28,padding:"24px 22px 22px",color:"#FFFFFF",marginBottom:16,boxShadow:"0 16px 38px rgba(11,70,68,0.22)"}}
           >
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:14,marginBottom:16}}>
               <div>
-                <div style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.08em",marginBottom:6}}>
+                <div style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.08em",marginBottom:8}}>
                   <GoldStarIcon size={13}/>
                   <span>SESSION COMPLETE · {(subject==="Mixed"?"EXAM MOCK":subject).toUpperCase()}</span>
                 </div>
-                <div style={{fontSize:52,fontWeight:800,color:"#FAB008",lineHeight:1,letterSpacing:"-0.03em"}}>
-                  <AnimatedNumber value={pct} suffix="%" duration={900}/>
+
+                {/* BEAT 1 (0.0s -> 1.55s): Slow Haptic Score Count-Up */}
+                <div style={{fontSize:58,fontWeight:800,color:"#FAB008",lineHeight:0.98,letterSpacing:"-0.035em"}}>
+                  <AnimatedNumber value={pct} suffix="%" duration={1550} hapticTicks={true}/>
                 </div>
-                <div style={{fontSize:15,fontWeight:700,color:"#FFFFFF",marginTop:6}}>
-                  {correct} of {total} correct · Grade {g}
-                </div>
-                {postReadiness>0&&(
-                  <div style={{fontSize:13,fontWeight:600,color:"rgba(255,252,243,0.8)",marginTop:4}}>
-                    {readinessDelta>0
-                      ?`Readiness moved ${preReadiness}% → ${postReadiness}% (+${readinessDelta}%)`
-                      :`Current readiness: ${postReadiness}%`}
-                  </div>
-                )}
+
+                {/* BEAT 2 (1.45s): Grade Stamp + Correct Ratio Spring In */}
+                <motion.div
+                  initial={{opacity:0,y:8,scale:0.92}}
+                  animate={{opacity:1,y:0,scale:1}}
+                  transition={{delay:1.42,type:"spring",stiffness:420,damping:22}}
+                  style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:10}}
+                >
+                  <span style={{background:"#FAB008",color:"#0B4644",fontSize:12,fontWeight:900,padding:"3px 10px",borderRadius:999,letterSpacing:"0.04em"}}>
+                    GRADE {g}
+                  </span>
+                  <span style={{fontSize:14.5,fontWeight:700,color:"#FFFCF3"}}>
+                    {correct} of {total} correct
+                  </span>
+                </motion.div>
               </div>
 
-              <div style={{width:96,height:96,flexShrink:0}}>
+              {/* BEAT 2 (1.45s): Q Celebration / Reaction Mascot */}
+              <motion.div
+                initial={{opacity:0,scale:0.68,rotate:-8}}
+                animate={{opacity:1,scale:1,rotate:0}}
+                transition={{delay:1.42,type:"spring",stiffness:380,damping:18}}
+                style={{width:104,height:104,flexShrink:0}}
+              >
                 <QMascotImage pose={qPose} size={256} alt="Q reacting to your session" style={{width:"100%",height:"100%",objectFit:"contain"}}/>
-              </div>
+              </motion.div>
             </div>
 
-            <div style={{background:"rgba(255,255,255,0.1)",borderRadius:14,padding:"12px 14px",fontSize:13.5,lineHeight:1.45,color:"rgba(255,252,243,0.94)"}}>
-              {isCelebration
-                ?(sortedWrongTopics[0]?`Strong work! Only a couple of slips came from ${sortedWrongTopics[0][0]}.`:"Clean run — your grasp of these questions is solid.")
-                :(sortedWrongTopics[0]?`Good effort showing up. Tightening ${sortedWrongTopics[0][0]} is your fastest jump from here.`:"Review the missed questions below so the exact concepts stick.")}
-            </div>
+            {/* BEAT 3 (1.95s): Progress Reward Delta Pill + Q Takeaway */}
+            <motion.div
+              initial={{opacity:0,y:12}}
+              animate={{opacity:1,y:0}}
+              transition={{delay:1.92,duration:0.38,ease:EASE}}
+            >
+              <div style={{display:"inline-flex",alignItems:"center",gap:7,background:"rgba(250,176,8,0.16)",border:"1px solid rgba(250,176,8,0.42)",borderRadius:999,padding:"5px 12px",fontSize:12,fontWeight:800,color:"#FAB008",marginBottom:10}}>
+                <span>★</span>
+                <span>
+                  {readinessDelta>0
+                    ?`+${readinessDelta}% Readiness Jump (${preReadiness}% → ${postReadiness}%)`
+                    :pct>=70
+                    ?`Strong Mastery · ${correct * 2}+ Exam Marks Locked`
+                    :`+${correct} Verified Questions Practised`}
+                </span>
+              </div>
+
+              <div style={{background:"rgba(255,252,243,0.09)",border:"1px solid rgba(255,252,243,0.14)",borderRadius:16,padding:"12px 14px",fontSize:13.5,lineHeight:1.48,color:"rgba(255,252,243,0.95)"}}>
+                {isCelebration
+                  ?(sortedWrongTopics[0]?`Strong work! Only a couple of slips came from ${sortedWrongTopics[0][0]}.`:"Clean run — your grasp of these questions is solid.")
+                  :(sortedWrongTopics[0]?`Good effort showing up. Tightening ${sortedWrongTopics[0][0]} is your fastest jump from here.`:"Review the missed questions below so the exact concepts stick.")}
+              </div>
+            </motion.div>
           </motion.div>
 
           {hitLimit&&(
             <div style={{background:"#FFFDF6",border:"1.5px solid #FAB008",borderRadius:16,padding:"14px 16px",marginBottom:14,textAlign:"center"}}>
               <div style={{fontSize:13,fontWeight:800,color:"#0B4644",marginBottom:3}}>Daily free drill limit reached</div>
-              <div style={{fontSize:12.5,color:"#56645E"}}>Activate CrediQ Pass (₦700/mo) for unlimited daily drills.</div>
+              <div style={{fontSize:12.5,color:"#56645E"}}>Activate CrediQ Pass (₦690/mo) for unlimited daily drills.</div>
             </div>
           )}
 

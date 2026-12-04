@@ -1,0 +1,75 @@
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CREDIQ MOTION & TACTILE MICRO-INTERACTIONS
+   Apple HIG + Duolingo-inspired spring press, hover lift, and smooth fills
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.cq-nbs-cta,
+.cq-subject-card,
+.cq-exam-pill,
+.cq-bottom-tab,
+.cq-side-tab,
+.btn-press {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease !important;
+  will-change: transform;
+}
+
+.cq-nbs-cta:active,
+.cq-subject-card:active,
+.cq-exam-pill:active,
+.cq-bottom-tab:active,
+.cq-side-tab:active,
+.btn-press:active {
+  transform: scale(0.968) translateY(1px) !important;
+}
+
+@media (hover: hover) {
+  .cq-nbs-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(250, 176, 8, 0.32);
+  }
+  .cq-subject-card:hover {
+    transform: translateY(-2px);
+    border-color: #C7D7CE;
+    box-shadow: 0 10px 24px rgba(11, 70, 68, 0.08);
+  }
+  .cq-exam-pill:hover {
+    transform: translateY(-1px);
+    border-color: #C7D7CE;
+  }
+}
+
+/* Smooth screen entrance for tab switches */
+@keyframes cqScreenEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cq-screen-enter {
+  animation: cqScreenEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cq-screen-enter {
+    animation: none !important;
+  }
+  .cq-nbs-cta,
+  .cq-subject-card,
+  .cq-exam-pill,
+  .cq-bottom-tab,
+  .cq-side-tab,
+  .btn-press {
+    transition: none !important;
+    transform: none !important;
+  }
+}

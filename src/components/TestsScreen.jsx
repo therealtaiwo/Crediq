@@ -1,0 +1,1122 @@
+import React, { useState, useMemo, useEffect } from "react";
+import {
+  ChecklistPillIcon,
+  ArrowRightBoldIcon,
+  SubjectIconBadge,
+  QMascotImage,
+  QScreenCoach,
+  TestModeBrandIcon,
+} from "./CrediQIcons";
+import { getCurriculumForSubject } from "../data/studyCurriculum";
+
+// ─── FOUR STUDENT-FACING MODES (Natural Student Copy, Custom Brand SVG Icons) ─
+const TEST_MODES = [
+  {
+    id: "guided",
+    title: "Guided Practice",
+    badge: "Learn as you go",
+    desc: "Practise questions with step-by-step hints and clear explanations whenever you need help.",
+    defaultCount: 15,
+    defaultTimed: false,
+  },
+  {
+    id: "test",
+    title: "Standard Test",
+    badge: "30 Questions",
+    desc: "Check what you know on your own in a focused 30-question timed test.",
+    defaultCount: 30,
+    defaultTimed: true,
+    defaultTimeMins: 25,
+  },
+  {
+    id: "mock",
+    title: "Exam Mock",
+    badge: "Full Exam Timing",
+    desc: "Experience real exam-day timing and structure, then review your full score breakdown.",
+    defaultCount: 50,
+    defaultTimed: true,
+  },
+  {
+    id: "custom",
+    title: "Custom Practice",
+    badge: "Your Rules",
+    desc: "Pick a specific topic, choose how many questions you want, and set your own timer.",
+    defaultCount: 20,
+    defaultTimed: true,
+    defaultTimeMins: 25,
+  },
+];
+
+function extractQuestionsForSubject(QB, subject) {
+  if (!QB || !QB[subject]) return [];
+  const all = Object.values(QB[subject]).flat();
+  return all.filter((q) => !(q.hasDiagram === true && !q.diagramUrl));
+}
+
+export default function TestsScreen({
+  user,
+  QB = {},
+  onStartExam,
+  onStartGuidedPractice,
+  onStartDrill,
+  onOpenTheory,
+  onRetryLoad,
+  onSwitchTrack,
+}) {
+  const activeTrack = user?.examTrack || "JAMB";
+  const configuredTracks = user?.examTracks || [activeTrack];
+  const trackSubjects = useMemo(() => {
+    const byTrack = user?.subjectsByTrack?.[activeTrack];
+    if (Array.isArray(byTrack) && byTrack.length > 0) return byTrack;
+    if (Array.isArray(user?.subjects) && user.subjects.length > 0) return user.subjects;
+    return activeTrack === "JAMB"
+      ? ["Use of English", "Physics", "Chemistry", "Biology"]
+      : ["Physics", "Chemistry", "Biology"];
+  }, [user, activeTrack]);
+
+  const [selectedMode, setSelectedMode] = useState("guided");
+  const [paperFormat, setPaperFormat] = useState("objective");
+  const [selectedSubject, setSelectedSubject] = useState(
+    () => trackSubjects[0] || "Physics"
+  );
+  const [selectedTopic, setSelectedTopic] = useState("all");
+  const [topicPickerOpen, setTopicPickerOpen] = useState(false);
+  const [customCount, setCustomCount] = useState(20);
+  const [customTimeMins, setCustomTimeMins] = useState(25);
+  const [theoryCount, setTheoryCount] = useState(2);
+  const [theoryYear, setTheoryYear] = useState("all");
+  const [mockScope, setMockScope] = useState(
+    activeTrack === "JAMB" ? "full_utme" : "single_subject"
+  );
+
+  useEffect(() => {
+    if (!trackSubjects.includes(selectedSubject)) {
+      setSelectedSubject(trackSubjects[0] || "Physics");
+      setSelectedTopic("all");
+    }
+    if (activeTrack === "JAMB") {
+      setPaperFormat("objective");
+      setMockScope("full_utme");
+    } else {
+      setMockScope("single_subject");
+    }
+  }, [activeTrack, trackSubjects, selectedSubject]);
+
+  const subjectCourses = useMemo(
+    () => getCurriculumForSubject(activeTrack, selectedSubject),
+    [activeTrack, selectedSubject]
+  );
+
+  const qbHasData = Object.keys(QB).length > 0;
+
+  const buildQuestionSet = (subjectName, count, topicFilter = "all") => {
+    let pool = extractQuestionsForSubject(QB, subjectName);
+    if (topicFilter && topicFilter !== "all") {
+      const kw = topicFilter.toLowerCase().split(/\s+/)[0];
+      const filtered = pool.filter(
+        (q) =>
+          (q.topic || "").toLowerCase().includes(kw) ||
+          (q.question || "").toLowerCase().includes(kw)
+      );
+      if (filtered.length >= Math.min(5, count)) {
+        pool = filtered;
+      }
+    }
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, count).map((q) => ({ ...q, subject: subjectName }));
+  };
+
+  const handleLaunchMode = () => {
+    if (activeTrack === "JUPEB" && paperFormat === "theory" && onOpenTheory) {
+      onOpenTheory({
+        subject: selectedSubject,
+        sessionSize: theoryCount,
+        year: theoryYear,
+      });
+      return;
+    }
+
+    if (!qbHasData) {
+      if (onRetryLoad) onRetryLoad();
+      return;
+    }
+
+    if (selectedMode === "guided") {
+      if (onStartGuidedPractice) {
+        onStartGuidedPractice({
+          subject: selectedSubject,
+          topic: selectedTopic !== "all" ? selectedTopic : null,
+          examTrack: activeTrack,
+        });
+      }
+      return;
+    }
+
+    if (selectedMode === "test") {
+      const qs = buildQuestionSet(selectedSubject, 30);
+      if (!qs.length) {
+        if (onRetryLoad) onRetryLoad();
+        return;
+      }
+      onStartExam({
+        questions: qs,
+        subject: selectedSubject,
+        year: "all",
+        mode: "quick",
+        modeLabel: "Standard Test (30 Qs)",
+        timeLimit: activeTrack === "JAMB" ? 25 : 30,
+        calculatorMode: "scientific",
+        startTime: Date.now(),
+      });
+      return;
+    }
+
+    if (selectedMode === "mock") {
+      if (activeTrack === "JAMB" && mockScope === "full_utme") {
+        const orderedSubs = [
+          "Use of English",
+          ...trackSubjects.filter((s) => s !== "Use of English"),
+        ].slice(0, 4);
+        let combined = [];
+        for (const sub of orderedSubs) {
+          const targetCnt = sub === "Use of English" ? 60 : 40;
+          combined = combined.concat(buildQuestionSet(sub, targetCnt));
+        }
+        if (!combined.length) {
+          combined = buildQuestionSet(selectedSubject, 50);
+        }
+        onStartExam({
+          questions: combined,
+          subject: orderedSubs[0] || selectedSubject,
+          year: "2026 UTME",
+          mode: "full",
+          modeLabel: "2026 UTME Full Mock",
+          timeLimit: 120,
+          calculatorMode: "basic",
+          startTime: Date.now(),
+        });
+      } else {
+        const targetCnt =
+          activeTrack === "JAMB"
+            ? selectedSubject === "Use of English"
+              ? 60
+              : 40
+            : 50;
+        const qs = buildQuestionSet(selectedSubject, targetCnt);
+        if (!qs.length) return;
+        onStartExam({
+          questions: qs,
+          subject: selectedSubject,
+          year: "all",
+          mode: "full",
+          modeLabel: `${activeTrack} Mock`,
+          timeLimit: activeTrack === "JAMB" ? 40 : 60,
+          calculatorMode: "basic",
+          startTime: Date.now(),
+        });
+      }
+      return;
+    }
+
+    if (selectedMode === "custom") {
+      const qs = buildQuestionSet(selectedSubject, customCount, selectedTopic);
+      if (!qs.length) return;
+      const mins = customTimeMins > 0 ? customTimeMins : 180;
+      onStartExam({
+        questions: qs,
+        subject: selectedSubject,
+        year: "all",
+        mode: "custom",
+        modeLabel:
+          customTimeMins > 0
+            ? `Custom (${customCount} Qs · ${customTimeMins}m)`
+            : `Custom (${customCount} Qs · Untimed)`,
+        timeLimit: mins,
+        calculatorMode: "scientific",
+        startTime: Date.now(),
+      });
+    }
+  };
+
+  const activeModeObj = TEST_MODES.find((m) => m.id === selectedMode) || TEST_MODES[0];
+
+  return (
+    <div className="cq-page-shell">
+      <div className="cq-container">
+        {/* 1. Header */}
+        <header style={{ marginBottom: "14px" }}>
+          <div className="cq-greeting-sub">Check your understanding,</div>
+          <h1 className="cq-greeting-name">
+            Tests<span className="cq-gold-dot">.</span>
+          </h1>
+        </header>
+
+        {/* Cinematic Spotlight Tour Overlay (Never imprinted on screen!) */}
+        <QScreenCoach screenId="tests" userName={user?.name} />
+
+        {/* 2. Active Exam Context Pill & Switcher */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "10px",
+            marginBottom: "18px",
+          }}
+        >
+          <div className="cq-exam-pill">
+            <ChecklistPillIcon size={18} />
+            <span>
+              {activeTrack} · {trackSubjects.length} subject
+              {trackSubjects.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {configuredTracks.length > 1 && (
+            <div
+              style={{
+                display: "inline-flex",
+                background: "#FFFFFF",
+                border: "1px solid #E4E8E3",
+                borderRadius: "999px",
+                padding: "3px",
+              }}
+            >
+              {["JAMB", "JUPEB"].map((tr) => {
+                const on = activeTrack === tr;
+                return (
+                  <button
+                    key={tr}
+                    type="button"
+                    onClick={() => onSwitchTrack && onSwitchTrack(tr)}
+                    style={{
+                      border: "none",
+                      borderRadius: "999px",
+                      padding: "6px 14px",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      background: on ? "#0B4644" : "transparent",
+                      color: on ? "#FFFFFF" : "#56645E",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {tr}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* 3. Clean Paper Type Segmented Switcher for JUPEB (Natural Student Language) */}
+        {activeTrack === "JUPEB" && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              background: "#E8EFEA",
+              borderRadius: "16px",
+              padding: "4px",
+              marginBottom: "20px",
+            }}
+          >
+            {[
+              {
+                id: "objective",
+                label: "Objective",
+                sub: "Multiple choice",
+              },
+              {
+                id: "theory",
+                label: "Theory",
+                sub: "Written answers",
+              },
+            ].map((fmt) => {
+              const active = paperFormat === fmt.id;
+              return (
+                <button
+                  key={fmt.id}
+                  type="button"
+                  onClick={() => setPaperFormat(fmt.id)}
+                  style={{
+                    border: "none",
+                    borderRadius: "13px",
+                    padding: "10px 12px",
+                    background: active ? "#FFFFFF" : "transparent",
+                    color: active ? "#0B4644" : "#56645E",
+                    boxShadow: active ? "0 2px 8px rgba(11,70,68,0.08)" : "none",
+                    cursor: "pointer",
+                    textAlign: "center",
+                    transition: "all 150ms ease",
+                  }}
+                >
+                  <div style={{ fontSize: "14.5px", fontWeight: 800 }}>
+                    {fmt.label}
+                  </div>
+                  <div style={{ fontSize: "11.5px", opacity: 0.78, marginTop: "1px" }}>
+                    {fmt.sub}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* 4. Mode Cards (Objective) or Clean Theory Card (Theory) */}
+        {paperFormat === "objective" ? (
+          <section data-tour="tests-modes" style={{ marginBottom: "22px" }}>
+            <h2
+              className="cq-section-title"
+              style={{ fontSize: "20px", marginBottom: "12px" }}
+            >
+              Choose how to practise<span className="cq-gold-dot">.</span>
+            </h2>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {TEST_MODES.map((m) => {
+                const isSelected = selectedMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setSelectedMode(m.id)}
+                    style={{
+                      width: "100%",
+                      background: "#FFFFFF",
+                      border: isSelected ? "2px solid #16684A" : "1.5px solid #E4E8E3",
+                      borderRadius: "20px",
+                      padding: "18px 18px",
+                      textAlign: "left",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: "14px",
+                      boxShadow: isSelected
+                        ? "0 6px 18px rgba(11, 70, 68, 0.06)"
+                        : "none",
+                      transition: "all 150ms ease",
+                    }}
+                  >
+                    <TestModeBrandIcon modeId={m.id} active={isSelected} />
+
+                    <div style={{ flex: 1 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: "8px",
+                          marginBottom: "5px",
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: "18px",
+                            fontWeight: 800,
+                            color: "#0B4644",
+                            letterSpacing: "-0.015em",
+                          }}
+                        >
+                          {m.title}
+                        </span>
+                        <span
+                          style={{
+                            background: isSelected ? "#E6F4EC" : "#F4F6F3",
+                            color: isSelected ? "#16684A" : "#56645E",
+                            borderRadius: "999px",
+                            padding: "2px 10px",
+                            fontSize: "11.5px",
+                            fontWeight: 700,
+                          }}
+                        >
+                          {m.badge}
+                        </span>
+                      </div>
+                      <p
+                        style={{
+                          fontSize: "14px",
+                          color: "#56645E",
+                          lineHeight: 1.42,
+                          margin: 0,
+                        }}
+                      >
+                        {m.desc}
+                      </p>
+                    </div>
+
+                    {/* Radio Check Circle */}
+                    <span
+                      style={{
+                        width: "28px",
+                        height: "28px",
+                        borderRadius: "50%",
+                        background: isSelected ? "#16684A" : "transparent",
+                        border: isSelected ? "none" : "1.8px solid #56645E",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        marginTop: "2px",
+                      }}
+                    >
+                      {isSelected && (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                          <path
+                            d="M5 12.5L10 17.5L19.5 7.5"
+                            stroke="#FFFFFF"
+                            strokeWidth="2.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          <section
+            style={{
+              background: "#0B4644",
+              borderRadius: "22px",
+              padding: "20px",
+              color: "#FFFFFF",
+              marginBottom: "20px",
+              boxShadow: "var(--cq-shadow-hero)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "8px",
+              }}
+            >
+              <div style={{ width: "60px", height: "60px", flexShrink: 0 }}>
+                <QMascotImage
+                  pose="attentive"
+                  size={256}
+                  alt="Q theory guide"
+                  style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                />
+              </div>
+              <div>
+                <div
+                  style={{
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    color: "#FAB008",
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  WRITTEN PRACTICE
+                </div>
+                <h3
+                  style={{
+                    fontSize: "22px",
+                    fontWeight: 800,
+                    color: "#FFFFFF",
+                    lineHeight: 1.15,
+                  }}
+                >
+                  Theory Questions<span className="cq-gold-dot">.</span>
+                </h3>
+              </div>
+            </div>
+            <p
+              style={{
+                fontSize: "14px",
+                color: "rgba(255, 252, 243, 0.88)",
+                lineHeight: 1.45,
+                margin: 0,
+              }}
+            >
+              Practise real JUPEB essay and structured questions, see where you earn or lose marks, and get step-by-step feedback from Q.
+            </p>
+          </section>
+        )}
+
+        {/* 5. Clean Configuration Panel (No imprinted clutter, Custom Brand Topic Sheet!) */}
+        <section
+          data-tour="tests-config"
+          style={{
+            background: "#FFFFFF",
+            border: "1.5px solid #E4E8E3",
+            borderRadius: "22px",
+            padding: "20px",
+            marginBottom: "22px",
+            boxShadow: "var(--cq-shadow-card)",
+          }}
+        >
+          {/* Mock Scope Toggle for JAMB */}
+          {paperFormat === "objective" &&
+            selectedMode === "mock" &&
+            activeTrack === "JAMB" && (
+              <div style={{ marginBottom: "18px" }}>
+                <div
+                  style={{
+                    fontSize: "12.5px",
+                    fontWeight: 700,
+                    color: "#56645E",
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                    marginBottom: "10px",
+                  }}
+                >
+                  Mock Type
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                  {[
+                    {
+                      id: "full_utme",
+                      label: "Full 2026 UTME",
+                      sub: "180 Qs · 4 subjects · 2 hrs",
+                    },
+                    {
+                      id: "single_subject",
+                      label: "Single Subject",
+                      sub: "40–60 Qs · 40 mins",
+                    },
+                  ].map((opt) => {
+                    const on = mockScope === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setMockScope(opt.id)}
+                        style={{
+                          background: on ? "#E6F4EC" : "#F4F6F3",
+                          border: on ? "2px solid #16684A" : "1px solid #E4E8E3",
+                          borderRadius: "14px",
+                          padding: "12px",
+                          textAlign: "left",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <div style={{ fontSize: "14.5px", fontWeight: 800, color: "#0B4644" }}>
+                          {opt.label}
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#56645E", marginTop: "3px" }}>
+                          {opt.sub}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+          {/* Subject Selector */}
+          {!(
+            paperFormat === "objective" &&
+            selectedMode === "mock" &&
+            activeTrack === "JAMB" &&
+            mockScope === "full_utme"
+          ) && (
+            <div
+              style={{
+                marginBottom:
+                  paperFormat === "theory" ||
+                  (paperFormat === "objective" &&
+                    (selectedMode === "custom" || selectedMode === "guided"))
+                    ? "18px"
+                    : "2px",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: "12.5px",
+                  fontWeight: 700,
+                  color: "#56645E",
+                  letterSpacing: "0.05em",
+                  textTransform: "uppercase",
+                  marginBottom: "10px",
+                }}
+              >
+                Subject
+              </div>
+              <div className="cq-subjects-grid">
+                {trackSubjects.map((sub) => {
+                  const isSel = selectedSubject === sub;
+                  return (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSubject(sub);
+                        setSelectedTopic("all");
+                      }}
+                      className="cq-subject-card"
+                      style={{
+                        background: isSel ? "#FFFFFF" : "var(--cq-surface-subtle)",
+                        border: isSel ? "2px solid #16684A" : "1px solid var(--cq-border)",
+                      }}
+                    >
+                      <SubjectIconBadge subject={sub} />
+                      <span className="cq-subject-name">{sub}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* CUSTOM BRAND TOPIC PICKER TRIGGER (Replaces Ugly Native <select>) */}
+          {paperFormat === "objective" &&
+            (selectedMode === "custom" || selectedMode === "guided") && (
+              <div style={{ marginBottom: selectedMode === "custom" ? "18px" : "2px" }}>
+                <div
+                  style={{
+                    fontSize: "12.5px",
+                    fontWeight: 700,
+                    color: "#56645E",
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                    marginBottom: "8px",
+                  }}
+                >
+                  Topic Focus
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTopicPickerOpen(true)}
+                  style={{
+                    width: "100%",
+                    minHeight: "52px",
+                    borderRadius: "15px",
+                    border: "1.5px solid #DCE3DD",
+                    background: "#F4F6F3",
+                    padding: "12px 16px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "10px",
+                    textAlign: "left",
+                    cursor: "pointer",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "15px",
+                      fontWeight: 700,
+                      color: "#0B4644",
+                      lineHeight: 1.3,
+                    }}
+                  >
+                    {selectedTopic === "all"
+                      ? `All topics in ${selectedSubject}`
+                      : selectedTopic}
+                  </span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+                    <path
+                      d="M6 9L12 15L18 9"
+                      stroke="#0B4644"
+                      strokeWidth="2.3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            )}
+
+          {/* Custom Controls: Question Count & Timeframe */}
+          {paperFormat === "objective" && selectedMode === "custom" && (
+            <>
+              <div style={{ marginBottom: "16px" }}>
+                <div
+                  style={{
+                    fontSize: "12.5px",
+                    fontWeight: 700,
+                    color: "#56645E",
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                    marginBottom: "8px",
+                  }}
+                >
+                  Questions
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px" }}>
+                  {[10, 20, 30, 50].map((cnt) => {
+                    const on = customCount === cnt;
+                    return (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => setCustomCount(cnt)}
+                        style={{
+                          height: "44px",
+                          borderRadius: "12px",
+                          border: on ? "2px solid #0B4644" : "1px solid #E4E8E3",
+                          background: on ? "#0B4644" : "#F4F6F3",
+                          color: on ? "#FFFFFF" : "#0B4644",
+                          fontSize: "15px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {cnt}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div
+                  style={{
+                    fontSize: "12.5px",
+                    fontWeight: 700,
+                    color: "#56645E",
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                    marginBottom: "8px",
+                  }}
+                >
+                  Timer
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "6px" }}>
+                  {[
+                    { mins: 15, label: "15m" },
+                    { mins: 25, label: "25m" },
+                    { mins: 45, label: "45m" },
+                    { mins: 60, label: "60m" },
+                    { mins: 0, label: "No timer" },
+                  ].map((tf) => {
+                    const on = customTimeMins === tf.mins;
+                    return (
+                      <button
+                        key={tf.mins}
+                        type="button"
+                        onClick={() => setCustomTimeMins(tf.mins)}
+                        style={{
+                          height: "42px",
+                          borderRadius: "12px",
+                          border: on ? "2px solid #16684A" : "1px solid #E4E8E3",
+                          background: on ? "#E6F4EC" : "#F4F6F3",
+                          color: on ? "#0B4644" : "#56645E",
+                          fontSize: "12.5px",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {tf.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Theory Controls: Paper Length & Past Year (Direct 1-Tap Launch — No Second Setup Screen!) */}
+          {paperFormat === "theory" && (
+            <>
+              <div style={{ marginBottom: "18px" }}>
+                <div
+                  style={{
+                    fontSize: "12.5px",
+                    fontWeight: 700,
+                    color: "#56645E",
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                    marginBottom: "10px",
+                  }}
+                >
+                  Paper Length
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                  {[
+                    { cnt: 2, label: "Quick Practice", sub: "2 questions · ~15 mins" },
+                    { cnt: 4, label: "Full Paper", sub: "4 questions · ~40 mins" },
+                  ].map((opt) => {
+                    const on = theoryCount === opt.cnt;
+                    return (
+                      <button
+                        key={opt.cnt}
+                        type="button"
+                        onClick={() => setTheoryCount(opt.cnt)}
+                        style={{
+                          background: on ? "#E6F4EC" : "#F4F6F3",
+                          border: on ? "2px solid #16684A" : "1px solid #E4E8E3",
+                          borderRadius: "14px",
+                          padding: "12px",
+                          textAlign: "left",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <div style={{ fontSize: "14.5px", fontWeight: 800, color: "#0B4644" }}>
+                          {opt.label}
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#56645E", marginTop: "3px" }}>
+                          {opt.sub}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div
+                  style={{
+                    fontSize: "12.5px",
+                    fontWeight: 700,
+                    color: "#56645E",
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                    marginBottom: "8px",
+                  }}
+                >
+                  Exam Year
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "7px" }}>
+                  {["all", 2025, 2024, 2022, 2021, 2020, 2019].map((yr) => {
+                    const on = String(theoryYear) === String(yr);
+                    return (
+                      <button
+                        key={yr}
+                        type="button"
+                        onClick={() => setTheoryYear(String(yr))}
+                        style={{
+                          height: "38px",
+                          padding: "0 14px",
+                          borderRadius: "999px",
+                          border: on ? "2px solid #0B4644" : "1px solid #E4E8E3",
+                          background: on ? "#0B4644" : "#F4F6F3",
+                          color: on ? "#FFFFFF" : "#0B4644",
+                          fontSize: "13px",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {yr === "all" ? "All Years" : yr}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* 6. Primary Start Button */}
+        <button
+          type="button"
+          onClick={handleLaunchMode}
+          style={{
+            width: "100%",
+            height: "58px",
+            borderRadius: "16px",
+            background: "#0B4644",
+            color: "#FFFFFF",
+            border: "none",
+            fontSize: "18px",
+            fontWeight: 700,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "12px",
+            cursor: "pointer",
+          }}
+        >
+          <span>
+            {paperFormat === "theory"
+              ? `Start ${selectedSubject} Theory`
+              : !qbHasData
+              ? `Load ${activeTrack} Questions & Start`
+              : `Start ${activeModeObj.title}`}
+          </span>
+          <ArrowRightBoldIcon size={20} />
+        </button>
+      </div>
+
+      {/* ── CUSTOM BRANDED TOPIC PICKER SHEET MODAL ───────────────────────── */}
+      {topicPickerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose a topic"
+          onClick={() => setTopicPickerOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(11, 70, 68, 0.48)",
+            backdropFilter: "blur(4px)",
+            zIndex: 400,
+            display: "flex",
+            alignItems: "flex-end",
+            justifyContent: "center",
+            padding: "14px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "480px",
+              maxHeight: "80dvh",
+              overflowY: "auto",
+              background: "#FFFCF3",
+              borderRadius: "26px",
+              border: "1.5px solid #E4E8E3",
+              padding: "20px 18px 24px",
+              boxShadow: "0 20px 48px rgba(11, 70, 68, 0.28)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "14px",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    color: "#16684A",
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  {selectedSubject}
+                </div>
+                <h3 style={{ fontSize: "20px", fontWeight: 800, color: "#0B4644" }}>
+                  Choose topic focus<span className="cq-gold-dot">.</span>
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTopicPickerOpen(false)}
+                style={{
+                  width: "34px",
+                  height: "34px",
+                  borderRadius: "50%",
+                  background: "#FFFFFF",
+                  border: "1px solid #E4E8E3",
+                  color: "#0B4644",
+                  fontSize: "16px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* All Topics Option */}
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTopic("all");
+                setTopicPickerOpen(false);
+              }}
+              style={{
+                width: "100%",
+                background: selectedTopic === "all" ? "#E6F4EC" : "#FFFFFF",
+                border:
+                  selectedTopic === "all" ? "2px solid #16684A" : "1.5px solid #E4E8E3",
+                borderRadius: "16px",
+                padding: "14px 16px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "16px",
+                cursor: "pointer",
+                textAlign: "left",
+              }}
+            >
+              <span style={{ fontSize: "15.5px", fontWeight: 700, color: "#0B4644" }}>
+                All topics in {selectedSubject}
+              </span>
+              {selectedTopic === "all" && (
+                <span style={{ color: "#16684A", fontWeight: 800 }}>✓</span>
+              )}
+            </button>
+
+            {/* Grouped Syllabus Courses & Topics */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+              {subjectCourses.map((course) => (
+                <div key={course.courseCode}>
+                  <div
+                    style={{
+                      fontSize: "12.5px",
+                      fontWeight: 800,
+                      color: "#56645E",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    {course.courseTitle}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {course.topics.map((t) => {
+                      const isSel = selectedTopic === t.title;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedTopic(t.title);
+                            setTopicPickerOpen(false);
+                          }}
+                          style={{
+                            width: "100%",
+                            background: isSel ? "#E6F4EC" : "#FFFFFF",
+                            border: isSel ? "2px solid #16684A" : "1px solid #E4E8E3",
+                            borderRadius: "15px",
+                            padding: "12px 14px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "10px",
+                            textAlign: "left",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <div>
+                            <div
+                              style={{
+                                fontSize: "11.5px",
+                                fontWeight: 700,
+                                color: "#56645E",
+                                marginBottom: "2px",
+                              }}
+                            >
+                              {t.id}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: "15px",
+                                fontWeight: 700,
+                                color: "#0B4644",
+                                lineHeight: 1.3,
+                              }}
+                            >
+                              {t.title}
+                            </div>
+                          </div>
+                          {isSel && (
+                            <span style={{ color: "#16684A", fontWeight: 800 }}>✓</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,144 @@
+import crypto from "crypto";
+import {
+  SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY,
+  callSupabaseRpc,
+  computeServerPremiumExpiryIso,
+} from "./_lib/supabaseAdmin.js";
+
+async function findLearnerIdByEmailOrUid(uid, email) {
+  if (!SUPABASE_SERVICE_ROLE_KEY) return uid || null;
+  const headers = {
+    apikey: SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+  };
+
+  if (uid) {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/learner_profiles?select=id&id=eq.${encodeURIComponent(uid)}&limit=1`,
+      { headers }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0]?.id) return rows[0].id;
+    }
+  }
+
+  if (email) {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/learner_profiles?select=id&email=ilike.${encodeURIComponent(
+        String(email).trim()
+      )}&limit=1`,
+      { headers }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0]?.id) return rows[0].id;
+    }
+  }
+
+  return null;
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) {
+    console.error("[webhook] PAYSTACK_SECRET_KEY not set");
+    return res.status(500).json({ error: "Server configuration error" });
+  }
+
+  // 1. Verify HMAC-SHA512 signature from Paystack
+  const hash = crypto
+    .createHmac("sha512", secret)
+    .update(JSON.stringify(req.body))
+    .digest("hex");
+
+  if (hash !== req.headers["x-paystack-signature"]) {
+    console.warn("[webhook] Invalid Paystack signature");
+    return res.status(401).json({ error: "Invalid signature" });
+  }
+
+  const event = req.body;
+  if (event.event !== "charge.success") {
+    return res.status(200).json({ received: true });
+  }
+
+  const tx = event.data || {};
+  const reference = tx.reference;
+  const amount = Number(tx.amount) || 0;
+  const currency = String(tx.currency || "NGN").toUpperCase();
+  const email = tx.customer?.email;
+  const uid = tx.metadata?.uid || tx.metadata?.learner_id;
+  const purpose = tx.metadata?.purpose || (amount >= 70000 ? "premium_upgrade" : "profile_edit");
+  const examTrack = tx.metadata?.examTrack || "JUPEB";
+
+  const minRequired = purpose === "profile_edit" ? 50000 : 70000;
+  if (!reference || currency !== "NGN" || amount < minRequired) {
+    console.warn("[webhook] Payment below minimum threshold or invalid:", { reference, amount, currency });
+    return res.status(200).json({ received: true, skipped: "amount_below_threshold" });
+  }
+
+  try {
+    const learnerId = await findLearnerIdByEmailOrUid(uid, email);
+    if (!learnerId) {
+      console.error("[webhook] Learner not found in Supabase for payment:", { uid, email, reference });
+      return res.status(200).json({ received: true, warning: "learner_not_found" });
+    }
+
+    const startsAt = new Date().toISOString();
+    const entitlementType = purpose === "profile_edit" ? "profile_edit" : "premium";
+    const isMonthlyPass = amount >= 70000 && amount < 200000;
+    const expiresAt =
+      entitlementType === "premium"
+        ? isMonthlyPass
+          ? new Date(Date.now() + 31 * 86400000).toISOString()
+          : computeServerPremiumExpiryIso(examTrack)
+        : new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+
+    const { error: rpcError } = await callSupabaseRpc(
+      "record_verified_payment_and_grant_entitlement",
+      {
+        p_learner_id: learnerId,
+        p_provider: "paystack",
+        p_provider_transaction_id: String(reference).trim(),
+        p_amount: amount / 100,
+        p_currency: currency,
+        p_provider_payload: {
+          source: "paystack_webhook",
+          purpose,
+          examTrack,
+          paystack_id: tx.id,
+          paid_at: tx.paid_at,
+          customer_email: email,
+        },
+        p_verified_at: startsAt,
+        p_entitlement_type: entitlementType,
+        p_starts_at: startsAt,
+        p_expires_at: expiresAt,
+        p_source_reference: `paystack_webhook:${reference}`,
+      }
+    );
+
+    if (rpcError) {
+      console.error("[webhook] RPC error:", rpcError);
+      return res.status(500).json({ error: "Database entitlement grant failed" });
+    }
+
+    if (entitlementType === "premium") {
+      await callSupabaseRpc("credit_referral_conversion_v1", {
+        p_learner_id: learnerId,
+        p_commission: 500,
+      }).catch(() => {});
+    }
+
+    console.log(`[webhook] Entitlement (${entitlementType}) granted for learner ${learnerId}, ref: ${reference}`);
+    return res.status(200).json({ received: true, granted: true });
+  } catch (err) {
+    console.error("[webhook] Unexpected error:", err);
+    return res.status(500).json({ error: "Webhook processing error" });
+  }
+}

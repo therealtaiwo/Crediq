@@ -1,0 +1,557 @@
+import React, { useMemo, useState } from "react";
+import {
+  BellOutlineIcon,
+  ChecklistPillIcon,
+  GoldStarIcon,
+  ArrowRightBoldIcon,
+  SubjectIconBadge,
+  QMascotImage,
+  QScreenCoach,
+  InfoTip,
+} from "./CrediQIcons";
+import {
+  computeNextBestSession,
+  formatHomeExamPill,
+  getUniqueConfiguredSubjects,
+  buildQNotifications,
+} from "../services/nbsEngine";
+
+function getTimeGreetingWord() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return "Good morning";
+  if (h >= 12 && h < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function getCleanFirstName(user) {
+  const raw = (user?.name || user?.displayName || "").trim();
+  if (!raw) return "";
+  const lower = raw.toLowerCase();
+  if (lower === "guest" || lower === "student" || lower === "learner") return "";
+  return raw.split(/\s+/)[0];
+}
+
+export default function HomeScreen({
+  user,
+  history = [],
+  resumeSession = null,
+  onResumeSession,
+  onNav,
+  onSelectSubject,
+  onSwitchTrack,
+  onEditSetup,
+  onSaveProgress,
+  onOpenNotifications,
+}) {
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [pushPerm, setPushPerm] = useState(() =>
+    typeof Notification !== "undefined" ? Notification.permission : "default"
+  );
+  const [readIds, setReadIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("cq_notif_read_v1") || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  const greetingWord = getTimeGreetingWord();
+  const firstName = getCleanFirstName(user);
+  const examPillText = useMemo(() => formatHomeExamPill(user), [user]);
+  const subjects = useMemo(() => getUniqueConfiguredSubjects(user), [user]);
+  const nbs = useMemo(
+    () => computeNextBestSession({ user, history, resumeSession }),
+    [user, history, resumeSession]
+  );
+
+  const notifications = useMemo(
+    () => buildQNotifications({ user, history, nbs }),
+    [user, history, nbs]
+  );
+
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => n.unread && !readIds.includes(n.id)).length,
+    [notifications, readIds]
+  );
+
+  const isGuestOrUnsaved = Boolean(user?.isGuest || !user?.email);
+
+  const markAllRead = () => {
+    const allIds = notifications.map((n) => n.id);
+    setReadIds(allIds);
+    try {
+      localStorage.setItem("cq_notif_read_v1", JSON.stringify(allIds));
+    } catch {}
+  };
+
+  const handleEnableBrowserReminders = async () => {
+    if (typeof Notification === "undefined") return;
+    try {
+      const perm = await Notification.requestPermission();
+      setPushPerm(perm);
+      if (perm === "granted") {
+        localStorage.setItem("cq_notif_scheduled", String(Date.now()));
+        if (onOpenNotifications) onOpenNotifications();
+      }
+    } catch {}
+  };
+
+  const handlePrimaryNbsAction = () => {
+    if (nbs.action === "CONTINUE_SESSION" && onResumeSession && resumeSession) {
+      onResumeSession(resumeSession);
+      return;
+    }
+    if (nbs.exam && user?.examTrack && nbs.exam !== user.examTrack && onSwitchTrack) {
+      onSwitchTrack(nbs.exam);
+    }
+    if (nbs.action === "PRACTISE_THEORY") {
+      if (onSelectSubject && nbs.subject) {
+        onSelectSubject(nbs.subject, { mode: "theory", exam: "JUPEB" });
+      } else if (onNav) {
+        onNav("theory");
+      }
+      return;
+    }
+    if (nbs.action === "TEST_COURSE_UNIT") {
+      if (onSelectSubject && nbs.subject) {
+        onSelectSubject(nbs.subject, { mode: "quick", exam: nbs.exam });
+      } else if (onNav) {
+        onNav("setup");
+      }
+      return;
+    }
+    if (nbs.action === "PRACTISE_TOPIC") {
+      if (onSelectSubject && nbs.subject) {
+        onSelectSubject(nbs.subject, {
+          mode: "practice",
+          topic: nbs.topic,
+          exam: nbs.exam,
+        });
+      } else if (onNav) {
+        onNav("setup");
+      }
+      return;
+    }
+    // Default / REVIEW_TOPIC / SWITCH_SUBJECT / START_NEXT_TOPIC / START_STUDYING -> Study
+    if (onSelectSubject && nbs.subject) {
+      onSelectSubject(nbs.subject, { mode: "study", topic: nbs.topic, exam: nbs.exam });
+    } else if (onNav) {
+      onNav("notes");
+    }
+  };
+
+  const handleSubjectCardClick = (subjectName) => {
+    if (onSelectSubject) {
+      onSelectSubject(subjectName, { mode: "study" });
+    } else if (onNav) {
+      onNav("notes");
+    }
+  };
+
+  const handleExamPillClick = () => {
+    if (onEditSetup) {
+      onEditSetup();
+    } else if (onNav) {
+      onNav("onboard");
+    }
+  };
+
+  const handleNotifItemAction = (item) => {
+    setNotifOpen(false);
+    if (item.actionType === "NBS") {
+      handlePrimaryNbsAction();
+    } else if (item.actionType === "STUDY_SUBJECT" && item.subject) {
+      handleSubjectCardClick(item.subject);
+    } else if (item.actionType === "OPEN_TESTS" && onNav) {
+      onNav("setup");
+    } else if (item.actionType === "OPEN_PROGRESS" && onNav) {
+      onNav("analytics");
+    }
+  };
+
+  const speechLines = (nbs.speechText || "Ready when\nyou are.").split("\n");
+
+  return (
+    <div className="cq-page-shell">
+      <div className="cq-container">
+        {/* ── 1. Top Header Row: Greeting + Notification Bell ── */}
+        <header className="cq-home-header">
+          <div>
+            {firstName ? (
+              <>
+                <div className="cq-greeting-sub">{greetingWord},</div>
+                <h1 className="cq-greeting-name">
+                  {firstName}
+                  <span className="cq-gold-dot">.</span>
+                </h1>
+              </>
+            ) : (
+              <h1 className="cq-greeting-single">
+                {greetingWord}
+                <span className="cq-gold-dot">.</span>
+              </h1>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="cq-bell-btn"
+            aria-label="Notifications"
+            onClick={() => {
+              setNotifOpen(true);
+              markAllRead();
+            }}
+            style={{ position: "relative" }}
+          >
+            <BellOutlineIcon size={22} />
+            {unreadCount > 0 && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: "10px",
+                  right: "11px",
+                  width: "9px",
+                  height: "9px",
+                  borderRadius: "50%",
+                  background: "#FAB008",
+                  border: "1.8px solid #FFFFFF",
+                }}
+              />
+            )}
+          </button>
+        </header>
+
+        {/* ── First-Time Q Coach Bubble ── */}
+        <QScreenCoach screenId="home" userName={firstName} />
+
+        {/* ── 2. Exam Combination Pill (+ optional Save Your Progress link) ── */}
+        <div className="cq-exam-pill-row">
+          <button
+            type="button"
+            data-tour="home-pill"
+            className="cq-exam-pill"
+            onClick={handleExamPillClick}
+            title="Manage or switch examination context"
+          >
+            <ChecklistPillIcon size={18} />
+            <span>{examPillText}</span>
+          </button>
+        </div>
+
+        {isGuestOrUnsaved && (
+          <div className="cq-save-progress-row">
+            <button
+              type="button"
+              className="cq-save-progress-link"
+              onClick={() => (onSaveProgress ? onSaveProgress() : onNav && onNav("auth"))}
+            >
+              Save your progress
+            </button>
+          </div>
+        )}
+
+        {/* ── 3. Q Mascot + Speech Bubble & Hero NBS Card ("YOUR NEXT MOVE") ── */}
+        <section
+          className="cq-nbs-stage"
+          data-tour="home-nbs"
+          aria-label="Your next recommended session"
+        >
+          <div className="cq-mascot-perch">
+            <div className="cq-speech-bubble" role="status">
+              {speechLines.map((line, idx) => (
+                <div key={idx}>{line}</div>
+              ))}
+            </div>
+
+            <div className="cq-mascot-crop">
+              <QMascotImage
+                pose={nbs.qPose || "helpful"}
+                priority={true}
+                size={384}
+                alt="Q mascot welcoming you"
+              />
+            </div>
+          </div>
+
+          <div className="cq-nbs-card">
+            <div className="cq-nbs-eyebrow" style={{ justifyContent: "space-between", width: "100%" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
+                <GoldStarIcon size={16} />
+                <span>YOUR NEXT MOVE</span>
+              </span>
+              <InfoTip
+                onDark
+                title="How CrediQ picks Your Next Move"
+                body="Instead of guessing what to read today, CrediQ looks at your scores and picks the single best task to raise your marks fastest."
+                bullets={[
+                  "Weak topics you missed recently come first.",
+                  "Subjects you haven’t practised in a while get rotated in.",
+                  "As your exam gets closer, it shifts you into timed tests.",
+                ]}
+              />
+            </div>
+
+            <h2 className="cq-nbs-title">{nbs.title}</h2>
+            <p className="cq-nbs-desc">{nbs.reason}</p>
+
+            <button
+              type="button"
+              className="cq-nbs-cta"
+              onClick={handlePrimaryNbsAction}
+            >
+              <span>{nbs.ctaLabel || "START STUDYING"}</span>
+              <ArrowRightBoldIcon size={20} />
+            </button>
+          </div>
+        </section>
+
+        {/* ── 4. Your Subjects 2-Column Grid ── */}
+        <section aria-label="Your subjects" data-tour="home-subjects">
+          <h3 className="cq-section-title">
+            Your subjects<span className="cq-gold-dot">.</span>
+          </h3>
+
+          <div className="cq-subjects-grid">
+            {subjects.map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                className="cq-subject-card"
+                onClick={() => handleSubjectCardClick(sub)}
+              >
+                <SubjectIconBadge subject={sub} />
+                <span className="cq-subject-name">{sub}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* ── Q NOTIFICATIONS DRAWER / MODAL ────────────────────────────────── */}
+      {notifOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Q's Study Notifications"
+          onClick={() => setNotifOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(11, 70, 68, 0.45)",
+            backdropFilter: "blur(4px)",
+            zIndex: 260,
+            display: "flex",
+            alignItems: "flex-end",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "490px",
+              maxHeight: "86dvh",
+              overflowY: "auto",
+              background: "#FFFCF3",
+              borderRadius: "26px",
+              border: "1.5px solid #E4E8E3",
+              padding: "22px 20px 24px",
+              boxShadow: "0 20px 44px rgba(11, 70, 68, 0.24)",
+            }}
+          >
+            {/* Drawer Header */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "16px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <div style={{ width: "48px", height: "48px", flexShrink: 0 }}>
+                  <QMascotImage
+                    pose="helpful"
+                    size={256}
+                    alt="Q"
+                    style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                  />
+                </div>
+                <div>
+                  <h2
+                    style={{
+                      fontSize: "22px",
+                      fontWeight: 800,
+                      color: "#0B4644",
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    Q’s Updates<span className="cq-gold-dot">.</span>
+                  </h2>
+                  <div style={{ fontSize: "13px", color: "#56645E", fontWeight: 500 }}>
+                    Personal study nudges & readiness alerts
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setNotifOpen(false)}
+                aria-label="Close notifications"
+                style={{
+                  width: "36px",
+                  height: "36px",
+                  borderRadius: "50%",
+                  background: "#FFFFFF",
+                  border: "1px solid #E4E8E3",
+                  color: "#0B4644",
+                  fontSize: "18px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Browser Reminder Permission Banner */}
+            {pushPerm !== "granted" && typeof Notification !== "undefined" && (
+              <div
+                style={{
+                  background: "#FDF3D7",
+                  border: "1.5px solid #F2D794",
+                  borderRadius: "18px",
+                  padding: "14px 16px",
+                  marginBottom: "16px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      fontSize: "14px",
+                      fontWeight: 800,
+                      color: "#0B4644",
+                      marginBottom: "2px",
+                    }}
+                  >
+                    Turn on Q’s 8:00 PM reminder?
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "#56645E", lineHeight: 1.35 }}>
+                    I’ll send a gentle nudge if you haven’t studied for the day.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleEnableBrowserReminders}
+                  style={{
+                    background: "#0B4644",
+                    color: "#FFFFFF",
+                    border: "none",
+                    borderRadius: "12px",
+                    padding: "9px 14px",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Enable
+                </button>
+              </div>
+            )}
+
+            {/* Notification Cards List */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {notifications.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    background: "#FFFFFF",
+                    border: "1px solid #E4E8E3",
+                    borderRadius: "18px",
+                    padding: "16px",
+                    boxShadow: "var(--cq-shadow-card)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        letterSpacing: "0.06em",
+                        color: item.tagColor === "#FAB008" ? "#B88100" : item.tagColor,
+                        background:
+                          item.tagColor === "#FAB008" ? "#FDF3D7" : "#E8EFEA",
+                        padding: "3px 10px",
+                        borderRadius: "999px",
+                      }}
+                    >
+                      {item.tag}
+                    </span>
+                    <span style={{ fontSize: "12px", color: "#56645E", fontWeight: 500 }}>
+                      {item.timeLabel}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: "16.5px",
+                      fontWeight: 800,
+                      color: "#0B4644",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    {item.title}
+                  </div>
+                  <p
+                    style={{
+                      fontSize: "13.5px",
+                      color: "#56645E",
+                      lineHeight: 1.44,
+                      marginBottom: "12px",
+                    }}
+                  >
+                    {item.body}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => handleNotifItemAction(item)}
+                    style={{
+                      background: "#E8EFEA",
+                      border: "none",
+                      borderRadius: "11px",
+                      padding: "8px 14px",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      color: "#0B4644",
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <span>{item.ctaLabel}</span>
+                    <span>→</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

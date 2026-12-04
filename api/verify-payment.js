@@ -1,0 +1,192 @@
+import {
+  verifySupabaseBearerToken,
+  callSupabaseRpc,
+  computeServerPremiumExpiryIso,
+  SUPABASE_SERVICE_ROLE_KEY,
+} from "./_lib/supabaseAdmin.js";
+
+const PURPOSE_CONFIG = {
+  premium_upgrade: {
+    minAmountKobo: 69000,
+    entitlementType: "premium",
+  },
+  premium_standard_single: {
+    minAmountKobo: 70100, // ₦690 + ₦11 Paystack 1.5% fee
+    entitlementType: "premium",
+    durationDays: 31,
+  },
+  premium_standard_combo: {
+    minAmountKobo: 90400, // ₦890 + ₦14 Paystack 1.5% fee
+    entitlementType: "premium",
+    durationDays: 31,
+  },
+  premium_pro_single: {
+    minAmountKobo: 100600, // ₦990 + ₦16 Paystack 1.5% fee
+    entitlementType: "premium",
+    durationDays: 31,
+  },
+  premium_pro_combo: {
+    minAmountKobo: 120900, // ₦1,190 + ₦19 Paystack 1.5% fee
+    entitlementType: "premium",
+    durationDays: 31,
+  },
+  premium_single_monthly: {
+    minAmountKobo: 69000,
+    entitlementType: "premium",
+    durationDays: 31,
+  },
+  premium_combo_monthly: {
+    minAmountKobo: 89000,
+    entitlementType: "premium",
+    durationDays: 31,
+  },
+  profile_edit: {
+    minAmountKobo: 50000, // ₦500
+    entitlementType: "profile_edit",
+  },
+};
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ verified: false, error: "Method not allowed" });
+  }
+
+  // 1. Authenticate caller via Supabase JWT
+  const { user, error: authError } = await verifySupabaseBearerToken(req);
+  if (authError || !user?.id) {
+    return res.status(401).json({ verified: false, error: "Authentication required" });
+  }
+
+  const { reference, purpose = "premium_upgrade", examTrack = "JUPEB" } = req.body || {};
+  if (!reference || typeof reference !== "string" || reference.trim().length < 5) {
+    return res.status(400).json({ verified: false, error: "Missing or invalid payment reference" });
+  }
+
+  const purposeSpec = PURPOSE_CONFIG[purpose] || PURPOSE_CONFIG.premium_upgrade;
+
+  const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!secretKey) {
+    console.error("[verify-payment] PAYSTACK_SECRET_KEY not set");
+    return res.status(500).json({ verified: false, error: "Server payment configuration error" });
+  }
+
+  if (!SUPABASE_SERVICE_ROLE_KEY) {
+    console.error("[verify-payment] SUPABASE_SERVICE_ROLE_KEY not set");
+    return res.status(500).json({ verified: false, error: "Server entitlement configuration error" });
+  }
+
+  try {
+    // 2. Verify transaction directly with Paystack
+    const paystackRes = await fetch(
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference.trim())}`,
+      {
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+        },
+      }
+    );
+
+    const data = await paystackRes.json();
+    const tx = data?.data;
+
+    if (!data?.status || !tx || tx.status !== "success") {
+      return res.status(400).json({
+        verified: false,
+        error: tx?.gateway_response || data?.message || "Payment was not successful",
+      });
+    }
+
+    // 3. Enforce exact kobo threshold & currency
+    const paidKobo = Number(tx.amount) || 0;
+    const currency = String(tx.currency || "NGN").toUpperCase();
+    if (currency !== "NGN" || paidKobo < purposeSpec.minAmountKobo) {
+      return res.status(400).json({
+        verified: false,
+        error: `Insufficient payment amount (received ${paidKobo} kobo, required ${purposeSpec.minAmountKobo} kobo)`,
+      });
+    }
+
+    // 4. Verify payer identity matches the authenticated learner (if email or metadata.uid is present)
+    const txEmail = tx.customer?.email ? String(tx.customer.email).trim().toLowerCase() : null;
+    const userEmail = user.email ? String(user.email).trim().toLowerCase() : null;
+    const metaUid = tx.metadata?.uid || tx.metadata?.learner_id || null;
+
+    if (metaUid && metaUid !== user.id) {
+      return res.status(403).json({
+        verified: false,
+        error: "Payment reference belongs to a different account",
+      });
+    }
+    if (!metaUid && txEmail && userEmail && txEmail !== userEmail) {
+      return res.status(403).json({
+        verified: false,
+        error: "Payment customer email does not match authenticated user",
+      });
+    }
+
+    // 5. Record verified payment and grant entitlement via existing Supabase SECURITY DEFINER RPC
+    const startsAt = new Date().toISOString();
+    const isMonthlyPass =
+      Boolean(purposeSpec.durationDays) || (paidKobo >= 70000 && paidKobo < 200000);
+    const expiresAt =
+      purposeSpec.entitlementType === "premium"
+        ? isMonthlyPass
+          ? new Date(Date.now() + 31 * 86400000).toISOString()
+          : computeServerPremiumExpiryIso(examTrack)
+        : new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+
+    const { data: rpcResult, error: rpcError } = await callSupabaseRpc(
+      "record_verified_payment_and_grant_entitlement",
+      {
+        p_learner_id: user.id,
+        p_provider: "paystack",
+        p_provider_transaction_id: reference.trim(),
+        p_amount: paidKobo / 100,
+        p_currency: currency,
+        p_provider_payload: {
+          purpose,
+          examTrack,
+          paystack_id: tx.id,
+          channel: tx.channel,
+          paid_at: tx.paid_at,
+          customer_email: txEmail,
+        },
+        p_verified_at: startsAt,
+        p_entitlement_type: purposeSpec.entitlementType,
+        p_starts_at: startsAt,
+        p_expires_at: expiresAt,
+        p_source_reference: `paystack:${reference.trim()}`,
+      }
+    );
+
+    if (rpcError) {
+      console.error("[verify-payment] RPC error:", rpcError);
+      return res.status(400).json({
+        verified: false,
+        error: rpcError.message || "Could not record payment entitlement",
+      });
+    }
+
+    // 6. Credit ambassador referral conversion on premium upgrade (non-blocking)
+    if (purposeSpec.entitlementType === "premium") {
+      await callSupabaseRpc("credit_referral_conversion_v1", {
+        p_learner_id: user.id,
+        p_commission: 500,
+      }).catch(() => {});
+    }
+
+    return res.status(200).json({
+      verified: true,
+      purpose,
+      reference: reference.trim(),
+      amount: paidKobo,
+      email: txEmail || userEmail,
+      paidAt: tx.paid_at || startsAt,
+      premiumExpiry: expiresAt,
+      entitlement: Array.isArray(rpcResult) ? rpcResult[0] : rpcResult,
+    });
+  } catch (err) {
+    console.error("[verify-payment] Unexpected error:", err);
+    return res.status(500).json({ verified: false, error: "Could not verify payment with Paystack" });
+  }
+}

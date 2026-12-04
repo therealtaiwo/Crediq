@@ -755,15 +755,18 @@ export function QScreenCoach({ screenId = "home", userName = "" }) {
 
   useEffect(() => {
     if (!open || !currentStep) return;
+    const prevOverflow = document.body.style.overflow;
     const el = currentStep.selector ? document.querySelector(currentStep.selector) : null;
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.scrollIntoView({ behavior: "instant", block: "center" });
     }
-    const t1 = setTimeout(measureTarget, 120);
-    const t2 = setTimeout(measureTarget, 420);
+    document.body.style.overflow = "hidden";
+    const t1 = setTimeout(measureTarget, 60);
+    const t2 = setTimeout(measureTarget, 260);
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
     return () => {
+      document.body.style.overflow = prevOverflow;
       clearTimeout(t1);
       clearTimeout(t2);
       window.removeEventListener("resize", measureTarget);
@@ -881,12 +884,8 @@ export function QScreenCoach({ screenId = "home", userName = "" }) {
             right: "16px",
             maxWidth: "430px",
             margin: "0 auto",
-            ...(rect
-              ? placeCardAbove
-                ? { bottom: `${Math.max(20, Math.min(vh - 230, vh - rect.top + 16))}px` }
-                : { top: `${Math.max(16, Math.min(vh - 230, rect.bottom + 16))}px` }
-              : { bottom: "28px" }),
-            maxHeight: "calc(100dvh - 32px)",
+            ...(placeCardAbove ? { top: "20px" } : { bottom: "24px" }),
+            maxHeight: "calc(100dvh - 44px)",
             overflowY: "auto",
             background: "#FFFCF3",
             border: "2px solid #FAB008",

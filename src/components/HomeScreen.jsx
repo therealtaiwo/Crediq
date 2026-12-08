@@ -42,6 +42,8 @@ export default function HomeScreen({
   onEditSetup,
   onSaveProgress,
   onOpenNotifications,
+  showSavePlanPrompt = false,
+  onDismissSavePlan,
 }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [pushPerm, setPushPerm] = useState(() =>
@@ -97,6 +99,10 @@ export default function HomeScreen({
   };
 
   const handlePrimaryNbsAction = () => {
+    if (isGuestOrUnsaved && onSaveProgress) {
+      onSaveProgress("signup");
+      return;
+    }
     if (nbs.action === "CONTINUE_SESSION" && onResumeSession && resumeSession) {
       onResumeSession(resumeSession);
       return;
@@ -238,12 +244,90 @@ export default function HomeScreen({
           </button>
         </div>
 
+        {isGuestOrUnsaved && showSavePlanPrompt && (
+          <div
+            style={{
+              background: "#FFFFFF",
+              border: "1.5px solid #F2D794",
+              borderRadius: "20px",
+              padding: "16px 16px 14px",
+              marginBottom: "16px",
+              boxShadow: "0 10px 26px rgba(11, 70, 68, 0.08)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "10px", marginBottom: "8px" }}>
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 800, letterSpacing: "0.08em", color: "#B87E00", textTransform: "uppercase", marginBottom: "2px" }}>
+                  SAVE YOUR STUDY PLAN
+                </div>
+                <div style={{ fontSize: "16px", fontWeight: 800, color: "#0B4644", lineHeight: 1.25 }}>
+                  Sign up or log in to unlock lessons &amp; save progress<span className="cq-gold-dot">.</span>
+                </div>
+              </div>
+              {onDismissSavePlan && (
+                <button
+                  type="button"
+                  onClick={onDismissSavePlan}
+                  aria-label="Dismiss save prompt"
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#56645E",
+                    fontSize: "16px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    padding: "2px 4px",
+                  }}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "10px" }}>
+              <button
+                type="button"
+                className="btn-press"
+                onClick={() => (onSaveProgress ? onSaveProgress("signup") : onNav && onNav("auth"))}
+                style={{
+                  height: "42px",
+                  borderRadius: "12px",
+                  border: "none",
+                  background: "#0B4644",
+                  color: "#FFFFFF",
+                  fontSize: "13.5px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                Create free account
+              </button>
+              <button
+                type="button"
+                className="btn-press"
+                onClick={() => (onSaveProgress ? onSaveProgress("login") : onNav && onNav("auth"))}
+                style={{
+                  height: "42px",
+                  borderRadius: "12px",
+                  border: "1.5px solid #D5E0D7",
+                  background: "#FFFCF3",
+                  color: "#0B4644",
+                  fontSize: "13.5px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                Log in
+              </button>
+            </div>
+          </div>
+        )}
+
         {isGuestOrUnsaved && (
           <div className="cq-save-progress-row">
             <button
               type="button"
               className="cq-save-progress-link"
-              onClick={() => (onSaveProgress ? onSaveProgress() : onNav && onNav("auth"))}
+              onClick={() => (onSaveProgress ? onSaveProgress("signup") : onNav && onNav("auth"))}
             >
               Save your progress
             </button>

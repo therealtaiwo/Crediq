@@ -13595,13 +13595,33 @@ export default function App() {
             if(referredBy)localStorage.removeItem("cq_ref");
           }
           if(userData){
-            const signedInUser={...userData,isGuest:false};
-            setUser(signedInUser);
-            UserCache.set(signedInUser);
-            localStorage.setItem("cq_current_uid",signedInUser.uid);
-            setScreen(signedInUser.onboarded?"dashboard":"onboard");
-            loadHistory(signedInUser.uid,signedInUser.examTrack);
-            attachUserListener(signedInUser.uid);
+            let mergedUser={...userData,isGuest:false};
+            try{
+              const pendingRaw=localStorage.getItem("cq_pending_guest_plan");
+              if(pendingRaw){
+                const pendingPlan=JSON.parse(pendingRaw);
+                if(!mergedUser.onboarded&&(pendingPlan?.jambSubjects?.length||pendingPlan?.jupebSubjects?.length)){
+                  const synced=await saveLearnerOnboardingAndPaths(sbUser.id,pendingPlan);
+                  if(synced){
+                    mergedUser={...mergedUser,...synced,name:pendingPlan.name||mergedUser.name,isGuest:false,onboarded:true};
+                  }
+                }
+                localStorage.removeItem("cq_pending_guest_plan");
+              }
+            }catch{}
+            setUser(mergedUser);
+            UserCache.set(mergedUser);
+            localStorage.setItem("cq_current_uid",mergedUser.uid);
+            setShowSavePlanPrompt(false);
+            setAuthGateMessage("");
+            if(!mergedUser.onboarded){
+              setOnboardStartWithWelcome(false);
+              setScreen("onboard");
+            }else{
+              setScreen("dashboard");
+            }
+            loadHistory(mergedUser.uid,mergedUser.examTrack);
+            attachUserListener(mergedUser.uid);
           }else{
             const fallbackUser={
               ...DEFAULT_GUEST_USER,
@@ -13685,25 +13705,46 @@ export default function App() {
     }
   };
 
+  const [onboardComplete,setOnboardComplete]=useState(false);
+  const [studyFocus,setStudyFocus]=useState({subject:null,topic:null});
+  const [inStudyLesson,setInStudyLesson]=useState(false);
+  const [onboardStartWithWelcome,setOnboardStartWithWelcome]=useState(true);
+  const [authInitialMode,setAuthInitialMode]=useState("signup");
+  const [authGateMessage,setAuthGateMessage]=useState("");
+  const [showSavePlanPrompt,setShowSavePlanPrompt]=useState(false);
+
+  const isGuestAccount=u=>!u||Boolean(u.isGuest)||!u.uid||u.uid==="guest_preview";
+
+  const openAuthFlow=(mode="signup",gateMsg="")=>{
+    setAuthInitialMode(mode);
+    setAuthGateMessage(gateMsg);
+    setScreen("auth");
+  };
+
   const handleAuth=userData=>{
     localStorage.setItem("cq_current_uid",userData.uid||"anon");
     setUser(userData);
     UserCache.set(userData);
-    setScreen(userData.onboarded?"dashboard":"onboard");
+    setShowSavePlanPrompt(false);
+    setAuthGateMessage("");
+    if(userData.onboarded){
+      setScreen("dashboard");
+    }else{
+      setOnboardStartWithWelcome(false);
+      setScreen("onboard");
+    }
     requestNotifPermission(userData);
     Session.generate();
     if(userData.uid)loadHistory(userData.uid,userData.examTrack);
   };
 
-  const [onboardComplete,setOnboardComplete]=useState(false);
-  const [studyFocus,setStudyFocus]=useState({subject:null,topic:null});
-  const [inStudyLesson,setInStudyLesson]=useState(false);
-  const [onboardStartWithWelcome,setOnboardStartWithWelcome]=useState(true);
-
   const handleOnboard=async updatedUser=>{
     setUser(updatedUser);
     UserCache.set(updatedUser);
     setOnboardStartWithWelcome(false);
+    if(isGuestAccount(updatedUser)){
+      setShowSavePlanPrompt(true);
+    }
     setScreen("dashboard");
     if(updatedUser?.subjects?.length){
       loadQuestions(updatedUser.subjects,updatedUser.examTrack);
@@ -13826,6 +13867,10 @@ export default function App() {
   };
 
   const handleStartExam=async cfg=>{
+    if(isGuestAccount(user)){
+      openAuthFlow("signup","Create a free account or log in to start this test and save your scores.");
+      return;
+    }
     // No daily limit gate — free users can always do a full diagnostic (mock exam)
     // The only premium gate is drills (handled in DrillScreen/handleNav)
     if(!Object.keys(QB).length&&user?.subjects){
@@ -14069,7 +14114,7 @@ export default function App() {
           {screen==="landing"&&(
             <WelcomeScreen
               onContinue={()=>{setOnboardStartWithWelcome(false);setScreen("onboard");}}
-              onSignIn={()=>setScreen("auth")}
+              onSignIn={()=>openAuthFlow("login","")}
               showSignIn={true}
             />
           )}
@@ -14077,8 +14122,9 @@ export default function App() {
             <AuthNewScreen
               user={user}
               onAuth={handleAuth}
-              onBack={()=>setScreen(user?"dashboard":"landing")}
-              initialMode={user?.isGuest?"signup":"login"}
+              onBack={()=>{setAuthGateMessage("");setScreen(user?.onboarded?"dashboard":"onboard");}}
+              initialMode={authInitialMode}
+              gateMessage={authGateMessage}
             />
           )}
           {screen==="onboard"&&(
@@ -14087,7 +14133,7 @@ export default function App() {
               onDone={handleOnboard}
               onBackToHome={()=>setScreen("dashboard")}
               initialShowWelcome={onboardStartWithWelcome}
-              onSignIn={()=>setScreen("auth")}
+              onSignIn={()=>openAuthFlow("login","")}
             />
           )}
           {screen==="postonboard"&&user&&<PostOnboardingHookScreen user={user} T={T}
@@ -14104,6 +14150,10 @@ export default function App() {
               onResumeSession={handleResumeSession}
               onNav={handleNav}
               onSelectSubject={(sub, opts) => {
+                if (isGuestAccount(user)) {
+                  openAuthFlow("signup", "Create a free account or log in to unlock your study room & tests and save your plan.");
+                  return;
+                }
                 if (opts?.exam && opts.exam !== user.examTrack) {
                   handleSwitchExamTrack(opts.exam);
                 }
@@ -14122,7 +14172,9 @@ export default function App() {
                 setOnboardStartWithWelcome(true);
                 setScreen("onboard");
               }}
-              onSaveProgress={() => handleNav("auth")}
+              onSaveProgress={(preferredMode) => openAuthFlow(preferredMode || "signup", "Save your study plan so your subjects and scores stay synced.")}
+              showSavePlanPrompt={showSavePlanPrompt}
+              onDismissSavePlan={() => setShowSavePlanPrompt(false)}
               onOpenNotifications={() => show("You're all caught up on notifications.", "info")}
             />
           )}
@@ -14150,13 +14202,27 @@ export default function App() {
               QB={QB}
               onStartExam={handleStartExam}
               onStartGuidedPractice={({subject:gSub})=>{
+                if(isGuestAccount(user)){
+                  openAuthFlow("signup","Create a free account or log in to start Guided Practice and save your progress.");
+                  return;
+                }
                 if(!Object.keys(QB).length&&user?.subjects)loadQuestions(user.subjects);
                 setTutorResume(null);
                 setTutorSubject(gSub||null);
                 setScreen("tutor");
               }}
-              onStartDrill={()=>handleNav("drill")}
+              onStartDrill={()=>{
+                if(isGuestAccount(user)){
+                  openAuthFlow("signup","Create a free account or log in to start practice drills.");
+                  return;
+                }
+                handleNav("drill");
+              }}
               onOpenTheory={(cfg)=>{
+                if(isGuestAccount(user)){
+                  openAuthFlow("signup","Create a free account or log in to start Written Theory practice and save your rubric feedback.");
+                  return;
+                }
                 setTheoryConfig(typeof cfg==="string"?{subject:cfg,sessionSize:2,year:"all"}:cfg);
                 setScreen("theory");
               }}
@@ -14176,11 +14242,16 @@ export default function App() {
               onSwitchTrack={handleSwitchExamTrack}
               onLessonActiveChange={setInStudyLesson}
               onStartGuidedPractice={({subject:gSub})=>{
+                if(isGuestAccount(user)){
+                  openAuthFlow("signup","Create a free account or log in to start Guided Practice and save your progress.");
+                  return;
+                }
                 if(!Object.keys(QB).length&&user?.subjects)loadQuestions(user.subjects);
                 setTutorResume(null);
                 setTutorSubject(gSub||null);
                 setScreen("tutor");
               }}
+              onRequireAuth={(msg)=>openAuthFlow("signup",msg)}
               fetchTopicNotes={(opts)=>getTopicNotes({user,...opts})}
             />
           )}

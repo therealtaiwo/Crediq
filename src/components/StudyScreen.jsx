@@ -633,6 +633,7 @@ export default function StudyScreen({
   onSwitchTrack,
   fetchTopicNotes,
   onLessonActiveChange,
+  onRequireAuth,
 }) {
   const activeTrack = user?.examTrack || "JUPEB";
   const configuredTracks = user?.examTracks || [activeTrack];
@@ -757,6 +758,11 @@ export default function StudyScreen({
   };
 
   const openTopicFlow = async (topic, courseCode) => {
+    const isGuestUser = !user || user.isGuest || !user.uid || user.uid === "guest_preview";
+    if (isGuestUser && onRequireAuth) {
+      onRequireAuth("Create a free account or log in to open your study lesson and save your progress.");
+      return;
+    }
     setSelectedPrediction(null);
     setShowHint(false);
     setExplainSimply(false);

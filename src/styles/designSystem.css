@@ -104,6 +104,39 @@ button, input, select, textarea {
   z-index: 0;
 }
 
+/* Signature CrediQ sage cloud backdrop for full-bleed briefs, loaders & modals */
+.cq-cloud-bg {
+  position: relative;
+  background-color: var(--cq-cream);
+  overflow-x: hidden;
+}
+
+.cq-cloud-bg::before {
+  content: "";
+  position: fixed;
+  top: 130px;
+  right: -90px;
+  width: 270px;
+  height: 270px;
+  border-radius: 50%;
+  background: rgba(22, 104, 74, 0.045);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cq-cloud-bg::after {
+  content: "";
+  position: fixed;
+  top: 320px;
+  left: -110px;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: rgba(22, 104, 74, 0.038);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .cq-container {
   position: relative;
   z-index: 1;

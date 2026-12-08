@@ -17,6 +17,7 @@ export default function AuthNewScreen({
   onAuth,
   onBack,
   initialMode = "signup",
+  gateMessage = "",
 }) {
   const [mode, setMode] = useState(initialMode); // "signup" | "login"
   const [email, setEmail] = useState("");
@@ -50,7 +51,8 @@ export default function AuthNewScreen({
   };
 
   const syncGuestPathsIfPresent = async (uid, learnerName) => {
-    if (!user?.subjectsByTrack) return null;
+    // Only sync guest subjects if the guest actually completed onboarding!
+    if (!user?.onboarded || !user?.subjectsByTrack) return null;
     const jambSubs = user.subjectsByTrack.JAMB || [];
     const jupebSubs = user.subjectsByTrack.JUPEB || [];
     if (!jambSubs.length && !jupebSubs.length) return null;
@@ -86,6 +88,25 @@ export default function AuthNewScreen({
     setError("");
     setInfoMessage("");
     setGoogleLoading(true);
+    try {
+      if (user?.isGuest && user?.onboarded && user?.subjectsByTrack) {
+        localStorage.setItem(
+          "cq_pending_guest_plan",
+          JSON.stringify({
+            name: capturedName || user.name || "Scholar",
+            course: user.course || "Medicine & Surgery",
+            group: user.group || "Sciences",
+            preparationMode: user.preparationMode || "BOTH",
+            activeExamTrack: user.examTrack || "JAMB",
+            jupebSubjects: user.subjectsByTrack.JUPEB || [],
+            jambSubjects: user.subjectsByTrack.JAMB || [],
+            targetPoints: user.targetPoints || 13,
+            targetUniversity: user.targetUniversity || "UNILAG",
+            requiredPoints: user.requiredPoints || 13,
+          })
+        );
+      }
+    } catch {}
     const safetyTimer = setTimeout(() => {
       setGoogleLoading(false);
     }, 6000);
@@ -450,6 +471,24 @@ export default function AuthNewScreen({
             );
           })}
         </div>
+
+        {gateMessage && (
+          <div
+            style={{
+              background: "#FDF3D7",
+              border: "1px solid #F2D794",
+              borderRadius: "14px",
+              padding: "11px 14px",
+              marginBottom: "14px",
+              fontSize: "13.5px",
+              fontWeight: 700,
+              color: "#0B4644",
+              lineHeight: 1.42,
+            }}
+          >
+            {gateMessage}
+          </div>
+        )}
 
         {/* GOLD GOOGLE AUTH BUTTON — clean, no green stroke, bare stylized G */}
         <button

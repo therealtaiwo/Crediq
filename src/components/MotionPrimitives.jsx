@@ -119,7 +119,7 @@ function loadImageSafe(src) {
   });
 }
 
-// ─── UNMISTAKABLY CREDIQ 9:16 WHATSAPP STATUS CARD (1080×1920) WITH REAL Q ───
+// ─── UNMISTAKABLY CREDIQ 9:16 LOCK-IN PLEDGE CARD (1080×1920) — NOT A RECEIPT ─
 async function renderCrediQStatusPng({
   firstName,
   passLine,
@@ -147,54 +147,78 @@ async function renderCrediQStatusPng({
     ctx.closePath();
   };
 
-  // 1. CrediQ Warm Cream Status Canvas (#FFFCF3)
+  // Sculpted Ticket / Pledge Badge silhouette with sleek side notches (NOT a receipt rectangle!)
+  const drawTicketShape = (x, y, w, h, r, notchY, notchR) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, notchY - notchR);
+    ctx.arc(x + w, notchY, notchR, -Math.PI / 2, Math.PI / 2, true);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, notchY + notchR);
+    ctx.arc(x, notchY, notchR, Math.PI / 2, -Math.PI / 2, true);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  };
+
+  // 1. CrediQ Warm Cream Canvas (#FFFCF3) + Signature Sage Clouds!
   ctx.fillStyle = "#FFFCF3";
   ctx.fillRect(0, 0, W, H);
 
-  // Soft sage ambient halo behind Q (exact HomeScreen vibe)
-  const halo = ctx.createRadialGradient(780, 480, 40, 780, 480, 460);
-  halo.addColorStop(0, "rgba(233, 239, 234, 0.85)");
-  halo.addColorStop(1, "rgba(255, 252, 243, 0)");
-  ctx.fillStyle = halo;
-  ctx.fillRect(0, 0, W, H);
+  // Signature CrediQ Sage Clouds (right upper + left mid + soft bottom-right)
+  ctx.fillStyle = "rgba(22, 104, 74, 0.055)";
+  ctx.beginPath();
+  ctx.arc(W - 60, 420, 340, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(22, 104, 74, 0.045)";
+  ctx.beginPath();
+  ctx.arc(60, 1080, 320, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(250, 176, 8, 0.05)";
+  ctx.beginPath();
+  ctx.arc(W - 120, 1620, 260, 0, Math.PI * 2);
+  ctx.fill();
 
   // 2. Top Brand Wordmark
   ctx.textAlign = "center";
   ctx.fillStyle = "#0B4644";
-  ctx.font = "800 54px Onest, system-ui, sans-serif";
+  ctx.font = "800 56px Onest, system-ui, sans-serif";
   const brand = "CrediQ";
   const bw = ctx.measureText(brand).width;
-  ctx.fillText(brand, W / 2 - 10, 178);
+  ctx.fillText(brand, W / 2 - 10, 168);
   ctx.fillStyle = "#FAB008";
-  ctx.fillText(".", W / 2 + bw / 2 - 2, 178);
+  ctx.fillText(".", W / 2 + bw / 2 - 2, 168);
 
-  ctx.fillStyle = "#56645E";
-  ctx.font = "600 26px Onest, system-ui, sans-serif";
-  ctx.fillText("JAMB UTME & JUPEB STUDY COACH", W / 2, 228);
-
-  // 3. Real Q Mascot Perched Right on Top of the Hero Card + Crisp White Speech Bubble
+  // 3. Real Q Mascot Perched Right on Top + Crisp White Speech Bubble
   const cardX = 76;
-  const cardY = 608;
+  const cardY = 580;
   const cardW = W - 152;
-  const cardH = 960;
+  const cardH = 980;
+  const notchY = cardY + 675;
 
-  // Speech bubble left of Q
-  const bx = 132;
-  const by = 368;
-  const bwBox = 430;
+  // Speech bubble
+  const bx = 128;
+  const by = 342;
+  const bwBox = 435;
   const bhBox = 148;
   ctx.save();
   ctx.shadowColor = "rgba(11, 70, 68, 0.08)";
   ctx.shadowBlur = 28;
   ctx.shadowOffsetY = 10;
-  roundRect(bx, by, bwBox, bhBox, 34);
+  roundRect(bx, by, bwBox, bhBox, 36);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = "#DCE3DD";
   ctx.stroke();
 
-  // Downward pointer tail
   ctx.beginPath();
   ctx.moveTo(bx + bwBox - 92, by + bhBox - 2);
   ctx.lineTo(bx + bwBox - 56, by + bhBox + 34);
@@ -207,25 +231,25 @@ async function renderCrediQStatusPng({
   ctx.textAlign = "center";
   ctx.fillStyle = "#0B4644";
   ctx.font = "700 34px Onest, system-ui, sans-serif";
-  ctx.fillText("Locked in & ready,", bx + bwBox / 2, by + 64);
+  ctx.fillText("See you at the top,", bx + bwBox / 2, by + 64);
   ctx.font = "800 36px Onest, system-ui, sans-serif";
   ctx.fillText(`${firstName}.`, bx + bwBox / 2, by + 112);
 
-  // Draw Q mascot image perched on top-right of the card
+  // Q mascot perched on card edge
   const qImg =
     (await loadImageSafe("/images/q/512/q-helpful.webp")) ||
     (await loadImageSafe("/icons/icon-512.png"));
   if (qImg) {
-    const qSize = 370;
-    ctx.drawImage(qImg, cardX + cardW - qSize - 10, cardY - qSize + 68, qSize, qSize);
+    const qSize = 380;
+    ctx.drawImage(qImg, cardX + cardW - qSize - 6, cardY - qSize + 68, qSize, qSize);
   }
 
-  // 4. Signature CrediQ Deep Teal Hero Card (#0B4644 -> #073331, NO certificate rings!)
+  // 4. Sculpted Deep Teal Lock-In Pledge Ticket (#0B4644 -> #073331)
   ctx.save();
-  ctx.shadowColor = "rgba(11, 70, 68, 0.26)";
-  ctx.shadowBlur = 60;
+  ctx.shadowColor = "rgba(11, 70, 68, 0.28)";
+  ctx.shadowBlur = 64;
   ctx.shadowOffsetY = 26;
-  roundRect(cardX, cardY, cardW, cardH, 52);
+  drawTicketShape(cardX, cardY, cardW, cardH, 54, notchY, 34);
   const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
   grad.addColorStop(0, "#0B4644");
   grad.addColorStop(1, "#073331");
@@ -233,103 +257,99 @@ async function renderCrediQStatusPng({
   ctx.fill();
   ctx.restore();
 
-  // Soft warm gold corner glow inside card
+  // Warm gold corner glow inside ticket
   ctx.save();
-  roundRect(cardX, cardY, cardW, cardH, 52);
+  drawTicketShape(cardX, cardY, cardW, cardH, 54, notchY, 34);
   ctx.clip();
-  const glow = ctx.createRadialGradient(cardX + cardW - 80, cardY + 80, 10, cardX + cardW - 80, cardY + 80, 420);
-  glow.addColorStop(0, "rgba(250, 176, 8, 0.14)");
+  const glow = ctx.createRadialGradient(cardX + cardW - 60, cardY + 70, 10, cardX + cardW - 60, cardY + 70, 440);
+  glow.addColorStop(0, "rgba(250, 176, 8, 0.16)");
   glow.addColorStop(1, "rgba(250, 176, 8, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(cardX, cardY, cardW, cardH);
   ctx.restore();
 
-  // Eyebrow inside card
+  // Top Pledge Eyebrow
   ctx.textAlign = "left";
   ctx.fillStyle = "#FAB008";
   ctx.font = "800 28px Onest, system-ui, sans-serif";
-  ctx.fillText("★  MY CREDIQ STUDY PLAN", cardX + 68, cardY + 108);
+  ctx.fillText("★  2027 LOCK-IN PLEDGE", cardX + 70, cardY + 110);
 
-  // Giant Name
+  // Giant Bold Pledge Statement (1 unforgettable visual focal point — NOT a receipt!)
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "800 92px Onest, system-ui, sans-serif";
-  ctx.fillText(firstName, cardX + 68, cardY + 236);
-  const nw = ctx.measureText(firstName).width;
+  ctx.font = "800 68px Onest, system-ui, sans-serif";
+  ctx.fillText(`${firstName} is locking in`, cardX + 70, cardY + 230);
+
   ctx.fillStyle = "#FAB008";
-  ctx.fillText(".", cardX + 68 + nw + 4, cardY + 236);
+  ctx.font = "800 116px Onest, system-ui, sans-serif";
+  ctx.fillText(`${dailyMins} mins`, cardX + 70, cardY + 365);
+  const mw = ctx.measureText(`${dailyMins} mins`).width;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "700 44px Onest, system-ui, sans-serif";
+  ctx.fillText("/ day", cardX + 70 + mw + 16, cardY + 365);
 
-  // Track subtitle
-  ctx.fillStyle = "rgba(255, 252, 243, 0.84)";
-  ctx.font = "600 32px Onest, system-ui, sans-serif";
-  ctx.fillText(passLine, cardX + 68, cardY + 296);
+  // Clean Goal Pill inside Ticket
+  const goalText = `${goal.value}  ${goal.label}  ·  ${activeDays} DAYS TO GO`;
+  ctx.font = "800 26px Onest, system-ui, sans-serif";
+  const gw = Math.min(cardW - 140, ctx.measureText(goalText).width + 64);
+  roundRect(cardX + 70, cardY + 422, gw, 64, 32);
+  ctx.fillStyle = "rgba(255, 252, 243, 0.12)";
+  ctx.fill();
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillText(goalText, cardX + 102, cardY + 463);
 
-  // Hairlines
-  ctx.strokeStyle = "rgba(255, 252, 243, 0.16)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cardX + 68, cardY + 372);
-  ctx.lineTo(cardX + cardW - 68, cardY + 372);
-  ctx.moveTo(cardX + 68, cardY + 566);
-  ctx.lineTo(cardX + cardW - 68, cardY + 566);
-  ctx.stroke();
-
-  // 3 Iconic Stats
-  const colW = (cardW - 136) / 3;
-  const stats = [
-    { val: `${activeDays}d`, lbl: isBoth ? "TO UTME" : "DAYS LEFT", color: "#FFFFFF" },
-    { val: `${dailyMins}m`, lbl: "PER DAY", color: "#FAB008" },
-    { val: goal.value, lbl: goal.label, color: "#FFFFFF" },
-  ];
-  stats.forEach((st, idx) => {
-    const xPos = cardX + 68 + idx * colW + (idx === 0 ? 0 : idx === 1 ? colW / 2 : colW);
-    ctx.textAlign = idx === 0 ? "left" : idx === 1 ? "center" : "right";
-    ctx.fillStyle = st.color;
-    ctx.font = "800 58px Onest, system-ui, sans-serif";
-    ctx.fillText(st.val, xPos, cardY + 464);
-    ctx.fillStyle = "rgba(255, 252, 243, 0.62)";
-    ctx.font = "700 22px Onest, system-ui, sans-serif";
-    ctx.fillText(st.lbl, xPos, cardY + 516);
-  });
-
-  // Subjects wrapped cleanly
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255, 252, 243, 0.94)";
+  // Clean subjects line
+  ctx.fillStyle = "rgba(255, 252, 243, 0.86)";
   ctx.font = "600 30px Onest, system-ui, sans-serif";
   const subjText = passSubjects.join("  ·  ");
-  const maxW = cardW - 136;
+  const maxW = cardW - 140;
   const words = subjText.split(" ");
   let line = "";
-  let yLine = cardY + 646;
+  let yLine = cardY + 556;
   for (let i = 0; i < words.length; i++) {
     const test = line ? `${line} ${words[i]}` : words[i];
     if (ctx.measureText(test).width > maxW && line) {
-      ctx.fillText(line, cardX + 68, yLine);
+      ctx.fillText(line, cardX + 70, yLine);
       line = words[i];
-      yLine += 46;
+      yLine += 44;
     } else {
       line = test;
     }
   }
-  if (line) ctx.fillText(line, cardX + 68, yLine);
+  if (line) ctx.fillText(line, cardX + 70, yLine);
 
-  // Signature Gold Banner Pill inside card bottom (unmistakably CrediQ!)
-  const pillY = cardY + cardH - 166;
-  roundRect(cardX + 68, pillY, cardW - 136, 98, 28);
+  // Subtle dashed ticket tear-line between the notches
+  ctx.save();
+  ctx.setLineDash([12, 12]);
+  ctx.strokeStyle = "rgba(255, 252, 243, 0.22)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cardX + 62, notchY);
+  ctx.lineTo(cardX + cardW - 62, notchY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Social Reason / Accountability Hook in Bottom Ticket Stub
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.78)";
+  ctx.font = "600 28px Onest, system-ui, sans-serif";
+  ctx.fillText(`Finishing ${bufferWeeks} weeks early · Zero panic cramming`, W / 2, notchY + 86);
+
+  // Signature Gold CTA Badge inside stub
+  const stubBtnY = notchY + 132;
+  roundRect(cardX + 70, stubBtnY, cardW - 140, 102, 28);
   ctx.fillStyle = "#FAB008";
   ctx.fill();
-  ctx.textAlign = "center";
   ctx.fillStyle = "#0B4644";
   ctx.font = "800 30px Onest, system-ui, sans-serif";
-  ctx.fillText(`FINISHING ${bufferWeeks} WEEKS EARLY  →`, W / 2, pillY + 60);
+  ctx.fillText("HOLD ME TO IT · JOIN ME ON CREDIQ →", W / 2, stubBtnY + 62);
 
-  // 5. Clean Bottom Signature
-  ctx.textAlign = "center";
+  // 5. Bottom Link
   ctx.fillStyle = "#0B4644";
-  ctx.font = "700 30px Onest, system-ui, sans-serif";
-  ctx.fillText("One sliver of my day. Built on CrediQ.", W / 2, 1690);
+  ctx.font = "800 32px Onest, system-ui, sans-serif";
+  ctx.fillText("credi-q.vercel.app", W / 2, 1715);
   ctx.fillStyle = "#56645E";
-  ctx.font = "600 26px Onest, system-ui, sans-serif";
-  ctx.fillText("credi-q.vercel.app", W / 2, 1742);
+  ctx.font = "600 24px Onest, system-ui, sans-serif";
+  ctx.fillText("JAMB UTME & JUPEB Study Coach", W / 2, 1762);
 
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
 }
@@ -731,9 +751,10 @@ export function PlanRevealCinema({
 
   return (
     <div
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
+      className="cq-cloud-bg"
+      onPointerDown={scene < TOTAL_SCENES - 1 ? handlePointerDown : undefined}
+      onPointerUp={scene < TOTAL_SCENES - 1 ? handlePointerUp : undefined}
+      onPointerCancel={scene < TOTAL_SCENES - 1 ? handlePointerCancel : undefined}
       style={{
         minHeight: "100dvh",
         width: "100%",
@@ -747,7 +768,7 @@ export function PlanRevealCinema({
         fontFamily: "var(--cq-font, 'Onest', sans-serif)",
         cursor: scene < TOTAL_SCENES - 1 ? "pointer" : "default",
         overflow: "hidden",
-        userSelect: "none",
+        userSelect: scene < TOTAL_SCENES - 1 ? "none" : "auto",
       }}
     >
       {/* Top 5-Segment Story Progress + Quiet Mute Toggle */}
@@ -758,6 +779,8 @@ export function PlanRevealCinema({
           display: "flex",
           alignItems: "center",
           gap: "10px",
+          position: "relative",
+          zIndex: 2,
         }}
       >
         <div
@@ -1502,15 +1525,19 @@ export function PlanRevealCinema({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.78, duration: 0.36, ease: CQ_EASE }}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onPointerUp={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         safeVibrate(14);
-                        onComplete && onComplete();
+                        if (onComplete) onComplete();
                       }}
                       className="cq-nbs-cta"
                       style={{
                         fontFamily: "var(--cq-font, 'Onest', sans-serif)",
                         textTransform: "uppercase",
+                        position: "relative",
+                        zIndex: 10,
                       }}
                     >
                       <span>{saving ? "OPENING CLASSROOM…" : "BEGIN DAY 1"}</span>
@@ -1605,6 +1632,7 @@ export function ClassroomSketchLoader({
 }) {
   return (
     <div
+      className="cq-cloud-bg"
       style={{
         minHeight: "86dvh",
         display: "flex",
@@ -1619,7 +1647,7 @@ export function ClassroomSketchLoader({
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.34, ease: CQ_EASE }}
-        style={{ width: "100%", maxWidth: "400px" }}
+        style={{ width: "100%", maxWidth: "400px", position: "relative", zIndex: 2 }}
       >
         <div
           style={{
@@ -1807,6 +1835,7 @@ export function ExamDeskBriefLoader({
 
   return (
     <div
+      className="cq-cloud-bg"
       style={{
         minHeight: "88dvh",
         display: "flex",
@@ -1823,7 +1852,7 @@ export function ExamDeskBriefLoader({
         initial={{ opacity: 0, scale: 0.94, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.38, ease: CQ_EASE }}
-        style={{ width: "100%", maxWidth: "360px", display: "flex", flexDirection: "column", alignItems: "center" }}
+        style={{ width: "100%", maxWidth: "360px", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 2 }}
       >
         {mascot && (
           <div

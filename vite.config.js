@@ -1,7 +1,22 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+
+function crediqSwVersionPlugin() {
+  return {
+    name: 'crediq-sw-version',
+    closeBundle() {
+      const distSw = path.resolve(process.cwd(), 'dist', 'sw.js');
+      if (fs.existsSync(distSw)) {
+        const version = `crediq-${Date.now()}`;
+        const raw = fs.readFileSync(distSw, 'utf8');
+        fs.writeFileSync(distSw, raw.replace(/__CQ_CACHE_VERSION__/g, version), 'utf8');
+      }
+    },
+  };
+}
 
 function vercelApiDevPlugin() {
   return {
@@ -63,7 +78,7 @@ export default defineConfig(({ mode }) => {
   Object.assign(process.env, env);
 
   return {
-    plugins: [react(), vercelApiDevPlugin()],
+    plugins: [react(), vercelApiDevPlugin(), crediqSwVersionPlugin()],
     build: {
       rollupOptions: {
         output: {

@@ -1,39 +1,44 @@
-// CrediQ service worker
-// Required for Chrome/Android to fire `beforeinstallprompt` — without an
-// active SW with a real (non-empty) fetch handler, the install prompt never appears.
-// Strategy: network-first for page navigations (so a fast-moving app always
-// ships the latest deploy), cache-first for static same-origin assets,
-// with an offline fallback. API calls and cross-origin requests pass straight through.
-//
-// IMPORTANT: bump CACHE_NAME on every deploy (v1 -> v2 -> v3...). It's the
-// only thing that makes the activate-time cleanup below actually delete the
-// previous version's cache instead of just keeping the same bucket forever.
-const CACHE_NAME = "crediq-v5";
+// CrediQ service worker — automatically versioned per build
+// Guarantees instant updates on mobile & TWA APKs without manual cache clearing.
+const CACHE_NAME = "__CQ_CACHE_VERSION__";
 
-self.addEventListener("install", (event) => {
+const NEVER_CACHE_PATHS = new Set([
+  "/",
+  "/index.html",
+  "/sw.js",
+  "/manifest.json",
+  "/.well-known/assetlinks.json",
+]);
+
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-
-  // Only handle same-origin GET requests. Leave API calls (e.g. /api/verify-payment,
-  // /api/webhook), Firebase, Paystack, and any cross-origin request untouched.
   if (request.method !== "GET") return;
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/.well-known/")) return;
 
-  // Never cache-lock Vite dev server modules or localhost dev requests
   const isLocalDev =
     url.hostname === "127.0.0.1" ||
     url.hostname === "localhost" ||
@@ -42,23 +47,23 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/node_modules/");
   if (isLocalDev) return;
 
-  // Page navigations: try the network first so users always get the latest
-  // deploy; fall back to the cached shell if offline.
-  if (request.mode === "navigate") {
+  // Always network-first (bypassing browser HTTP cache) for HTML navigations & root shell files
+  if (request.mode === "navigate" || NEVER_CACHE_PATHS.has(url.pathname)) {
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request, { cache: "no-store" }))
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (response && response.status === 200 && request.mode === "navigate") {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
+        .catch(() => caches.match("/").then((cached) => cached || caches.match(request)))
     );
     return;
   }
 
-  // Static assets (JS/CSS/images/fonts): cache-first, then network,
-  // caching whatever comes back for next time.
+  // Immutable Vite hashed assets (/assets/*) and images/icons: cache-first
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;

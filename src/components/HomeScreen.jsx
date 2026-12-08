@@ -274,26 +274,21 @@ export default function HomeScreen({
           </div>
 
           <div className="cq-nbs-card">
-            {/* Subtle Academic Certificate Guilloche Rings & Sheen (Unified with Scholar Pass) */}
-            <svg
-              viewBox="0 0 400 280"
-              preserveAspectRatio="xMaxYMin slice"
+            {/* Subtle Warm Gold Corner Radiance & Sheen (Unified with Study Plan Card) */}
+            <div
               aria-hidden="true"
-              className="cq-nbs-guilloche"
-            >
-              {Array.from({ length: 11 }).map((_, i) => (
-                <ellipse
-                  key={i}
-                  cx="370"
-                  cy="26"
-                  rx={26 + i * 16}
-                  ry={16 + i * 10}
-                  fill="none"
-                  stroke="rgba(255, 252, 243, 0.055)"
-                  strokeWidth="1"
-                />
-              ))}
-            </svg>
+              style={{
+                position: "absolute",
+                top: "-60px",
+                right: "-60px",
+                width: "210px",
+                height: "210px",
+                borderRadius: "50%",
+                background: "radial-gradient(circle, rgba(250,176,8,0.16) 0%, rgba(250,176,8,0) 70%)",
+                pointerEvents: "none",
+                zIndex: 0,
+              }}
+            />
             <div className="cq-nbs-sheen" aria-hidden="true" />
 
             <div className="cq-nbs-eyebrow" style={{ justifyContent: "space-between", width: "100%", position: "relative", zIndex: 1 }}>

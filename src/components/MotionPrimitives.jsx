@@ -28,7 +28,7 @@ function safeVibrate(pattern) {
   } catch {}
 }
 
-// ─── 0 kB PROCEDURAL WEB AUDIO ENGINE (Respects browser autoplay & silent mode) ─
+// ─── 0 kB PROCEDURAL WEB AUDIO ENGINE (Respects mute toggle & browser policy) ─
 let _cqAudioCtx = null;
 function getAudioCtx() {
   try {
@@ -45,7 +45,8 @@ function getAudioCtx() {
   }
 }
 
-function playCrediQSound(kind) {
+function playCrediQSound(kind, muted = false) {
+  if (muted) return;
   const ctx = getAudioCtx();
   if (!ctx || ctx.state !== "running") return;
   const now = ctx.currentTime;
@@ -64,7 +65,6 @@ function playCrediQSound(kind) {
       osc.start(now);
       osc.stop(now + 0.026);
     } else if (kind === "chime") {
-      // Crisp warm marimba chime when the gold clock sliver draws
       [587.33, 880].forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -79,7 +79,6 @@ function playCrediQSound(kind) {
         osc.stop(now + idx * 0.06 + 0.45);
       });
     } else if (kind === "seal") {
-      // Deep resonant wax-seal thud + warm major-9th CrediQ chord bloom
       const sub = ctx.createOscillator();
       const subGain = ctx.createGain();
       sub.type = "sine";
@@ -110,8 +109,18 @@ function playCrediQSound(kind) {
   } catch {}
 }
 
-// ─── WHATSAPP-READY SCHOLAR PASS PNG RENDERER (1080×1350 Portrait) ───────────
-async function renderScholarPassPng({
+function loadImageSafe(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+// ─── UNMISTAKABLY CREDIQ 9:16 WHATSAPP STATUS CARD (1080×1920) WITH REAL Q ───
+async function renderCrediQStatusPng({
   firstName,
   passLine,
   activeDays,
@@ -119,10 +128,10 @@ async function renderScholarPassPng({
   dailyMins,
   goal,
   passSubjects,
-  validUntilLabel,
+  bufferWeeks,
 }) {
   const W = 1080;
-  const H = 1350;
+  const H = 1920;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -138,155 +147,189 @@ async function renderScholarPassPng({
     ctx.closePath();
   };
 
-  // Warm CrediQ Cream background
+  // 1. CrediQ Warm Cream Status Canvas (#FFFCF3)
   ctx.fillStyle = "#FFFCF3";
   ctx.fillRect(0, 0, W, H);
 
-  // Top editorial wordmark
-  ctx.fillStyle = "#0B4644";
-  ctx.font = "800 44px Onest, system-ui, sans-serif";
+  // Soft sage ambient halo behind Q (exact HomeScreen vibe)
+  const halo = ctx.createRadialGradient(780, 480, 40, 780, 480, 460);
+  halo.addColorStop(0, "rgba(233, 239, 234, 0.85)");
+  halo.addColorStop(1, "rgba(255, 252, 243, 0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Top Brand Wordmark
   ctx.textAlign = "center";
+  ctx.fillStyle = "#0B4644";
+  ctx.font = "800 54px Onest, system-ui, sans-serif";
   const brand = "CrediQ";
   const bw = ctx.measureText(brand).width;
-  ctx.fillText(brand, W / 2 - 8, 128);
+  ctx.fillText(brand, W / 2 - 10, 178);
   ctx.fillStyle = "#FAB008";
-  ctx.fillText(".", W / 2 + bw / 2 - 2, 128);
+  ctx.fillText(".", W / 2 + bw / 2 - 2, 178);
 
   ctx.fillStyle = "#56645E";
-  ctx.font = "600 24px Onest, system-ui, sans-serif";
-  ctx.fillText("JAMB UTME & JUPEB STUDY COACH", W / 2, 174);
+  ctx.font = "600 26px Onest, system-ui, sans-serif";
+  ctx.fillText("JAMB UTME & JUPEB STUDY COACH", W / 2, 228);
 
-  // Main Deep Teal Pass Card
-  const cx = 74;
-  const cy = 240;
-  const cw = W - 148;
-  const ch = 850;
+  // 3. Real Q Mascot Perched Right on Top of the Hero Card + Crisp White Speech Bubble
+  const cardX = 76;
+  const cardY = 608;
+  const cardW = W - 152;
+  const cardH = 960;
 
+  // Speech bubble left of Q
+  const bx = 132;
+  const by = 368;
+  const bwBox = 430;
+  const bhBox = 148;
   ctx.save();
-  ctx.shadowColor = "rgba(11, 70, 68, 0.24)";
-  ctx.shadowBlur = 54;
-  ctx.shadowOffsetY = 24;
-  roundRect(cx, cy, cw, ch, 48);
-  const grad = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
+  ctx.shadowColor = "rgba(11, 70, 68, 0.08)";
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 10;
+  roundRect(bx, by, bwBox, bhBox, 34);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#DCE3DD";
+  ctx.stroke();
+
+  // Downward pointer tail
+  ctx.beginPath();
+  ctx.moveTo(bx + bwBox - 92, by + bhBox - 2);
+  ctx.lineTo(bx + bwBox - 56, by + bhBox + 34);
+  ctx.lineTo(bx + bwBox - 46, by + bhBox - 2);
+  ctx.closePath();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.restore();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#0B4644";
+  ctx.font = "700 34px Onest, system-ui, sans-serif";
+  ctx.fillText("Locked in & ready,", bx + bwBox / 2, by + 64);
+  ctx.font = "800 36px Onest, system-ui, sans-serif";
+  ctx.fillText(`${firstName}.`, bx + bwBox / 2, by + 112);
+
+  // Draw Q mascot image perched on top-right of the card
+  const qImg =
+    (await loadImageSafe("/images/q/512/q-helpful.webp")) ||
+    (await loadImageSafe("/icons/icon-512.png"));
+  if (qImg) {
+    const qSize = 370;
+    ctx.drawImage(qImg, cardX + cardW - qSize - 10, cardY - qSize + 68, qSize, qSize);
+  }
+
+  // 4. Signature CrediQ Deep Teal Hero Card (#0B4644 -> #073331, NO certificate rings!)
+  ctx.save();
+  ctx.shadowColor = "rgba(11, 70, 68, 0.26)";
+  ctx.shadowBlur = 60;
+  ctx.shadowOffsetY = 26;
+  roundRect(cardX, cardY, cardW, cardH, 52);
+  const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
   grad.addColorStop(0, "#0B4644");
   grad.addColorStop(1, "#073331");
   ctx.fillStyle = grad;
   ctx.fill();
   ctx.restore();
 
-  // Clip card internals for guilloche rings
+  // Soft warm gold corner glow inside card
   ctx.save();
-  roundRect(cx, cy, cw, ch, 48);
+  roundRect(cardX, cardY, cardW, cardH, 52);
   ctx.clip();
-  ctx.strokeStyle = "rgba(255, 252, 243, 0.06)";
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 14; i++) {
-    ctx.beginPath();
-    ctx.ellipse(cx + cw - 70, cy + 70, 60 + i * 38, 40 + i * 24, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  const glow = ctx.createRadialGradient(cardX + cardW - 80, cardY + 80, 10, cardX + cardW - 80, cardY + 80, 420);
+  glow.addColorStop(0, "rgba(250, 176, 8, 0.14)");
+  glow.addColorStop(1, "rgba(250, 176, 8, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(cardX, cardY, cardW, cardH);
   ctx.restore();
 
-  // Gold Q Seal top-right
-  ctx.save();
-  ctx.translate(cx + cw - 110, cy + 110);
-  ctx.rotate(-0.1);
-  ctx.beginPath();
-  ctx.arc(0, 0, 52, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(250, 176, 8, 0.1)";
-  ctx.fill();
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = "#FAB008";
-  ctx.stroke();
-  ctx.fillStyle = "#FAB008";
-  ctx.font = "800 48px Onest, system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("Q", 0, 3);
-  ctx.restore();
-
-  // Eyebrow
+  // Eyebrow inside card
   ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#FAB008";
-  ctx.font = "800 26px Onest, system-ui, sans-serif";
-  ctx.fillText("★  CREDIQ SCHOLAR PASS", cx + 64, cy + 104);
+  ctx.font = "800 28px Onest, system-ui, sans-serif";
+  ctx.fillText("★  MY CREDIQ STUDY PLAN", cardX + 68, cardY + 108);
 
-  // Scholar Name
+  // Giant Name
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "800 84px Onest, system-ui, sans-serif";
-  ctx.fillText(firstName, cx + 64, cy + 230);
+  ctx.font = "800 92px Onest, system-ui, sans-serif";
+  ctx.fillText(firstName, cardX + 68, cardY + 236);
   const nw = ctx.measureText(firstName).width;
   ctx.fillStyle = "#FAB008";
-  ctx.fillText(".", cx + 64 + nw + 4, cy + 230);
+  ctx.fillText(".", cardX + 68 + nw + 4, cardY + 236);
 
-  // Pass Track Line
-  ctx.fillStyle = "rgba(255, 252, 243, 0.82)";
-  ctx.font = "600 30px Onest, system-ui, sans-serif";
-  ctx.fillText(passLine, cx + 64, cy + 286);
+  // Track subtitle
+  ctx.fillStyle = "rgba(255, 252, 243, 0.84)";
+  ctx.font = "600 32px Onest, system-ui, sans-serif";
+  ctx.fillText(passLine, cardX + 68, cardY + 296);
 
-  // Divider lines
+  // Hairlines
   ctx.strokeStyle = "rgba(255, 252, 243, 0.16)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(cx + 64, cy + 362);
-  ctx.lineTo(cx + cw - 64, cy + 362);
-  ctx.moveTo(cx + 64, cy + 548);
-  ctx.lineTo(cx + cw - 64, cy + 548);
+  ctx.moveTo(cardX + 68, cardY + 372);
+  ctx.lineTo(cardX + cardW - 68, cardY + 372);
+  ctx.moveTo(cardX + 68, cardY + 566);
+  ctx.lineTo(cardX + cardW - 68, cardY + 566);
   ctx.stroke();
 
-  // 3 Stats
-  const colW = (cw - 128) / 3;
+  // 3 Iconic Stats
+  const colW = (cardW - 136) / 3;
   const stats = [
     { val: `${activeDays}d`, lbl: isBoth ? "TO UTME" : "DAYS LEFT", color: "#FFFFFF" },
     { val: `${dailyMins}m`, lbl: "PER DAY", color: "#FAB008" },
     { val: goal.value, lbl: goal.label, color: "#FFFFFF" },
   ];
   stats.forEach((st, idx) => {
-    const xPos = cx + 64 + idx * colW + (idx === 0 ? 0 : idx === 1 ? colW / 2 : colW);
+    const xPos = cardX + 68 + idx * colW + (idx === 0 ? 0 : idx === 1 ? colW / 2 : colW);
     ctx.textAlign = idx === 0 ? "left" : idx === 1 ? "center" : "right";
     ctx.fillStyle = st.color;
-    ctx.font = "800 54px Onest, system-ui, sans-serif";
-    ctx.fillText(st.val, xPos, cy + 450);
+    ctx.font = "800 58px Onest, system-ui, sans-serif";
+    ctx.fillText(st.val, xPos, cardY + 464);
     ctx.fillStyle = "rgba(255, 252, 243, 0.62)";
     ctx.font = "700 22px Onest, system-ui, sans-serif";
-    ctx.fillText(st.lbl, xPos, cy + 498);
+    ctx.fillText(st.lbl, xPos, cardY + 516);
   });
 
   // Subjects wrapped cleanly
   ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255, 252, 243, 0.92)";
-  ctx.font = "600 28px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.94)";
+  ctx.font = "600 30px Onest, system-ui, sans-serif";
   const subjText = passSubjects.join("  ·  ");
-  const maxW = cw - 128;
+  const maxW = cardW - 136;
   const words = subjText.split(" ");
   let line = "";
-  let yLine = cy + 628;
+  let yLine = cardY + 646;
   for (let i = 0; i < words.length; i++) {
     const test = line ? `${line} ${words[i]}` : words[i];
     if (ctx.measureText(test).width > maxW && line) {
-      ctx.fillText(line, cx + 64, yLine);
+      ctx.fillText(line, cardX + 68, yLine);
       line = words[i];
-      yLine += 42;
+      yLine += 46;
     } else {
       line = test;
     }
   }
-  if (line) ctx.fillText(line, cx + 64, yLine);
+  if (line) ctx.fillText(line, cardX + 68, yLine);
 
-  // Valid Through Footer inside card
-  ctx.fillStyle = "rgba(255, 252, 243, 0.56)";
-  ctx.font = "700 22px Onest, system-ui, sans-serif";
-  ctx.fillText(`VALID THROUGH ${validUntilLabel.toUpperCase()}`, cx + 64, cy + ch - 68);
-
-  // Bottom signature outside card
+  // Signature Gold Banner Pill inside card bottom (unmistakably CrediQ!)
+  const pillY = cardY + cardH - 166;
+  roundRect(cardX + 68, pillY, cardW - 136, 98, 28);
+  ctx.fillStyle = "#FAB008";
+  ctx.fill();
   ctx.textAlign = "center";
   ctx.fillStyle = "#0B4644";
-  ctx.font = "700 26px Onest, system-ui, sans-serif";
-  ctx.fillText("One sliver of your day. Built on CrediQ.", W / 2, 1185);
+  ctx.font = "800 30px Onest, system-ui, sans-serif";
+  ctx.fillText(`FINISHING ${bufferWeeks} WEEKS EARLY  →`, W / 2, pillY + 60);
+
+  // 5. Clean Bottom Signature
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#0B4644";
+  ctx.font = "700 30px Onest, system-ui, sans-serif";
+  ctx.fillText("One sliver of my day. Built on CrediQ.", W / 2, 1690);
   ctx.fillStyle = "#56645E";
-  ctx.font = "600 22px Onest, system-ui, sans-serif";
-  ctx.fillText("credi-q.vercel.app", W / 2, 1230);
+  ctx.font = "600 26px Onest, system-ui, sans-serif";
+  ctx.fillText("credi-q.vercel.app", W / 2, 1742);
 
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
 }
@@ -302,6 +345,7 @@ export function AnimatedNumber({
   suffix = "",
   decimals = 0,
   hapticTicks = false,
+  soundMuted = false,
   className = "",
   style = {},
 }) {
@@ -345,7 +389,7 @@ export function AnimatedNumber({
           if (milestone > lastTickMilestone) {
             lastTickMilestone = milestone;
             safeVibrate(8);
-            playCrediQSound("tick");
+            playCrediQSound("tick", soundMuted);
           }
         }
 
@@ -369,7 +413,7 @@ export function AnimatedNumber({
       if (delayTimer) clearTimeout(delayTimer);
       cancelAnimationFrame(rafId);
     };
-  }, [target, duration, delay, hapticTicks]);
+  }, [target, duration, delay, hapticTicks, soundMuted]);
 
   const formatted =
     decimals > 0 ? display.toFixed(decimals) : Math.round(display).toLocaleString();
@@ -429,13 +473,13 @@ export function StaggerItem({ children, className = "", style = {} }) {
 }
 
 /**
- * 1. THE CREDIQ SCHOLAR PASS — Flagship 3-Scene Onboarding Reveal
- * Built strictly from CrediQ's official designSystem.css tokens:
- *   Cream (#FFFCF3) · Deep Teal (#0B4644 / #073331) · Gold (#FAB008) · Slate (#56645E) · Onest
- * Scene 1 · Horizon — Real countdown to their exam drawn as Today ── Exam Day.
- * Scene 2 · Relief  — 24-hour clock dial showing their daily mins as one calm gold sliver.
- * Scene 3 · Upgraded NBS Scholar Pass — Q perched on top with white speech bubble,
- *           3D interactive tilt + guilloche certificate rings + stamped Gold Q Seal + Gold CTA inside.
+ * 1. THE 5-SLIDE CREDIQ STUDY PLAN MOVIE (Instagram-Style Story Controls + Mute Toggle)
+ * Built strictly from CrediQ's official designSystem.css tokens (#FFFCF3 · #0B4644 · #FAB008 · Onest):
+ *   Slide 0 · Horizon      — Countdown to exam + Today ── Exam Day line
+ *   Slide 1 · Reality      — 12 JUPEB course units / 40s per UTME Q / Shared Dual-Track subjects
+ *   Slide 2 · Relief       — 24-hour clock dial showing daily mins as one calm gold sliver
+ *   Slide 3 · Promise      — Finish weeks early before exam month for pure mock revision
+ *   Slide 4 · CrediQ Card  — Upgraded NBS Hero Card + Q perched with speech bubble + 9:16 WhatsApp Share
  */
 export function PlanRevealCinema({
   learnerName = "Scholar",
@@ -452,8 +496,13 @@ export function PlanRevealCinema({
   mascotReady = null,
 }) {
   const reduce = useReducedMotion();
-  const [scene, setScene] = useState(0);
-  const [shareState, setShareState] = useState("idle"); // "idle" | "saving" | "saved"
+  const [scene, setScene] = useState(0); // 0..4
+  const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [shareState, setShareState] = useState("idle");
+
+  const holdTimerRef = useRef(null);
+  const didHoldRef = useRef(false);
 
   // Official CrediQ designSystem.css tokens
   const PRIMARY = "#0B4644";
@@ -485,16 +534,26 @@ export function PlanRevealCinema({
     ? 45
     : 30;
 
+  const bufferWeeks = activeDays > 160 ? 4 : activeDays > 90 ? 3 : 2;
   const examShort = isJupebOnly ? "JUPEB" : "UTME";
-  const finalValidDays = isBoth ? Math.max(jambDaysLeft || 0, jupebDaysLeft || 0, activeDays) : activeDays;
+
   const examDateLabel = new Date(Date.now() + activeDays * 86400000).toLocaleDateString(
     "en-GB",
     { day: "numeric", month: "short" }
   );
-  const validUntilLabel = new Date(Date.now() + finalValidDays * 86400000).toLocaleDateString(
-    "en-GB",
-    { day: "numeric", month: "short" }
+
+  // Shared subjects when taking both UTME + JUPEB
+  const normJamb = jambSubjects.map((s) =>
+    s === "Literature-in-English"
+      ? "Literature in English"
+      : s === "Principles of Accounts"
+      ? "Accounting"
+      : s
   );
+  const sharedOverlap = jupebSubjects.filter((s) => {
+    const clean = s === "CRS" ? "Christian Religious Studies" : s;
+    return normJamb.includes(clean) || normJamb.includes(s);
+  });
 
   const passLine = isJupebOnly
     ? "JUPEB · 200-Level Direct Entry"
@@ -510,84 +569,80 @@ export function PlanRevealCinema({
 
   const passSubjects = (isJupebOnly && jupebSubjects.length ? jupebSubjects : subjects).slice(0, 5);
 
-  const SCENE_MS = [2600, 2900];
+  const TOTAL_SCENES = 5;
+  const SCENE_MS = [2650, 2950, 2950, 2850];
 
+  // Auto-advance timer (pauses cleanly when user holds screen)
   useEffect(() => {
-    if (scene >= 2) return;
+    if (scene >= TOTAL_SCENES - 1 || paused) return;
     const t = setTimeout(() => {
-      safeVibrate(12);
-      setScene((s) => Math.min(2, s + 1));
+      safeVibrate(10);
+      setScene((s) => Math.min(TOTAL_SCENES - 1, s + 1));
     }, SCENE_MS[scene]);
     return () => clearTimeout(t);
-  }, [scene]);
+  }, [scene, paused]);
 
+  // Procedural Web Audio cues per scene
   useEffect(() => {
-    if (scene === 1) {
-      const t = setTimeout(() => playCrediQSound("chime"), 720);
+    if (scene === 2) {
+      const t = setTimeout(() => playCrediQSound("chime", muted), 680);
       return () => clearTimeout(t);
     }
-    if (scene === 2) {
+    if (scene === 3) {
+      const t = setTimeout(() => playCrediQSound("chime", muted), 540);
+      return () => clearTimeout(t);
+    }
+    if (scene === 4) {
       const t = setTimeout(() => {
         safeVibrate([16, 38, 22]);
-        playCrediQSound("seal");
-      }, 740);
+        playCrediQSound("seal", muted);
+      }, 640);
       return () => clearTimeout(t);
     }
-  }, [scene]);
+  }, [scene, muted]);
 
-  const advance = () => {
+  // Instagram-style tap-left (back), tap-right (forward), press-and-hold (pause)
+  const handlePointerDown = () => {
     getAudioCtx();
-    if (scene < 2) {
-      safeVibrate(10);
-      playCrediQSound("tick");
-      setScene((s) => Math.min(2, s + 1));
+    if (scene >= TOTAL_SCENES - 1) return;
+    didHoldRef.current = false;
+    holdTimerRef.current = setTimeout(() => {
+      didHoldRef.current = true;
+      setPaused(true);
+    }, 180);
+  };
+
+  const handlePointerUp = (e) => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (didHoldRef.current) {
+      setPaused(false);
+      didHoldRef.current = false;
+      return;
+    }
+    if (scene >= TOTAL_SCENES - 1) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    safeVibrate(9);
+    playCrediQSound("tick", muted);
+    if (relX < 0.32) {
+      setScene((s) => Math.max(0, s - 1));
+    } else {
+      setScene((s) => Math.min(TOTAL_SCENES - 1, s + 1));
     }
   };
 
-  const handleSharePass = async (e) => {
-    e.stopPropagation();
-    if (shareState === "saving") return;
-    setShareState("saving");
-    safeVibrate(10);
-    try {
-      const blob = await renderScholarPassPng({
-        firstName,
-        passLine,
-        activeDays,
-        isBoth,
-        dailyMins,
-        goal,
-        passSubjects,
-        validUntilLabel,
-      });
-      if (!blob) throw new Error("Canvas export failed");
-      const filename = `CrediQ-Scholar-Pass-${firstName}.png`;
-      const file = new File([blob], filename, { type: "image/png" });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `${firstName}'s CrediQ Scholar Pass`,
-          text: `${activeDays} days left · ${dailyMins} mins/day on CrediQ.`,
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-      }
-      setShareState("saved");
-      setTimeout(() => setShareState("idle"), 2600);
-    } catch {
-      setShareState("idle");
+  const handlePointerCancel = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
     }
+    setPaused(false);
   };
 
-  // Interactive 3D tilt + sheen light on the upgraded Scholar Pass
+  // Interactive 3D tilt + sheen light on the Finale CrediQ Card
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-7, 7]), { stiffness: 165, damping: 17 });
@@ -607,7 +662,50 @@ export function PlanRevealCinema({
     my.set(0);
   };
 
-  // 24-hour clock dial geometry for Scene 2
+  const handleSharePass = async (e) => {
+    e.stopPropagation();
+    if (shareState === "saving") return;
+    setShareState("saving");
+    safeVibrate(10);
+    try {
+      const blob = await renderCrediQStatusPng({
+        firstName,
+        passLine,
+        activeDays,
+        isBoth,
+        dailyMins,
+        goal,
+        passSubjects,
+        bufferWeeks,
+      });
+      if (!blob) throw new Error("Canvas export failed");
+      const filename = `CrediQ-${firstName}-Study-Plan.png`;
+      const file = new File([blob], filename, { type: "image/png" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `${firstName}'s CrediQ Study Plan`,
+          text: `${activeDays} days left · ${dailyMins} mins/day on CrediQ.`,
+        });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+      setShareState("saved");
+      setTimeout(() => setShareState("idle"), 2600);
+    } catch {
+      setShareState("idle");
+    }
+  };
+
+  // 24-hour clock dial geometry for Slide 2
   const R = 92;
   const sliver = Math.max(dailyMins / 1440, 0.018);
   const ticks = Array.from({ length: 24 }).map((_, i) => {
@@ -633,7 +731,9 @@ export function PlanRevealCinema({
 
   return (
     <div
-      onClick={advance}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
       style={{
         minHeight: "100dvh",
         width: "100%",
@@ -642,40 +742,88 @@ export function PlanRevealCinema({
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        padding: "20px 20px 28px",
+        padding: "18px 20px 28px",
         boxSizing: "border-box",
         fontFamily: "var(--cq-font, 'Onest', sans-serif)",
-        cursor: scene < 2 ? "pointer" : "default",
+        cursor: scene < TOTAL_SCENES - 1 ? "pointer" : "default",
         overflow: "hidden",
+        userSelect: "none",
       }}
     >
-      {/* Top 3-Segment Story Progress */}
+      {/* Top 5-Segment Story Progress + Quiet Mute Toggle */}
       <div
         style={{
           width: "100%",
           maxWidth: "412px",
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr 1fr",
-          gap: "6px",
+          display: "flex",
+          alignItems: "center",
+          gap: "10px",
         }}
       >
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            style={{ height: "3.5px", borderRadius: "999px", background: BORDER, overflow: "hidden" }}
-          >
-            <motion.div
-              key={`${i}-${scene > i ? "done" : scene === i ? "run" : "wait"}`}
-              initial={scene > i ? false : { width: "0%" }}
-              animate={{ width: scene >= i ? "100%" : "0%" }}
-              transition={{
-                duration: scene === i && i < 2 ? SCENE_MS[i] / 1000 : 0.3,
-                ease: "linear",
-              }}
-              style={{ height: "100%", background: i === 2 && scene === 2 ? GOLD : PRIMARY }}
-            />
-          </div>
-        ))}
+        <div
+          style={{
+            flex: 1,
+            display: "grid",
+            gridTemplateColumns: "repeat(5, 1fr)",
+            gap: "5px",
+          }}
+        >
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              style={{ height: "3.5px", borderRadius: "999px", background: BORDER, overflow: "hidden" }}
+            >
+              <motion.div
+                key={`${i}-${scene > i ? "done" : scene === i ? (paused ? "pause" : "run") : "wait"}`}
+                initial={scene > i ? false : { width: "0%" }}
+                animate={{ width: scene >= i ? "100%" : "0%" }}
+                transition={{
+                  duration: scene === i && i < TOTAL_SCENES - 1 && !paused ? SCENE_MS[i] / 1000 : 0.28,
+                  ease: "linear",
+                }}
+                style={{ height: "100%", background: i === 4 && scene === 4 ? GOLD : PRIMARY }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Quiet Library-Safe Mute / Unmute Toggle */}
+        <button
+          type="button"
+          aria-label={muted ? "Unmute reveal sound" : "Mute reveal sound"}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMuted((m) => !m);
+          }}
+          style={{
+            width: "32px",
+            height: "32px",
+            borderRadius: "50%",
+            border: `1px solid ${BORDER}`,
+            background: "#FFFFFF",
+            color: PRIMARY,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+          }}
+        >
+          {muted ? (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M11 5L6 9H2V15H6L11 19V5Z" stroke={SLATE} strokeWidth="2" strokeLinejoin="round" />
+              <path d="M22 9L16 15M16 9L22 15" stroke={SLATE} strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M11 5L6 9H2V15H6L11 19V5Z" stroke={PRIMARY} strokeWidth="2" strokeLinejoin="round" />
+              <path d="M15.5 8.5C16.8 9.8 16.8 14.2 15.5 15.5" stroke={PRIMARY} strokeWidth="2" strokeLinecap="round" />
+              <path d="M18.8 5.8C21.3 8.8 21.3 15.2 18.8 18.2" stroke={GOLD} strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          )}
+        </button>
       </div>
 
       <LayoutGroup>
@@ -691,13 +839,13 @@ export function PlanRevealCinema({
             perspective: "1200px",
           }}
         >
-          {/* ── SCENE 1 · HORIZON ───────────────────────────────── */}
+          {/* ── SLIDE 0 · THE HORIZON (COUNTDOWN) ──────────────── */}
           {scene === 0 && (
             <div style={{ textAlign: "center", width: "100%" }}>
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.38, ease: CQ_EASE }}
+                transition={{ duration: 0.36, ease: CQ_EASE }}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -730,7 +878,7 @@ export function PlanRevealCinema({
                     color: PRIMARY,
                   }}
                 >
-                  <AnimatedNumber value={activeDays} duration={1050} hapticTicks={true} />
+                  <AnimatedNumber value={activeDays} duration={1050} hapticTicks={true} soundMuted={muted} />
                   <span style={{ color: GOLD }}>.</span>
                 </motion.div>
               </div>
@@ -738,7 +886,7 @@ export function PlanRevealCinema({
               <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.45, duration: 0.38 }}
+                transition={{ delay: 0.42, duration: 0.38 }}
                 style={{
                   fontSize: "19px",
                   fontWeight: 600,
@@ -753,7 +901,6 @@ export function PlanRevealCinema({
                   : `days until your ${examShort}, ${firstName}.`}
               </motion.p>
 
-              {/* Today ──────── Exam Day */}
               <div style={{ width: "100%", maxWidth: "288px", margin: "0 auto" }}>
                 <svg viewBox="0 0 280 24" width="100%" height="24" style={{ display: "block" }}>
                   <line x1="12" y1="12" x2="266" y2="12" stroke={BORDER} strokeWidth="2" />
@@ -767,7 +914,7 @@ export function PlanRevealCinema({
                     strokeWidth="2"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: 1 }}
-                    transition={{ delay: 0.65, duration: 1.15, ease: "easeInOut" }}
+                    transition={{ delay: 0.6, duration: 1.15, ease: "easeInOut" }}
                   />
                   <motion.circle
                     cx="272"
@@ -776,7 +923,7 @@ export function PlanRevealCinema({
                     fill={GOLD}
                     initial={{ opacity: 0, r: 0 }}
                     animate={{ opacity: 1, r: 6 }}
-                    transition={{ delay: 1.75, duration: 0.35, ease: CQ_EASE }}
+                    transition={{ delay: 1.7, duration: 0.35, ease: CQ_EASE }}
                   />
                 </svg>
                 <div
@@ -797,8 +944,114 @@ export function PlanRevealCinema({
             </div>
           )}
 
-          {/* ── SCENE 2 · RELIEF ────────────────────────────────── */}
+          {/* ── SLIDE 1 · CREDIQ GETS YOUR EXAM (EMPATHY) ──────── */}
           {scene === 1 && (
+            <motion.div
+              key="slide-reality"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: CQ_EASE }}
+              style={{ textAlign: "center", width: "100%" }}
+            >
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  background: "#E9EFEA",
+                  border: "1px solid #D5E0D7",
+                  borderRadius: "999px",
+                  padding: "6px 14px",
+                  fontSize: "11.5px",
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                  color: PRIMARY,
+                  marginBottom: "22px",
+                  textTransform: "uppercase",
+                }}
+              >
+                <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: GOLD }} />
+                <span>
+                  {isJupebOnly
+                    ? "WHAT JUPEB REALLY TAKES"
+                    : isBoth
+                    ? "YOUR DUAL-TRACK ADVANTAGE"
+                    : "WHAT UTME REALLY TAKES"}
+                </span>
+              </div>
+
+              <motion.div
+                initial={{ opacity: 0, scale: 0.88 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.12, ...CQ_SPRING.bouncy }}
+                style={{
+                  fontSize: "clamp(78px, 24vw, 102px)",
+                  fontWeight: 800,
+                  lineHeight: 0.94,
+                  letterSpacing: "-0.04em",
+                  color: PRIMARY,
+                  marginBottom: "10px",
+                }}
+              >
+                {isJupebOnly ? (
+                  <>
+                    12<span style={{ color: GOLD }}>.</span>
+                  </>
+                ) : isBoth ? (
+                  <>
+                    {sharedOverlap.length || 3}
+                    <span style={{ color: GOLD }}>.</span>
+                  </>
+                ) : (
+                  <>
+                    40<span style={{ fontSize: "42px", color: GOLD }}>s</span>
+                  </>
+                )}
+              </motion.div>
+
+              <motion.h2
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.26, duration: 0.36 }}
+                style={{
+                  fontSize: "23px",
+                  fontWeight: 800,
+                  color: PRIMARY,
+                  letterSpacing: "-0.02em",
+                  margin: "0 0 12px",
+                }}
+              >
+                {isJupebOnly
+                  ? "course units — plus Written Theory."
+                  : isBoth
+                  ? "subjects overlap across both exams."
+                  : "per question on exam day."}
+              </motion.h2>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.44, duration: 0.4 }}
+                style={{
+                  fontSize: "16px",
+                  fontWeight: 500,
+                  color: SLATE,
+                  lineHeight: 1.48,
+                  maxWidth: "320px",
+                  margin: "0 auto",
+                }}
+              >
+                {isJupebOnly
+                  ? "Units 001–004 across 3 subjects. Most students cram too late — you won’t."
+                  : isBoth
+                  ? `Study ${sharedOverlap.slice(0, 3).join(", ") || "your core subjects"} once — lift both UTME and JUPEB.`
+                  : "180 questions in 120 minutes. Calm daily rhythm beats last-week cramming."}
+              </motion.p>
+            </motion.div>
+          )}
+
+          {/* ── SLIDE 2 · THE RELIEF (24-HOUR CLOCK SLIVER) ────── */}
+          {scene === 2 && (
             <div
               style={{
                 textAlign: "center",
@@ -842,7 +1095,7 @@ export function PlanRevealCinema({
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.14, duration: 0.35 }}
+                transition={{ delay: 0.12, duration: 0.34 }}
                 style={{ fontSize: "16px", fontWeight: 600, color: SLATE, marginBottom: "14px" }}
               >
                 No 6-hour nights, {firstName}.
@@ -851,7 +1104,7 @@ export function PlanRevealCinema({
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.18, duration: 0.48, ease: CQ_EASE }}
+                transition={{ delay: 0.16, duration: 0.46, ease: CQ_EASE }}
                 style={{ position: "relative", width: "220px", height: "220px", marginBottom: "18px" }}
               >
                 <svg viewBox="0 0 220 220" width="220" height="220" style={{ display: "block" }}>
@@ -868,7 +1121,7 @@ export function PlanRevealCinema({
                     transform="rotate(-90 110 110)"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: sliver }}
-                    transition={{ delay: 0.7, duration: 0.88, ease: CQ_EASE }}
+                    transition={{ delay: 0.65, duration: 0.88, ease: CQ_EASE }}
                   />
                 </svg>
                 <div
@@ -890,7 +1143,7 @@ export function PlanRevealCinema({
                       color: PRIMARY,
                     }}
                   >
-                    <AnimatedNumber value={dailyMins} duration={850} delay={420} />
+                    <AnimatedNumber value={dailyMins} duration={850} delay={380} soundMuted={muted} />
                   </div>
                   <div
                     style={{
@@ -909,7 +1162,7 @@ export function PlanRevealCinema({
               <motion.h2
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.1, duration: 0.4, ease: CQ_EASE }}
+                transition={{ delay: 1.0, duration: 0.38, ease: CQ_EASE }}
                 style={{
                   fontSize: "25px",
                   fontWeight: 800,
@@ -923,26 +1176,130 @@ export function PlanRevealCinema({
             </div>
           )}
 
-          {/* ── SCENE 3 · UPGRADED CREDIQ NBS SCHOLAR PASS ─────── */}
-          {scene === 2 && (
+          {/* ── SLIDE 3 · THE FINISH-EARLY PROMISE ─────────────── */}
+          {scene === 3 && (
+            <motion.div
+              key="slide-promise"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: CQ_EASE }}
+              style={{ textAlign: "center", width: "100%" }}
+            >
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  background: "#FDF3D7",
+                  border: "1px solid #F2D794",
+                  borderRadius: "999px",
+                  padding: "6px 14px",
+                  fontSize: "11.5px",
+                  fontWeight: 800,
+                  letterSpacing: "0.06em",
+                  color: PRIMARY,
+                  marginBottom: "22px",
+                  textTransform: "uppercase",
+                }}
+              >
+                <span>ZERO PANIC CRAMMING</span>
+              </div>
+
+              <motion.div
+                initial={{ opacity: 0, scale: 0.88 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.12, ...CQ_SPRING.bouncy }}
+                style={{
+                  fontSize: "clamp(58px, 16vw, 72px)",
+                  fontWeight: 800,
+                  lineHeight: 1.0,
+                  letterSpacing: "-0.035em",
+                  color: PRIMARY,
+                  marginBottom: "14px",
+                }}
+              >
+                {bufferWeeks} weeks early<span style={{ color: GOLD }}>.</span>
+              </motion.div>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3, duration: 0.38 }}
+                style={{
+                  fontSize: "16px",
+                  fontWeight: 500,
+                  color: SLATE,
+                  lineHeight: 1.48,
+                  maxWidth: "330px",
+                  margin: "0 auto 28px",
+                }}
+              >
+                At {dailyMins} mins a day, you finish every topic before exam month — leaving {bufferWeeks} full weeks purely for past papers.
+              </motion.p>
+
+              {/* Visual Finish-Early Buffer Bar */}
+              <div style={{ width: "100%", maxWidth: "320px", margin: "0 auto" }}>
+                <div
+                  style={{
+                    height: "12px",
+                    borderRadius: "999px",
+                    background: BORDER,
+                    overflow: "hidden",
+                    display: "flex",
+                    padding: "2px",
+                    gap: "3px",
+                  }}
+                >
+                  <motion.div
+                    initial={{ width: "0%" }}
+                    animate={{ width: "74%" }}
+                    transition={{ delay: 0.32, duration: 0.75, ease: CQ_EASE }}
+                    style={{ height: "100%", borderRadius: "999px", background: PRIMARY }}
+                  />
+                  <motion.div
+                    initial={{ width: "0%" }}
+                    animate={{ width: "26%" }}
+                    transition={{ delay: 0.95, duration: 0.55, ease: CQ_EASE }}
+                    style={{ height: "100%", borderRadius: "999px", background: GOLD }}
+                  />
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    letterSpacing: "0.06em",
+                    marginTop: "8px",
+                  }}
+                >
+                  <span style={{ color: PRIMARY }}>SYLLABUS MASTERED</span>
+                  <span style={{ color: "#B87E00" }}>{bufferWeeks} WKS PURE MOCKS</span>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* ── SLIDE 4 · UPGRADED CREDIQ STUDY CARD FINALE ────── */}
+          {scene === 4 && (
             <div style={{ width: "100%" }}>
               {/* Q Perched on Top of the Card (Exact Home NBS DNA!) */}
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.22, duration: 0.42, ease: CQ_EASE }}
+                transition={{ delay: 0.16, duration: 0.4, ease: CQ_EASE }}
                 className="cq-mascot-perch"
                 style={{ marginBottom: "-16px", paddingRight: "8px" }}
               >
                 <motion.div
                   initial={{ opacity: 0, scale: 0.86, y: 8 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ delay: 0.48, ...CQ_SPRING.snappy }}
+                  transition={{ delay: 0.42, ...CQ_SPRING.snappy }}
                   className="cq-speech-bubble"
                   role="status"
                   style={{ maxWidth: "205px" }}
                 >
-                  <div>Your pass is ready,</div>
+                  <div>Locked in &amp; ready,</div>
                   <div style={{ fontWeight: 800 }}>{firstName}.</div>
                 </motion.div>
 
@@ -950,7 +1307,7 @@ export function PlanRevealCinema({
                   <motion.div
                     initial={{ opacity: 0, y: 18, scale: 0.9 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ delay: 0.25, ...CQ_SPRING.gentle }}
+                    transition={{ delay: 0.2, ...CQ_SPRING.gentle }}
                     className="cq-mascot-crop"
                   >
                     {mascotReady}
@@ -958,11 +1315,11 @@ export function PlanRevealCinema({
                 )}
               </motion.div>
 
-              {/* Upgraded 3D Tilt Hero Card (Home NBS Card + Scholar Credential Prestige) */}
+              {/* Upgraded 3D Tilt CrediQ Study Plan Card (Unmistakably CrediQ — Zero Certificate Vibe!) */}
               <motion.div
                 onPointerMove={handleTilt}
                 onPointerLeave={resetTilt}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 44, rotateX: 24, scale: 0.92 }}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 40, rotateX: 22, scale: 0.92 }}
                 animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 155, damping: 18 }}
                 style={{ transformStyle: "preserve-3d", position: "relative", zIndex: 3 }}
@@ -981,31 +1338,19 @@ export function PlanRevealCinema({
                     boxShadow: "0 22px 48px rgba(11, 70, 68, 0.24)",
                   }}
                 >
-                  {/* Subtle Academic Certificate Guilloche Rings */}
-                  <svg
-                    viewBox="0 0 400 320"
-                    preserveAspectRatio="xMaxYMin slice"
+                  {/* Warm subtle Gold corner radiance (modern CrediQ depth — no passport rings!) */}
+                  <div
                     style={{
                       position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
+                      top: "-60px",
+                      right: "-60px",
+                      width: "210px",
+                      height: "210px",
+                      borderRadius: "50%",
+                      background: "radial-gradient(circle, rgba(250,176,8,0.16) 0%, rgba(250,176,8,0) 70%)",
                       pointerEvents: "none",
                     }}
-                  >
-                    {Array.from({ length: 13 }).map((_, i) => (
-                      <ellipse
-                        key={i}
-                        cx="365"
-                        cy="28"
-                        rx={28 + i * 16}
-                        ry={18 + i * 10}
-                        fill="none"
-                        stroke="rgba(255, 252, 243, 0.055)"
-                        strokeWidth="1"
-                      />
-                    ))}
-                  </svg>
+                  />
 
                   {/* Interactive Finger Light Glare */}
                   <motion.div
@@ -1021,7 +1366,7 @@ export function PlanRevealCinema({
                   <motion.div
                     initial={{ x: "-160%" }}
                     animate={{ x: "330%" }}
-                    transition={{ delay: 0.5, duration: 1.05, ease: "easeInOut" }}
+                    transition={{ delay: 0.45, duration: 1.05, ease: "easeInOut" }}
                     style={{
                       position: "absolute",
                       top: 0,
@@ -1033,41 +1378,6 @@ export function PlanRevealCinema({
                       pointerEvents: "none",
                     }}
                   />
-
-                  {/* Stamped Gold Q Seal */}
-                  <div style={{ position: "absolute", top: "20px", right: "20px", zIndex: 2 }}>
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0 }}
-                      animate={{ opacity: [0, 0.7, 0], scale: [1, 1, 1.65] }}
-                      transition={{ delay: 0.9, duration: 0.65, ease: "easeOut" }}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        borderRadius: "50%",
-                        border: `1.5px solid ${GOLD}`,
-                      }}
-                    />
-                    <motion.div
-                      initial={{ opacity: 0, scale: 2.1, rotate: -26 }}
-                      animate={{ opacity: 1, scale: 1, rotate: -6 }}
-                      transition={{ delay: 0.72, type: "spring", stiffness: 360, damping: 16 }}
-                      style={{
-                        width: "46px",
-                        height: "46px",
-                        borderRadius: "50%",
-                        border: `1.5px solid ${GOLD}`,
-                        background: "rgba(250, 176, 8, 0.08)",
-                        color: GOLD,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "20px",
-                        fontWeight: 800,
-                      }}
-                    >
-                      Q
-                    </motion.div>
-                  </div>
 
                   <div style={{ position: "relative", zIndex: 1 }}>
                     {/* Gold Star Eyebrow (Matches .cq-nbs-eyebrow!) */}
@@ -1081,10 +1391,10 @@ export function PlanRevealCinema({
                           fill={GOLD}
                         />
                       </svg>
-                      <span>CREDIQ SCHOLAR PASS</span>
+                      <span>MY CREDIQ STUDY PLAN</span>
                     </div>
 
-                    {/* Scholar Name (Matches .cq-nbs-title scale & weight!) */}
+                    {/* Scholar Name */}
                     <div
                       style={{
                         fontSize: "34px",
@@ -1092,15 +1402,14 @@ export function PlanRevealCinema({
                         letterSpacing: "-0.025em",
                         lineHeight: 1.08,
                         color: "#FFFFFF",
-                        paddingRight: "56px",
                         wordBreak: "break-word",
                       }}
                     >
                       {firstName}
                       <motion.span
-                        initial={{ opacity: 0, y: -30 }}
+                        initial={{ opacity: 0, y: -28 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 1.05, ...CQ_SPRING.bouncy }}
+                        transition={{ delay: 0.72, ...CQ_SPRING.bouncy }}
                         style={{ display: "inline-block", color: GOLD }}
                       >
                         .
@@ -1118,7 +1427,7 @@ export function PlanRevealCinema({
                       {passLine}
                     </div>
 
-                    {/* 3 Clean Metrics Row (Accurate for JUPEB, JAMB, and Dual Track!) */}
+                    {/* 3 Clean Metrics Row */}
                     <div
                       style={{
                         display: "grid",
@@ -1131,7 +1440,7 @@ export function PlanRevealCinema({
                     >
                       <div>
                         <div style={{ fontSize: "21px", fontWeight: 800, color: "#FFFFFF" }}>
-                          <AnimatedNumber value={activeDays} duration={750} delay={360} />
+                          <AnimatedNumber value={activeDays} duration={750} delay={300} soundMuted={muted} />
                           <span style={{ fontSize: "13px", fontWeight: 700, marginLeft: "2px", opacity: 0.78 }}>d</span>
                         </div>
                         <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em", color: "rgba(255,252,243,0.6)", marginTop: "3px" }}>
@@ -1147,7 +1456,7 @@ export function PlanRevealCinema({
                         }}
                       >
                         <div style={{ fontSize: "21px", fontWeight: 800, color: GOLD }}>
-                          <AnimatedNumber value={dailyMins} duration={750} delay={460} />
+                          <AnimatedNumber value={dailyMins} duration={750} delay={400} soundMuted={muted} />
                           <span style={{ fontSize: "13px", fontWeight: 700, marginLeft: "2px" }}>m</span>
                         </div>
                         <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em", color: "rgba(255,252,243,0.6)", marginTop: "3px" }}>
@@ -1165,45 +1474,34 @@ export function PlanRevealCinema({
                       </div>
                     </div>
 
-                    {/* Full Unclipped Subject Line + Valid Date */}
-                    <div style={{ marginTop: "14px", marginBottom: "20px" }}>
-                      <div
-                        style={{
-                          fontSize: "13px",
-                          fontWeight: 600,
-                          color: "rgba(255, 252, 243, 0.9)",
-                          lineHeight: 1.48,
-                        }}
-                      >
-                        {passSubjects.map((sub, idx) => (
-                          <span key={sub}>
-                            {sub}
-                            {idx < passSubjects.length - 1 && (
-                              <span style={{ color: GOLD, margin: "0 6px" }}>·</span>
-                            )}
-                          </span>
-                        ))}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "10.5px",
-                          fontWeight: 700,
-                          letterSpacing: "0.1em",
-                          color: "rgba(255, 252, 243, 0.54)",
-                          marginTop: "6px",
-                        }}
-                      >
-                        VALID THROUGH {validUntilLabel.toUpperCase()}
-                      </div>
+                    {/* Full Unclipped Subject Line */}
+                    <div
+                      style={{
+                        marginTop: "14px",
+                        marginBottom: "20px",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                        color: "rgba(255, 252, 243, 0.9)",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {passSubjects.map((sub, idx) => (
+                        <span key={sub}>
+                          {sub}
+                          {idx < passSubjects.length - 1 && (
+                            <span style={{ color: GOLD, margin: "0 6px" }}>·</span>
+                          )}
+                        </span>
+                      ))}
                     </div>
 
-                    {/* Signature CrediQ Gold CTA inside Card (Exact .cq-nbs-cta DNA!) */}
+                    {/* Signature CrediQ Gold CTA inside Card */}
                     <motion.button
                       type="button"
                       disabled={saving}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.95, duration: 0.36, ease: CQ_EASE }}
+                      transition={{ delay: 0.78, duration: 0.36, ease: CQ_EASE }}
                       onClick={(e) => {
                         e.stopPropagation();
                         safeVibrate(14);
@@ -1230,11 +1528,11 @@ export function PlanRevealCinema({
                 </motion.div>
               </motion.div>
 
-              {/* Subtle 1-Tap Save / Share Pass Button (WhatsApp Status Ready) */}
+              {/* 1-Tap WhatsApp Status / Story Share Button */}
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.15, duration: 0.35, ease: CQ_EASE }}
+                transition={{ delay: 0.96, duration: 0.35, ease: CQ_EASE }}
                 style={{ display: "flex", justifyContent: "center", marginTop: "14px" }}
               >
                 <button
@@ -1268,10 +1566,10 @@ export function PlanRevealCinema({
                   </svg>
                   <span>
                     {shareState === "saving"
-                      ? "Creating Pass…"
+                      ? "Creating Status Card…"
                       : shareState === "saved"
-                      ? "Pass Ready ✓"
-                      : "Share / Save My Pass"}
+                      ? "Status Card Saved ✓"
+                      : "Share / Save Study Card"}
                   </span>
                 </button>
               </motion.div>
@@ -1280,17 +1578,18 @@ export function PlanRevealCinema({
         </div>
       </LayoutGroup>
 
+      {/* Subtle Story Hint on Slides 0–3 */}
       <div
         style={{
           height: "18px",
           fontSize: "12px",
           fontWeight: 600,
           color: SLATE,
-          opacity: scene < 2 ? 0.58 : 0,
+          opacity: scene < TOTAL_SCENES - 1 ? 0.56 : 0,
           transition: "opacity 0.3s ease",
         }}
       >
-        Tap to continue
+        {paused ? "Paused" : "Tap left or right · Hold to pause"}
       </div>
     </div>
   );
@@ -1298,7 +1597,6 @@ export function PlanRevealCinema({
 
 /**
  * 2. STUDY LOADER: THE FOCUS DESK (~2.6s Editorial Pace)
- * Aligned to CrediQ designSystem.css (#FFFCF3 · #0B4644 · #FAB008 · #56645E · Onest)
  */
 export function ClassroomSketchLoader({
   courseLabel = "STUDY CLASSROOM",
@@ -1483,7 +1781,6 @@ export function ClassroomSketchLoader({
 
 /**
  * 3. MINIMALIST CREDIQ PRE-TEST FOCUS ROOM
- * Aligned to designSystem.css (#FFFCF3 · #0B4644 · #FAB008 · #56645E · Onest)
  */
 export function ExamDeskBriefLoader({
   learnerName = "",

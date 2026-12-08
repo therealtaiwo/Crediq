@@ -10,7 +10,7 @@ import {
   useReducedMotion,
 } from "framer-motion";
 
-// Shared CrediQ editorial motion physics
+// Shared CrediQ motion physics
 export const CQ_EASE = [0.22, 1, 0.36, 1];
 
 export const CQ_SPRING = {
@@ -165,12 +165,13 @@ export function StaggerItem({ children, className = "", style = {} }) {
 }
 
 /**
- * 1. THE SCHOLAR PASS — CrediQ's signature onboarding reveal (85 / 12 / 3 editorial system)
- * Scene 1 · Horizon — the exact days to their exam, drawn as a line from Today to Exam Day.
- * Scene 2 · Relief  — a 24-hour dial where their whole study plan is one gold sliver.
- * Scene 3 · Pass    — a Deep Forest Scholar Pass rises in 3D, the Q seal stamps, the gold dot lands.
- * Warm Ivory stage throughout. Deep Forest only on the pass. Gold only for the sliver, seal and dot.
- * The day count physically travels from Scene 1 into Scene 2 (shared layout) so it plays like one shot.
+ * 1. THE CREDIQ SCHOLAR PASS — Flagship 3-Scene Onboarding Reveal
+ * Built strictly from CrediQ's official designSystem.css tokens:
+ *   Cream (#FFFCF3) · Deep Teal (#0B4644 / #073331) · Gold (#FAB008) · Slate (#56645E) · Onest
+ * Scene 1 · Horizon — Real countdown to their exam drawn as Today ── Exam Day.
+ * Scene 2 · Relief  — 24-hour clock dial showing their daily mins as one calm gold sliver.
+ * Scene 3 · Upgraded NBS Scholar Pass — Q perched on top with white speech bubble,
+ *           3D interactive tilt + guilloche certificate rings + stamped Gold Q Seal + Gold CTA inside.
  */
 export function PlanRevealCinema({
   learnerName = "Scholar",
@@ -189,10 +190,12 @@ export function PlanRevealCinema({
   const reduce = useReducedMotion();
   const [scene, setScene] = useState(0);
 
-  const INK = "#083A38";
-  const SLATE = "#5C5A54";
-  const STONE = "#ECE7DB";
-  const IVORY = "#FAF7F0";
+  // Official CrediQ designSystem.css tokens
+  const PRIMARY = "#0B4644";
+  const PRIMARY_DARK = "#073331";
+  const SLATE = "#56645E";
+  const BORDER = "#E4E8E3";
+  const CREAM = "#FFFCF3";
   const GOLD = "#FAB008";
 
   const firstName = (learnerName || "Scholar").trim().split(/\s+/)[0] || "Scholar";
@@ -218,21 +221,31 @@ export function PlanRevealCinema({
     : 30;
 
   const examShort = isJupebOnly ? "JUPEB" : "UTME";
+  const finalValidDays = isBoth ? Math.max(jambDaysLeft || 0, jupebDaysLeft || 0, activeDays) : activeDays;
   const examDateLabel = new Date(Date.now() + activeDays * 86400000).toLocaleDateString(
     "en-GB",
     { day: "numeric", month: "short" }
   );
+  const validUntilLabel = new Date(Date.now() + finalValidDays * 86400000).toLocaleDateString(
+    "en-GB",
+    { day: "numeric", month: "short" }
+  );
+
   const passLine = isJupebOnly
     ? "JUPEB · 200-Level Direct Entry"
     : isBoth
-    ? "UTME + JUPEB · Dual Track"
+    ? `UTME + JUPEB · Dual Track (${jupebDaysLeft}d to JUPEB)`
     : "JAMB UTME · 400 Marks";
-  const goal = isJupebOnly
-    ? { value: "16", label: "POINT GOAL" }
-    : { value: "300+", label: "UTME GOAL" };
-  const passSubjects = (isJupebOnly && jupebSubjects.length ? jupebSubjects : subjects).slice(0, 4);
 
-  const SCENE_MS = [2700, 3000];
+  const goal = isJupebOnly
+    ? { value: "16 pts", label: "JUPEB GOAL" }
+    : isBoth
+    ? { value: "300+ · 16", label: "DUAL GOAL" }
+    : { value: "300+", label: "UTME GOAL" };
+
+  const passSubjects = (isJupebOnly && jupebSubjects.length ? jupebSubjects : subjects).slice(0, 5);
+
+  const SCENE_MS = [2600, 2900];
 
   useEffect(() => {
     if (scene >= 2) return;
@@ -243,10 +256,9 @@ export function PlanRevealCinema({
     return () => clearTimeout(t);
   }, [scene]);
 
-  // Seal stamp haptic on the pass
   useEffect(() => {
     if (scene !== 2) return;
-    const t = setTimeout(() => safeVibrate([18, 40, 24]), 820);
+    const t = setTimeout(() => safeVibrate([16, 38, 22]), 760);
     return () => clearTimeout(t);
   }, [scene]);
 
@@ -257,14 +269,14 @@ export function PlanRevealCinema({
     }
   };
 
-  // Pass tilt + light that follows the finger
+  // Interactive 3D tilt + sheen light on the upgraded Scholar Pass
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
-  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-8, 8]), { stiffness: 160, damping: 16 });
-  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [7, -7]), { stiffness: 160, damping: 16 });
+  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-7, 7]), { stiffness: 165, damping: 17 });
+  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [6, -6]), { stiffness: 165, damping: 17 });
   const glareX = useTransform(mx, [-0.5, 0.5], ["15%", "85%"]);
   const glareY = useTransform(my, [-0.5, 0.5], ["10%", "90%"]);
-  const glare = useMotionTemplate`radial-gradient(circle at ${glareX} ${glareY}, rgba(250,247,240,0.14) 0%, rgba(250,247,240,0) 55%)`;
+  const glare = useMotionTemplate`radial-gradient(circle at ${glareX} ${glareY}, rgba(255,252,243,0.14) 0%, rgba(255,252,243,0) 56%)`;
 
   const handleTilt = (e) => {
     if (reduce) return;
@@ -277,9 +289,9 @@ export function PlanRevealCinema({
     my.set(0);
   };
 
-  // 24-hour dial geometry
+  // 24-hour clock dial geometry for Scene 2
   const R = 92;
-  const sliver = Math.max(dailyMins / 1440, 0.014);
+  const sliver = Math.max(dailyMins / 1440, 0.018);
   const ticks = Array.from({ length: 24 }).map((_, i) => {
     const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
     const major = i % 6 === 0;
@@ -292,7 +304,7 @@ export function PlanRevealCinema({
         y1={110 + r1 * Math.sin(a)}
         x2={110 + r2 * Math.cos(a)}
         y2={110 + r2 * Math.sin(a)}
-        stroke={major ? INK : "#D6D0C2"}
+        stroke={major ? PRIMARY : "#CFD9D3"}
         strokeWidth={major ? 2 : 1.2}
         strokeLinecap="round"
       />
@@ -307,23 +319,23 @@ export function PlanRevealCinema({
       style={{
         minHeight: "100dvh",
         width: "100%",
-        background: IVORY,
-        color: INK,
+        background: CREAM,
+        color: PRIMARY,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        padding: "22px 22px 30px",
+        padding: "20px 20px 28px",
         boxSizing: "border-box",
-        fontFamily: "'Onest', sans-serif",
+        fontFamily: "var(--cq-font, 'Onest', sans-serif)",
         cursor: scene < 2 ? "pointer" : "default",
         overflow: "hidden",
       }}
     >
-      {/* Story progress — Deep Forest hairlines */}
+      {/* Top 3-Segment Story Progress */}
       <div
         style={{
           width: "100%",
-          maxWidth: "400px",
+          maxWidth: "412px",
           display: "grid",
           gridTemplateColumns: "1fr 1fr 1fr",
           gap: "6px",
@@ -332,7 +344,7 @@ export function PlanRevealCinema({
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            style={{ height: "3px", borderRadius: "999px", background: STONE, overflow: "hidden" }}
+            style={{ height: "3.5px", borderRadius: "999px", background: BORDER, overflow: "hidden" }}
           >
             <motion.div
               key={`${i}-${scene > i ? "done" : scene === i ? "run" : "wait"}`}
@@ -342,7 +354,7 @@ export function PlanRevealCinema({
                 duration: scene === i && i < 2 ? SCENE_MS[i] / 1000 : 0.3,
                 ease: "linear",
               }}
-              style={{ height: "100%", background: INK }}
+              style={{ height: "100%", background: i === 2 && scene === 2 ? GOLD : PRIMARY }}
             />
           </div>
         ))}
@@ -353,7 +365,7 @@ export function PlanRevealCinema({
           style={{
             flex: 1,
             width: "100%",
-            maxWidth: "400px",
+            maxWidth: "412px",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -367,65 +379,77 @@ export function PlanRevealCinema({
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, ease: CQ_EASE }}
+                transition={{ duration: 0.38, ease: CQ_EASE }}
                 style={{
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  letterSpacing: "0.18em",
-                  color: SLATE,
-                  textTransform: "uppercase",
-                  marginBottom: "14px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  background: "#E9EFEA",
+                  border: "1px solid #D5E0D7",
+                  borderRadius: "999px",
+                  padding: "6px 14px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  letterSpacing: "0.04em",
+                  color: PRIMARY,
+                  marginBottom: "20px",
                 }}
               >
-                {examLabel} · {examDateLabel}
+                <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: GOLD }} />
+                <span>{examLabel} · {examDateLabel}</span>
               </motion.div>
 
-              <motion.div
-                layoutId="cq-pass-days"
-                transition={shared}
-                style={{
-                  display: "inline-block",
-                  fontSize: "clamp(88px, 28vw, 112px)",
-                  fontWeight: 800,
-                  lineHeight: 0.92,
-                  letterSpacing: "-0.05em",
-                  color: INK,
-                }}
-              >
-                <AnimatedNumber value={activeDays} duration={1100} hapticTicks={true} />
-                <span style={{ color: GOLD }}>.</span>
-              </motion.div>
+              <div>
+                <motion.div
+                  layoutId="cq-pass-days"
+                  transition={shared}
+                  style={{
+                    display: "inline-block",
+                    fontSize: "clamp(84px, 26vw, 108px)",
+                    fontWeight: 800,
+                    lineHeight: 0.94,
+                    letterSpacing: "-0.04em",
+                    color: PRIMARY,
+                  }}
+                >
+                  <AnimatedNumber value={activeDays} duration={1050} hapticTicks={true} />
+                  <span style={{ color: GOLD }}>.</span>
+                </motion.div>
+              </div>
 
               <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.5, duration: 0.4 }}
+                transition={{ delay: 0.45, duration: 0.38 }}
                 style={{
                   fontSize: "19px",
                   fontWeight: 600,
                   color: SLATE,
-                  margin: "14px 0 28px",
+                  margin: "12px 0 28px",
                   letterSpacing: "-0.01em",
+                  lineHeight: 1.35,
                 }}
               >
-                days until your {examShort}, {firstName}.
+                {isBoth
+                  ? `days to UTME — then ${jupebDaysLeft} to JUPEB.`
+                  : `days until your ${examShort}, ${firstName}.`}
               </motion.p>
 
               {/* Today ──────── Exam Day */}
-              <div style={{ width: "100%", maxWidth: "280px", margin: "0 auto" }}>
+              <div style={{ width: "100%", maxWidth: "288px", margin: "0 auto" }}>
                 <svg viewBox="0 0 280 24" width="100%" height="24" style={{ display: "block" }}>
-                  <line x1="12" y1="12" x2="266" y2="12" stroke={STONE} strokeWidth="1.5" />
-                  <circle cx="6" cy="12" r="4" fill={INK} />
+                  <line x1="12" y1="12" x2="266" y2="12" stroke={BORDER} strokeWidth="2" />
+                  <circle cx="6" cy="12" r="4.5" fill={PRIMARY} />
                   <motion.line
                     x1="12"
                     y1="12"
                     x2="266"
                     y2="12"
-                    stroke={INK}
-                    strokeWidth="1.5"
+                    stroke={PRIMARY}
+                    strokeWidth="2"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: 1 }}
-                    transition={{ delay: 0.7, duration: 1.2, ease: "easeInOut" }}
+                    transition={{ delay: 0.65, duration: 1.15, ease: "easeInOut" }}
                   />
                   <motion.circle
                     cx="272"
@@ -434,7 +458,7 @@ export function PlanRevealCinema({
                     fill={GOLD}
                     initial={{ opacity: 0, r: 0 }}
                     animate={{ opacity: 1, r: 6 }}
-                    transition={{ delay: 1.85, duration: 0.35, ease: CQ_EASE }}
+                    transition={{ delay: 1.75, duration: 0.35, ease: CQ_EASE }}
                   />
                 </svg>
                 <div
@@ -472,10 +496,11 @@ export function PlanRevealCinema({
                   alignItems: "baseline",
                   gap: "6px",
                   background: "#FFFFFF",
-                  border: `1px solid ${STONE}`,
+                  border: `1px solid ${BORDER}`,
                   borderRadius: "999px",
                   padding: "6px 14px",
-                  marginBottom: "22px",
+                  marginBottom: "20px",
+                  boxShadow: "0 2px 8px rgba(11, 70, 68, 0.04)",
                 }}
               >
                 <motion.span
@@ -485,7 +510,7 @@ export function PlanRevealCinema({
                     display: "inline-block",
                     fontSize: "15px",
                     fontWeight: 800,
-                    color: INK,
+                    color: PRIMARY,
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
@@ -499,7 +524,7 @@ export function PlanRevealCinema({
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15, duration: 0.35 }}
+                transition={{ delay: 0.14, duration: 0.35 }}
                 style={{ fontSize: "16px", fontWeight: 600, color: SLATE, marginBottom: "14px" }}
               >
                 No 6-hour nights, {firstName}.
@@ -508,11 +533,11 @@ export function PlanRevealCinema({
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.2, duration: 0.5, ease: CQ_EASE }}
+                transition={{ delay: 0.18, duration: 0.48, ease: CQ_EASE }}
                 style={{ position: "relative", width: "220px", height: "220px", marginBottom: "18px" }}
               >
                 <svg viewBox="0 0 220 220" width="220" height="220" style={{ display: "block" }}>
-                  <circle cx="110" cy="110" r={R} fill="#FFFFFF" stroke={STONE} strokeWidth="10" />
+                  <circle cx="110" cy="110" r={R} fill="#FFFFFF" stroke={BORDER} strokeWidth="10" />
                   {ticks}
                   <motion.circle
                     cx="110"
@@ -525,7 +550,7 @@ export function PlanRevealCinema({
                     transform="rotate(-90 110 110)"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: sliver }}
-                    transition={{ delay: 0.75, duration: 0.9, ease: CQ_EASE }}
+                    transition={{ delay: 0.7, duration: 0.88, ease: CQ_EASE }}
                   />
                 </svg>
                 <div
@@ -544,16 +569,16 @@ export function PlanRevealCinema({
                       fontWeight: 800,
                       letterSpacing: "-0.04em",
                       lineHeight: 1,
-                      color: INK,
+                      color: PRIMARY,
                     }}
                   >
-                    <AnimatedNumber value={dailyMins} duration={900} delay={450} />
+                    <AnimatedNumber value={dailyMins} duration={850} delay={420} />
                   </div>
                   <div
                     style={{
                       fontSize: "11px",
                       fontWeight: 800,
-                      letterSpacing: "0.16em",
+                      letterSpacing: "0.14em",
                       color: SLATE,
                       marginTop: "6px",
                     }}
@@ -566,12 +591,12 @@ export function PlanRevealCinema({
               <motion.h2
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.2, duration: 0.4, ease: CQ_EASE }}
+                transition={{ delay: 1.1, duration: 0.4, ease: CQ_EASE }}
                 style={{
-                  fontSize: "24px",
+                  fontSize: "25px",
                   fontWeight: 800,
                   letterSpacing: "-0.025em",
-                  color: INK,
+                  color: PRIMARY,
                   margin: 0,
                 }}
               >
@@ -580,32 +605,49 @@ export function PlanRevealCinema({
             </div>
           )}
 
-          {/* ── SCENE 3 · THE SCHOLAR PASS ─────────────────────── */}
+          {/* ── SCENE 3 · UPGRADED CREDIQ NBS SCHOLAR PASS ─────── */}
           {scene === 2 && (
             <div style={{ width: "100%" }}>
+              {/* Q Perched on Top of the Card (Exact Home NBS DNA!) */}
               <motion.div
-                initial={{ opacity: 0, y: 6 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  letterSpacing: "0.18em",
-                  color: SLATE,
-                  textAlign: "center",
-                  marginBottom: "16px",
-                }}
+                transition={{ delay: 0.22, duration: 0.42, ease: CQ_EASE }}
+                className="cq-mascot-perch"
+                style={{ marginBottom: "-16px", paddingRight: "8px" }}
               >
-                YOUR PASS IS READY
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.86, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ delay: 0.48, ...CQ_SPRING.snappy }}
+                  className="cq-speech-bubble"
+                  role="status"
+                  style={{ maxWidth: "205px" }}
+                >
+                  <div>Your pass is ready,</div>
+                  <div style={{ fontWeight: 800 }}>{firstName}.</div>
+                </motion.div>
+
+                {mascotReady && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 18, scale: 0.9 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ delay: 0.25, ...CQ_SPRING.gentle }}
+                    className="cq-mascot-crop"
+                  >
+                    {mascotReady}
+                  </motion.div>
+                )}
               </motion.div>
 
+              {/* Upgraded 3D Tilt Hero Card (Home NBS Card + Scholar Credential Prestige) */}
               <motion.div
                 onPointerMove={handleTilt}
                 onPointerLeave={resetTilt}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 64, rotateX: 30, scale: 0.9 }}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 44, rotateX: 24, scale: 0.92 }}
                 animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-                transition={{ type: "spring", stiffness: 140, damping: 18 }}
-                style={{ transformStyle: "preserve-3d" }}
+                transition={{ type: "spring", stiffness: 155, damping: 18 }}
+                style={{ transformStyle: "preserve-3d", position: "relative", zIndex: 3 }}
               >
                 <motion.div
                   style={{
@@ -613,17 +655,17 @@ export function PlanRevealCinema({
                     rotateY,
                     position: "relative",
                     overflow: "hidden",
-                    borderRadius: "26px",
-                    background: INK,
-                    color: IVORY,
-                    padding: "24px 22px 20px",
-                    border: "1px solid rgba(250,247,240,0.08)",
-                    boxShadow: "0 30px 60px rgba(8, 58, 56, 0.28)",
+                    borderRadius: "24px",
+                    background: `linear-gradient(155deg, ${PRIMARY} 0%, ${PRIMARY_DARK} 100%)`,
+                    color: "#FFFFFF",
+                    padding: "24px 22px 22px",
+                    border: "1px solid rgba(255, 252, 243, 0.1)",
+                    boxShadow: "0 22px 48px rgba(11, 70, 68, 0.24)",
                   }}
                 >
-                  {/* Certificate guilloche — CrediQ's academic texture */}
+                  {/* Subtle Academic Certificate Guilloche Rings */}
                   <svg
-                    viewBox="0 0 400 280"
+                    viewBox="0 0 400 320"
                     preserveAspectRatio="xMaxYMin slice"
                     style={{
                       position: "absolute",
@@ -633,21 +675,21 @@ export function PlanRevealCinema({
                       pointerEvents: "none",
                     }}
                   >
-                    {Array.from({ length: 14 }).map((_, i) => (
+                    {Array.from({ length: 13 }).map((_, i) => (
                       <ellipse
                         key={i}
-                        cx="360"
-                        cy="30"
-                        rx={30 + i * 16}
+                        cx="365"
+                        cy="28"
+                        rx={28 + i * 16}
                         ry={18 + i * 10}
                         fill="none"
-                        stroke="rgba(250,247,240,0.06)"
+                        stroke="rgba(255, 252, 243, 0.055)"
                         strokeWidth="1"
                       />
                     ))}
                   </svg>
 
-                  {/* Light that follows the finger */}
+                  {/* Interactive Finger Light Glare */}
                   <motion.div
                     style={{
                       position: "absolute",
@@ -657,29 +699,29 @@ export function PlanRevealCinema({
                     }}
                   />
 
-                  {/* One-time ivory sheen as the pass arrives */}
+                  {/* One-Time Cream Sheen Sweep */}
                   <motion.div
                     initial={{ x: "-160%" }}
                     animate={{ x: "330%" }}
-                    transition={{ delay: 0.55, duration: 1.1, ease: "easeInOut" }}
+                    transition={{ delay: 0.5, duration: 1.05, ease: "easeInOut" }}
                     style={{
                       position: "absolute",
                       top: 0,
                       bottom: 0,
                       width: "38%",
                       background:
-                        "linear-gradient(105deg, rgba(250,247,240,0) 0%, rgba(250,247,240,0.14) 50%, rgba(250,247,240,0) 100%)",
+                        "linear-gradient(105deg, rgba(255,252,243,0) 0%, rgba(255,252,243,0.14) 50%, rgba(255,252,243,0) 100%)",
                       transform: "skewX(-18deg)",
                       pointerEvents: "none",
                     }}
                   />
 
-                  {/* Q seal stamps in */}
-                  <div style={{ position: "absolute", top: "18px", right: "18px", zIndex: 2 }}>
+                  {/* Stamped Gold Q Seal */}
+                  <div style={{ position: "absolute", top: "20px", right: "20px", zIndex: 2 }}>
                     <motion.div
                       initial={{ opacity: 0, scale: 0 }}
-                      animate={{ opacity: [0, 0.7, 0], scale: [1, 1, 1.7] }}
-                      transition={{ delay: 0.95, duration: 0.7, ease: "easeOut" }}
+                      animate={{ opacity: [0, 0.7, 0], scale: [1, 1, 1.65] }}
+                      transition={{ delay: 0.9, duration: 0.65, ease: "easeOut" }}
                       style={{
                         position: "absolute",
                         inset: 0,
@@ -688,19 +730,20 @@ export function PlanRevealCinema({
                       }}
                     />
                     <motion.div
-                      initial={{ opacity: 0, scale: 2.2, rotate: -30 }}
-                      animate={{ opacity: 1, scale: 1, rotate: -8 }}
-                      transition={{ delay: 0.8, type: "spring", stiffness: 380, damping: 16 }}
+                      initial={{ opacity: 0, scale: 2.1, rotate: -26 }}
+                      animate={{ opacity: 1, scale: 1, rotate: -6 }}
+                      transition={{ delay: 0.72, type: "spring", stiffness: 360, damping: 16 }}
                       style={{
-                        width: "50px",
-                        height: "50px",
+                        width: "46px",
+                        height: "46px",
                         borderRadius: "50%",
                         border: `1.5px solid ${GOLD}`,
+                        background: "rgba(250, 176, 8, 0.08)",
                         color: GOLD,
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        fontSize: "21px",
+                        fontSize: "20px",
                         fontWeight: 800,
                       }}
                     >
@@ -709,162 +752,165 @@ export function PlanRevealCinema({
                   </div>
 
                   <div style={{ position: "relative", zIndex: 1 }}>
+                    {/* Gold Star Eyebrow (Matches .cq-nbs-eyebrow!) */}
                     <div
-                      style={{
-                        fontSize: "10px",
-                        fontWeight: 800,
-                        letterSpacing: "0.2em",
-                        color: "rgba(250,247,240,0.6)",
-                      }}
+                      className="cq-nbs-eyebrow"
+                      style={{ marginBottom: "14px", fontSize: "12.5px", letterSpacing: "0.06em" }}
                     >
-                      CREDIQ SCHOLAR PASS
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="M12 2.6L14.8 8.3L21.1 9.2L16.5 13.7L17.6 20L12 17L6.4 20L7.5 13.7L2.9 9.2L9.2 8.3L12 2.6Z"
+                          fill={GOLD}
+                        />
+                      </svg>
+                      <span>CREDIQ SCHOLAR PASS</span>
                     </div>
 
+                    {/* Scholar Name (Matches .cq-nbs-title scale & weight!) */}
                     <div
                       style={{
-                        marginTop: "22px",
-                        fontSize: "38px",
+                        fontSize: "34px",
                         fontWeight: 800,
-                        letterSpacing: "-0.035em",
-                        lineHeight: 1.02,
-                        paddingRight: "60px",
+                        letterSpacing: "-0.025em",
+                        lineHeight: 1.08,
+                        color: "#FFFFFF",
+                        paddingRight: "56px",
                         wordBreak: "break-word",
                       }}
                     >
                       {firstName}
                       <motion.span
-                        initial={{ opacity: 0, y: -36 }}
+                        initial={{ opacity: 0, y: -30 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 1.15, ...CQ_SPRING.bouncy }}
+                        transition={{ delay: 1.05, ...CQ_SPRING.bouncy }}
                         style={{ display: "inline-block", color: GOLD }}
                       >
                         .
                       </motion.span>
                     </div>
+
                     <div
                       style={{
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        color: "rgba(250,247,240,0.7)",
+                        fontSize: "14.5px",
+                        fontWeight: 500,
+                        color: "rgba(255, 252, 243, 0.82)",
                         marginTop: "6px",
                       }}
                     >
                       {passLine}
                     </div>
 
+                    {/* 3 Clean Metrics Row (Accurate for JUPEB, JAMB, and Dual Track!) */}
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 1fr 1fr",
-                        marginTop: "22px",
+                        gridTemplateColumns: "1fr 1fr 1.15fr",
+                        marginTop: "20px",
                         padding: "14px 0",
-                        borderTop: "1px solid rgba(250,247,240,0.12)",
-                        borderBottom: "1px solid rgba(250,247,240,0.12)",
+                        borderTop: "1px solid rgba(255, 252, 243, 0.14)",
+                        borderBottom: "1px solid rgba(255, 252, 243, 0.14)",
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: "22px", fontWeight: 800 }}>
-                          <AnimatedNumber value={activeDays} duration={800} delay={400} />
+                        <div style={{ fontSize: "21px", fontWeight: 800, color: "#FFFFFF" }}>
+                          <AnimatedNumber value={activeDays} duration={750} delay={360} />
+                          <span style={{ fontSize: "13px", fontWeight: 700, marginLeft: "2px", opacity: 0.78 }}>d</span>
                         </div>
-                        <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.1em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
-                          DAYS LEFT
+                        <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em", color: "rgba(255,252,243,0.6)", marginTop: "3px" }}>
+                          {isBoth ? "TO UTME" : "DAYS LEFT"}
                         </div>
                       </div>
+
                       <div
                         style={{
                           textAlign: "center",
-                          borderLeft: "1px solid rgba(250,247,240,0.12)",
-                          borderRight: "1px solid rgba(250,247,240,0.12)",
+                          borderLeft: "1px solid rgba(255,252,243,0.12)",
+                          borderRight: "1px solid rgba(255,252,243,0.12)",
                         }}
                       >
-                        <div style={{ fontSize: "22px", fontWeight: 800 }}>
-                          <AnimatedNumber value={dailyMins} duration={800} delay={520} />
-                          <span style={{ fontSize: "14px", fontWeight: 700, marginLeft: "2px" }}>m</span>
+                        <div style={{ fontSize: "21px", fontWeight: 800, color: GOLD }}>
+                          <AnimatedNumber value={dailyMins} duration={750} delay={460} />
+                          <span style={{ fontSize: "13px", fontWeight: 700, marginLeft: "2px" }}>m</span>
                         </div>
-                        <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.1em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
+                        <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em", color: "rgba(255,252,243,0.6)", marginTop: "3px" }}>
                           PER DAY
                         </div>
                       </div>
+
                       <div style={{ textAlign: "right" }}>
-                        <div style={{ fontSize: "22px", fontWeight: 800 }}>{goal.value}</div>
-                        <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.1em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
+                        <div style={{ fontSize: isBoth ? "18px" : "21px", fontWeight: 800, color: "#FFFFFF", lineHeight: 1.2 }}>
+                          {goal.value}
+                        </div>
+                        <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em", color: "rgba(255,252,243,0.6)", marginTop: "3px" }}>
                           {goal.label}
                         </div>
                       </div>
                     </div>
 
-                    <div
+                    {/* Full Unclipped Subject Line + Valid Date */}
+                    <div style={{ marginTop: "14px", marginBottom: "20px" }}>
+                      <div
+                        style={{
+                          fontSize: "13px",
+                          fontWeight: 600,
+                          color: "rgba(255, 252, 243, 0.9)",
+                          lineHeight: 1.48,
+                        }}
+                      >
+                        {passSubjects.map((sub, idx) => (
+                          <span key={sub}>
+                            {sub}
+                            {idx < passSubjects.length - 1 && (
+                              <span style={{ color: GOLD, margin: "0 6px" }}>·</span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "10.5px",
+                          fontWeight: 700,
+                          letterSpacing: "0.1em",
+                          color: "rgba(255, 252, 243, 0.54)",
+                          marginTop: "6px",
+                        }}
+                      >
+                        VALID THROUGH {validUntilLabel.toUpperCase()}
+                      </div>
+                    </div>
+
+                    {/* Signature CrediQ Gold CTA inside Card (Exact .cq-nbs-cta DNA!) */}
+                    <motion.button
+                      type="button"
+                      disabled={saving}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.95, duration: 0.36, ease: CQ_EASE }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        safeVibrate(14);
+                        onComplete && onComplete();
+                      }}
+                      className="cq-nbs-cta"
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "10px",
-                        marginTop: "14px",
+                        fontFamily: "var(--cq-font, 'Onest', sans-serif)",
+                        textTransform: "uppercase",
                       }}
                     >
-                      <span
-                        style={{
-                          fontSize: "12px",
-                          fontWeight: 600,
-                          color: "rgba(250,247,240,0.78)",
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          minWidth: 0,
-                        }}
-                      >
-                        {passSubjects.join(" · ")}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: "9.5px",
-                          fontWeight: 700,
-                          letterSpacing: "0.12em",
-                          color: "rgba(250,247,240,0.5)",
-                          flexShrink: 0,
-                        }}
-                      >
-                        VALID TO {examDateLabel.toUpperCase()}
-                      </span>
-                    </div>
+                      <span>{saving ? "OPENING CLASSROOM…" : "BEGIN DAY 1"}</span>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="M5 12H19M19 12L13 6M19 12L13 18"
+                          stroke={PRIMARY}
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </motion.button>
                   </div>
                 </motion.div>
               </motion.div>
-
-              <motion.button
-                type="button"
-                disabled={saving}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.3, duration: 0.4, ease: CQ_EASE }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  safeVibrate(14);
-                  onComplete && onComplete();
-                }}
-                className="btn-press"
-                style={{
-                  width: "100%",
-                  height: "56px",
-                  marginTop: "22px",
-                  borderRadius: "16px",
-                  border: "none",
-                  background: INK,
-                  color: IVORY,
-                  fontSize: "16.5px",
-                  fontWeight: 800,
-                  cursor: saving ? "wait" : "pointer",
-                  fontFamily: "'Onest', sans-serif",
-                  boxShadow: "0 14px 28px rgba(8, 58, 56, 0.18)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "10px",
-                }}
-              >
-                <span>{saving ? "Opening your classroom…" : "Begin Day 1"}</span>
-                <span style={{ color: GOLD }}>→</span>
-              </motion.button>
             </div>
           )}
         </div>
@@ -876,7 +922,7 @@ export function PlanRevealCinema({
           fontSize: "12px",
           fontWeight: 600,
           color: SLATE,
-          opacity: scene < 2 ? 0.55 : 0,
+          opacity: scene < 2 ? 0.58 : 0,
           transition: "opacity 0.3s ease",
         }}
       >
@@ -888,6 +934,7 @@ export function PlanRevealCinema({
 
 /**
  * 2. STUDY LOADER: THE FOCUS DESK (~2.6s Editorial Pace)
+ * Aligned to CrediQ designSystem.css (#FFFCF3 · #0B4644 · #FAB008 · #56645E · Onest)
  */
 export function ClassroomSketchLoader({
   courseLabel = "STUDY CLASSROOM",
@@ -902,8 +949,8 @@ export function ClassroomSketchLoader({
         alignItems: "center",
         justifyContent: "center",
         padding: "24px 20px",
-        background: "#FAF7F0",
-        fontFamily: "'Onest', sans-serif",
+        background: "#FFFCF3",
+        fontFamily: "var(--cq-font, 'Onest', sans-serif)",
       }}
     >
       <motion.div
@@ -926,7 +973,7 @@ export function ClassroomSketchLoader({
               fontSize: "11px",
               fontWeight: 800,
               letterSpacing: "0.1em",
-              color: "#5C5A54",
+              color: "#56645E",
               textTransform: "uppercase",
             }}
           >
@@ -940,7 +987,7 @@ export function ClassroomSketchLoader({
               fontSize: "11px",
               fontWeight: 800,
               letterSpacing: "0.06em",
-              color: "#083A38",
+              color: "#0B4644",
             }}
           >
             <span style={{ width: "6px", height: "6px", borderRadius: "999px", background: "#FAB008" }} />
@@ -951,16 +998,16 @@ export function ClassroomSketchLoader({
         <div
           style={{
             background: "#FFFFFF",
-            border: "1px solid #ECE7DB",
+            border: "1px solid #E4E8E3",
             borderRadius: "24px",
             padding: "22px 20px 20px",
-            boxShadow: "0 18px 40px rgba(8, 58, 56, 0.06)",
+            boxShadow: "0 14px 36px rgba(11, 70, 68, 0.06)",
             marginBottom: "16px",
           }}
         >
           <div
             style={{
-              background: "#062B29",
+              background: "#0B4644",
               borderRadius: "16px",
               padding: "16px 14px",
               marginBottom: "18px",
@@ -969,9 +1016,9 @@ export function ClassroomSketchLoader({
             }}
           >
             <svg viewBox="0 0 340 132" width="100%" height="auto" style={{ display: "block" }}>
-              <line x1="28" y1="18" x2="28" y2="112" stroke="rgba(250,247,240,0.22)" strokeWidth="1.25" />
-              <line x1="28" y1="112" x2="312" y2="112" stroke="rgba(250,247,240,0.22)" strokeWidth="1.25" />
-              <line x1="28" y1="64" x2="312" y2="64" stroke="rgba(250,247,240,0.08)" strokeWidth="1" strokeDasharray="3 4" />
+              <line x1="28" y1="18" x2="28" y2="112" stroke="rgba(255,252,243,0.22)" strokeWidth="1.25" />
+              <line x1="28" y1="112" x2="312" y2="112" stroke="rgba(255,252,243,0.22)" strokeWidth="1.25" />
+              <line x1="28" y1="64" x2="312" y2="64" stroke="rgba(255,252,243,0.08)" strokeWidth="1" strokeDasharray="3 4" />
               <motion.path
                 d="M 34 104 C 98 20, 174 92, 232 48 S 292 26, 308 32"
                 fill="none"
@@ -987,7 +1034,7 @@ export function ClassroomSketchLoader({
                 y1="96"
                 x2="188"
                 y2="34"
-                stroke="rgba(250,247,240,0.45)"
+                stroke="rgba(255,252,243,0.45)"
                 strokeWidth="1.4"
                 strokeDasharray="4 4"
                 initial={{ opacity: 0 }}
@@ -1004,8 +1051,8 @@ export function ClassroomSketchLoader({
                   cx={pt.cx}
                   cy={pt.cy}
                   r="5"
-                  fill="#FAF7F0"
-                  stroke="#062B29"
+                  fill="#FFFCF3"
+                  stroke="#0B4644"
                   strokeWidth="2"
                   initial={{ scale: 0, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
@@ -1019,7 +1066,7 @@ export function ClassroomSketchLoader({
             style={{
               fontSize: "21px",
               fontWeight: 800,
-              color: "#083A38",
+              color: "#0B4644",
               letterSpacing: "-0.02em",
               lineHeight: 1.24,
               margin: "0 0 8px",
@@ -1035,7 +1082,7 @@ export function ClassroomSketchLoader({
               alignItems: "center",
               gap: "12px",
               paddingTop: "12px",
-              borderTop: "1px solid #ECE7DB",
+              borderTop: "1px solid #E4E8E3",
             }}
           >
             {mascot && (
@@ -1043,7 +1090,7 @@ export function ClassroomSketchLoader({
                 {mascot}
               </div>
             )}
-            <div style={{ fontSize: "13.5px", lineHeight: 1.46, color: "#5C5A54", fontWeight: 500 }}>
+            <div style={{ fontSize: "13.5px", lineHeight: 1.46, color: "#56645E", fontWeight: 500 }}>
               Q is laying out the core rules and worked steps.
             </div>
           </div>
@@ -1052,9 +1099,9 @@ export function ClassroomSketchLoader({
         <div
           style={{
             width: "100%",
-            height: "3px",
+            height: "3.5px",
             borderRadius: "999px",
-            background: "#ECE7DB",
+            background: "#E4E8E3",
             overflow: "hidden",
           }}
         >
@@ -1062,7 +1109,7 @@ export function ClassroomSketchLoader({
             initial={{ width: "8%" }}
             animate={{ width: "100%" }}
             transition={{ duration: 2.5, ease: "easeInOut" }}
-            style={{ height: "100%", borderRadius: "999px", background: "#083A38" }}
+            style={{ height: "100%", borderRadius: "999px", background: "#0B4644" }}
           />
         </div>
       </motion.div>
@@ -1071,8 +1118,8 @@ export function ClassroomSketchLoader({
 }
 
 /**
- * 3. MINIMALIST CINEMATIC PRE-TEST FOCUS ROOM (Zero Clutter)
- * Pure open space, giant editorial subject title, one calm focus line, and instant tap-to-begin.
+ * 3. MINIMALIST CREDIQ PRE-TEST FOCUS ROOM
+ * Aligned to designSystem.css (#FFFCF3 · #0B4644 · #FAB008 · #56645E · Onest)
  */
 export function ExamDeskBriefLoader({
   learnerName = "",
@@ -1106,8 +1153,8 @@ export function ExamDeskBriefLoader({
         alignItems: "center",
         justifyContent: "center",
         padding: "28px 24px",
-        background: "#FAF7F0",
-        fontFamily: "'Onest', sans-serif",
+        background: "#FFFCF3",
+        fontFamily: "var(--cq-font, 'Onest', sans-serif)",
         textAlign: "center",
       }}
     >
@@ -1117,7 +1164,6 @@ export function ExamDeskBriefLoader({
         transition={{ duration: 0.38, ease: CQ_EASE }}
         style={{ width: "100%", maxWidth: "360px", display: "flex", flexDirection: "column", alignItems: "center" }}
       >
-        {/* Minimal Mascot with Calm Gold Pulse Ring */}
         {mascot && (
           <div
             style={{
@@ -1131,7 +1177,7 @@ export function ExamDeskBriefLoader({
             }}
           >
             <motion.div
-              animate={{ scale: [1, 1.12, 1], opacity: [0.35, 0.7, 0.35] }}
+              animate={{ scale: [1, 1.12, 1], opacity: [0.35, 0.72, 0.35] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
               style={{
                 position: "absolute",
@@ -1144,13 +1190,12 @@ export function ExamDeskBriefLoader({
           </div>
         )}
 
-        {/* Quiet Single-Line Spec */}
         <div
           style={{
-            fontSize: "11px",
-            fontWeight: 800,
-            letterSpacing: "0.14em",
-            color: "#5C5A54",
+            fontSize: "11.5px",
+            fontWeight: 700,
+            letterSpacing: "0.12em",
+            color: "#56645E",
             textTransform: "uppercase",
             marginBottom: "10px",
           }}
@@ -1158,14 +1203,13 @@ export function ExamDeskBriefLoader({
           {examTrack} · {questionCountLabel} · {timeLabel}
         </div>
 
-        {/* Giant Editorial Subject */}
         <h2
           style={{
-            fontSize: "40px",
+            fontSize: "38px",
             fontWeight: 800,
-            color: "#083A38",
-            letterSpacing: "-0.035em",
-            lineHeight: 1.06,
+            color: "#0B4644",
+            letterSpacing: "-0.03em",
+            lineHeight: 1.08,
             margin: "0 0 12px",
           }}
         >
@@ -1173,13 +1217,12 @@ export function ExamDeskBriefLoader({
           <span style={{ color: "#FAB008" }}>.</span>
         </h2>
 
-        {/* Single Human Focus Whisper */}
         <p
           style={{
             fontSize: "16px",
             fontWeight: 500,
-            color: "#5C5A54",
-            lineHeight: 1.4,
+            color: "#56645E",
+            lineHeight: 1.42,
             margin: "0 0 28px",
           }}
         >
@@ -1199,39 +1242,35 @@ export function ExamDeskBriefLoader({
               safeVibrate(12);
               onStartNow();
             }}
-            className="btn-press"
+            className="cq-nbs-cta"
             style={{
-              minWidth: "200px",
-              height: "52px",
-              padding: "0 28px",
+              maxWidth: "220px",
+              height: "50px",
               borderRadius: "999px",
-              border: "none",
-              background: "#083A38",
-              color: "#FAF7F0",
-              fontSize: "15.5px",
+              fontSize: "15px",
               fontWeight: 800,
-              cursor: "pointer",
-              fontFamily: "'Onest', sans-serif",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              boxShadow: "0 12px 24px rgba(8, 58, 56, 0.16)",
               marginBottom: "22px",
             }}
           >
-            <span>Begin</span>
-            <span style={{ color: "#FAB008" }}>→</span>
+            <span>BEGIN</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 12H19M19 12L13 6M19 12L13 18"
+                stroke="#0B4644"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
         )}
 
-        {/* Hairline 2.8s Auto-Enter Progress */}
         <div
           style={{
             width: "140px",
-            height: "3px",
+            height: "3.5px",
             borderRadius: "999px",
-            background: "#ECE7DB",
+            background: "#E4E8E3",
             overflow: "hidden",
           }}
         >

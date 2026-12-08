@@ -154,7 +154,7 @@ const AMBASSADOR_COMMISSION = 500; // ₦500 credited to ambassador per premium 
 const WHATSAPP_LINK = "https://wa.me/2348028278538?text=Hi%20CrediQ%20support%2C%20I%20need%20help%20with%20";
 const WA_COMMUNITY = "https://chat.whatsapp.com/EpM8Ia2CVkH3EHlFko62IE?s=cl&p=a&mlu=0&ilr=0";
 const WA_CHANNEL   = "https://whatsapp.com/channel/0029Vb8D9V15K3zSnlJJrj1o";
-const SPLASH_MESSAGES = ["Building your JUPEB plan…","Calculating your score position…","Finding your score blockers…","Mapping your subject gaps…","Your plan is almost ready…"];
+const SPLASH_MESSAGES = ["Preparing your study room…","Loading past papers & lessons…","Mapping your subject focus…","Setting up Q for your session…","Almost ready…"];
 
 const SUBJECT_META = {
   "Physics":             { icon:"PHY", color:"#6BAA8A" },
@@ -13345,10 +13345,10 @@ export default function App() {
   // Default guest preview profile when no user is signed in yet, so Home can be previewed directly
   const DEFAULT_GUEST_USER = useMemo(() => ({
     uid: "guest_preview",
-    name: "Taiwo",
+    name: "",
     email: "",
     isGuest: true,
-    onboarded: true,
+    onboarded: false,
     examTrack: "JAMB",
     examTracks: ["JAMB", "JUPEB"],
     preparationMode: "BOTH",

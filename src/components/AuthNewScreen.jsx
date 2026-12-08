@@ -29,7 +29,12 @@ export default function AuthNewScreen({
 
   // Name was already captured by Q in Onboarding Step 2 ("What should Q call you?")
   const capturedName =
-    user?.name && user.name.trim() && user.name !== "Learner" && user.name !== "Student"
+    user?.uid !== "guest_preview" &&
+    user?.name &&
+    user.name.trim() &&
+    user.name !== "Learner" &&
+    user.name !== "Student" &&
+    user.name !== "Scholar"
       ? user.name.trim()
       : "";
 

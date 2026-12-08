@@ -561,9 +561,17 @@ export default function OnboardingFlowScreen({
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [stage]);
 
+  const isDefaultPreview = user?.uid === "guest_preview";
+
   const [learnerName, setLearnerName] = useState(() => {
+    if (isDefaultPreview) return "";
     const existing = user?.name?.trim();
-    if (existing && existing !== "Learner" && existing !== "Student") {
+    if (
+      existing &&
+      existing !== "Learner" &&
+      existing !== "Student" &&
+      existing !== "Scholar"
+    ) {
       return existing;
     }
     return "";
@@ -571,6 +579,7 @@ export default function OnboardingFlowScreen({
 
   // Multi-select exams in Step 1: ["JAMB"], ["JUPEB"], or ["JAMB", "JUPEB"]
   const [selectedExams, setSelectedExams] = useState(() => {
+    if (isDefaultPreview) return [];
     if (Array.isArray(user?.examTracks) && user.examTracks.length > 0) {
       return user.examTracks;
     }
@@ -581,6 +590,7 @@ export default function OnboardingFlowScreen({
   });
 
   const [jambSubjects, setJambSubjects] = useState(() => {
+    if (isDefaultPreview) return ["Use of English"];
     const existing = user?.subjectsByTrack?.JAMB;
     if (Array.isArray(existing) && existing.length > 0) {
       return existing.includes("Use of English")
@@ -591,6 +601,7 @@ export default function OnboardingFlowScreen({
   });
 
   const [jupebSubjects, setJupebSubjects] = useState(() => {
+    if (isDefaultPreview) return [];
     const existing = user?.subjectsByTrack?.JUPEB;
     if (Array.isArray(existing) && existing.length > 0) {
       return existing.slice(0, 3);

@@ -74,11 +74,10 @@
   }
 }
 
-/* Duolingo-grade tactile 3D Gold CTA press */
-.cq-duo-gold-btn {
-  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+/* Signature CrediQ button feedback (clean architectural press, zero plastic lip) */
+.btn-press {
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease !important;
 }
-.cq-duo-gold-btn:active {
-  transform: translateY(4px) !important;
-  box-shadow: 0 1px 0 #C48600, 0 6px 14px rgba(250, 176, 8, 0.22) !important;
+.btn-press:active {
+  transform: scale(0.982) !important;
 }

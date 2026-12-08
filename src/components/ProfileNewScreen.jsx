@@ -1392,28 +1392,40 @@ export default function ProfileNewScreen({
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: "12px",
+              gap: "10px",
               marginBottom: "16px",
+              minWidth: 0,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: 1 }}>
               {/* Custom CrediQ Human Scholar Avatar */}
-              <BrandScholarAvatar name={user?.name || "Taiwo"} size={58} />
+              <BrandScholarAvatar name={user?.name || "Scholar"} size={54} />
 
-              <div>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div
                   style={{
-                    fontSize: "22px",
+                    fontSize: "20px",
                     fontWeight: 800,
-                    color: "#0B4644",
+                    color: "#083A38",
                     lineHeight: 1.15,
                     marginBottom: "3px",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  {user?.name || "Taiwo"}
+                  {user?.name || "Scholar"}
                   <span className="cq-gold-dot">.</span>
                 </div>
-                <div style={{ fontSize: "13.5px", color: "#56645E" }}>
+                <div
+                  style={{
+                    fontSize: "12.5px",
+                    color: "#5C5A54",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
                   {isGuest ? "Unsaved guest profile" : user?.email}
                 </div>
               </div>
@@ -1424,14 +1436,15 @@ export default function ProfileNewScreen({
                 type="button"
                 onClick={onEditProfile}
                 style={{
-                  background: "#F4F6F3",
-                  border: "1px solid #E4E8E3",
+                  background: "#FAF7F0",
+                  border: "1px solid #ECE7DB",
                   borderRadius: "999px",
                   padding: "7px 14px",
                   fontSize: "13px",
                   fontWeight: 700,
-                  color: "#0B4644",
+                  color: "#083A38",
                   cursor: "pointer",
+                  flexShrink: 0,
                 }}
               >
                 Edit

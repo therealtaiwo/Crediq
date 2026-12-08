@@ -598,6 +598,8 @@ export default function OnboardingFlowScreen({
     return [];
   });
 
+  const [jambSearch, setJambSearch] = useState("");
+  const [jupebSearch, setJupebSearch] = useState("");
   const [saving, setSaving] = useState(false);
 
   const hasJamb = selectedExams.includes("JAMB");
@@ -670,7 +672,7 @@ export default function OnboardingFlowScreen({
   const handleCompleteOnboarding = async () => {
     setSaving(true);
     try {
-      const cleanName = learnerName.trim() || user?.name || "Taiwo";
+      const cleanName = learnerName.trim() || (user?.name && user.name !== "Learner" && user.name !== "Student" ? user.name : "") || "Scholar";
       const prepMode = isBoth ? "BOTH" : hasJamb ? "JAMB" : "JUPEB";
       const activeTrack = hasJamb ? "JAMB" : "JUPEB";
       const cleanJamb = hasJamb
@@ -1134,32 +1136,52 @@ export default function OnboardingFlowScreen({
             </>
           )}
 
-          {/* JAMB (UTME) Subject List */}
+          {/* JAMB (UTME) Subject List — Searchable Compact Grid */}
           {hasJamb && (
-            <div style={{ marginBottom: isBoth ? "34px" : "24px" }}>
-              {isBoth && (
-                <div style={{ marginBottom: "16px" }}>
-                  <h2
-                    style={{
-                      fontSize: "22px",
-                      fontWeight: 800,
-                      color: "#0B4644",
-                      letterSpacing: "-0.015em",
-                      marginBottom: "4px",
-                    }}
-                  >
-                    JAMB (UTME)
-                  </h2>
-                  <div style={{ fontSize: "15px", color: "#56645E" }}>
-                    {jambRemaining > 0
-                      ? `Choose ${jambRemaining} more`
-                      : "4 of 4 selected"}
-                  </div>
+            <div style={{ marginBottom: isBoth ? "30px" : "24px" }}>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "10px", gap: "10px" }}>
+                <h2
+                  style={{
+                    fontSize: "20px",
+                    fontWeight: 800,
+                    color: "#083A38",
+                    letterSpacing: "-0.015em",
+                    margin: 0,
+                  }}
+                >
+                  {isBoth ? "JAMB (UTME)" : "Subjects"}
+                </h2>
+                <div style={{ fontSize: "13.5px", fontWeight: 700, color: jambRemaining === 0 ? "#145C43" : "#5C5A54" }}>
+                  {jambRemaining > 0 ? `Pick ${jambRemaining} more` : "4 of 4 selected ✓"}
                 </div>
-              )}
+              </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                {JAMB_SUBJECT_LIST.map((sub) => {
+              <input
+                type="search"
+                value={jambSearch}
+                onChange={(e) => setJambSearch(e.target.value)}
+                placeholder="Search JAMB subjects (e.g. Physics, Economics)…"
+                style={{
+                  width: "100%",
+                  height: "44px",
+                  borderRadius: "14px",
+                  border: "1px solid #ECE7DB",
+                  background: "#FFFFFF",
+                  padding: "0 14px",
+                  fontSize: "14px",
+                  fontWeight: 600,
+                  color: "#083A38",
+                  marginBottom: "12px",
+                  outline: "none",
+                  boxSizing: "border-box",
+                  fontFamily: "'Onest', sans-serif",
+                }}
+              />
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "9px" }}>
+                {JAMB_SUBJECT_LIST.filter((sub) =>
+                  sub.toLowerCase().includes(jambSearch.trim().toLowerCase())
+                ).map((sub) => {
                   const isRequired = sub === "Use of English";
                   const isSelected = isRequired || jambSubjects.includes(sub);
                   return (
@@ -1169,38 +1191,32 @@ export default function OnboardingFlowScreen({
                       onClick={() => toggleJambSubject(sub)}
                       style={{
                         width: "100%",
-                        background: "#FFFFFF",
-                        border: isSelected ? "2px solid #16684A" : "1.5px solid #ECEEEB",
-                        borderRadius: "18px",
-                        padding: "18px 20px",
+                        background: isSelected ? "#FFFFFF" : "#FAF7F0",
+                        border: isSelected ? "2px solid #083A38" : "1px solid #ECE7DB",
+                        borderRadius: "15px",
+                        padding: "13px 12px",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        gap: "14px",
+                        gap: "8px",
                         cursor: isRequired ? "default" : "pointer",
                         textAlign: "left",
                       }}
                     >
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         <div
                           style={{
-                            fontSize: "18px",
-                            fontWeight: 600,
-                            color: "#0B4644",
-                            lineHeight: 1.3,
+                            fontSize: "14px",
+                            fontWeight: isSelected ? 800 : 600,
+                            color: "#083A38",
+                            lineHeight: 1.25,
+                            wordBreak: "keep-all",
                           }}
                         >
                           {sub}
                         </div>
                         {isRequired && (
-                          <div
-                            style={{
-                              fontSize: "14px",
-                              fontWeight: 600,
-                              color: "#16684A",
-                              marginTop: "3px",
-                            }}
-                          >
+                          <div style={{ fontSize: "11px", fontWeight: 700, color: "#145C43", marginTop: "2px" }}>
                             Required
                           </div>
                         )}
@@ -1213,32 +1229,52 @@ export default function OnboardingFlowScreen({
             </div>
           )}
 
-          {/* JUPEB Subject List */}
+          {/* JUPEB Subject List — Searchable Compact Grid */}
           {hasJupeb && (
             <div style={{ marginBottom: "28px" }}>
-              {isBoth && (
-                <div style={{ marginBottom: "16px" }}>
-                  <h2
-                    style={{
-                      fontSize: "22px",
-                      fontWeight: 800,
-                      color: "#0B4644",
-                      letterSpacing: "-0.015em",
-                      marginBottom: "4px",
-                    }}
-                  >
-                    JUPEB
-                  </h2>
-                  <div style={{ fontSize: "15px", color: "#56645E" }}>
-                    {jupebRemaining > 0
-                      ? `Choose ${jupebRemaining} more`
-                      : "3 of 3 selected"}
-                  </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "10px", gap: "10px" }}>
+                <h2
+                  style={{
+                    fontSize: "20px",
+                    fontWeight: 800,
+                    color: "#083A38",
+                    letterSpacing: "-0.015em",
+                    margin: 0,
+                  }}
+                >
+                  {isBoth ? "JUPEB" : "Subjects"}
+                </h2>
+                <div style={{ fontSize: "13.5px", fontWeight: 700, color: jupebRemaining === 0 ? "#145C43" : "#5C5A54" }}>
+                  {jupebRemaining > 0 ? `Pick ${jupebRemaining} more` : "3 of 3 selected ✓"}
                 </div>
-              )}
+              </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                {JUPEB_SUBJECT_LIST.map((sub) => {
+              <input
+                type="search"
+                value={jupebSearch}
+                onChange={(e) => setJupebSearch(e.target.value)}
+                placeholder="Search JUPEB subjects (e.g. Biology, Accounting)…"
+                style={{
+                  width: "100%",
+                  height: "44px",
+                  borderRadius: "14px",
+                  border: "1px solid #ECE7DB",
+                  background: "#FFFFFF",
+                  padding: "0 14px",
+                  fontSize: "14px",
+                  fontWeight: 600,
+                  color: "#083A38",
+                  marginBottom: "12px",
+                  outline: "none",
+                  boxSizing: "border-box",
+                  fontFamily: "'Onest', sans-serif",
+                }}
+              />
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "9px" }}>
+                {JUPEB_SUBJECT_LIST.filter((sub) =>
+                  sub.toLowerCase().includes(jupebSearch.trim().toLowerCase())
+                ).map((sub) => {
                   const isSelected = jupebSubjects.includes(sub);
                   return (
                     <button
@@ -1247,24 +1283,25 @@ export default function OnboardingFlowScreen({
                       onClick={() => toggleJupebSubject(sub)}
                       style={{
                         width: "100%",
-                        background: "#FFFFFF",
-                        border: isSelected ? "2px solid #16684A" : "1.5px solid #ECEEEB",
-                        borderRadius: "18px",
-                        padding: "18px 20px",
+                        background: isSelected ? "#FFFFFF" : "#FAF7F0",
+                        border: isSelected ? "2px solid #083A38" : "1px solid #ECE7DB",
+                        borderRadius: "15px",
+                        padding: "13px 12px",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        gap: "14px",
+                        gap: "8px",
                         cursor: "pointer",
                         textAlign: "left",
                       }}
                     >
                       <div
                         style={{
-                          fontSize: "18px",
-                          fontWeight: 600,
-                          color: "#0B4644",
-                          lineHeight: 1.3,
+                          fontSize: "14px",
+                          fontWeight: isSelected ? 800 : 600,
+                          color: "#083A38",
+                          lineHeight: 1.25,
+                          wordBreak: "keep-all",
                         }}
                       >
                         {sub}

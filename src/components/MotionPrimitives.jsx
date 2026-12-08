@@ -512,7 +512,7 @@ export function PlanRevealCinema({
                 </div>
               </div>
 
-              {/* Duolingo-Grade 3D Tactile Gold CTA (User-Controlled — Never Auto-Skips!) */}
+              {/* Signature CrediQ Architectural CTA (Flat elevation — zero plastic Duolingo lip) */}
               <button
                 type="button"
                 disabled={saving}
@@ -520,23 +520,23 @@ export function PlanRevealCinema({
                   safeVibrate(14);
                   onComplete && onComplete();
                 }}
-                className="cq-duo-gold-btn"
+                className="btn-press"
                 style={{
                   width: "100%",
-                  height: "58px",
-                  borderRadius: "18px",
+                  height: "56px",
+                  borderRadius: "16px",
                   border: "none",
                   background: "#FAB008",
-                  color: "#0B4644",
-                  fontSize: "17px",
+                  color: "#062B29",
+                  fontSize: "16px",
                   fontWeight: 800,
                   letterSpacing: "0.01em",
                   cursor: saving ? "wait" : "pointer",
                   fontFamily: "'Onest', sans-serif",
-                  boxShadow: "0 5px 0 #C48600, 0 14px 28px rgba(250, 176, 8, 0.3)",
+                  boxShadow: "0 12px 28px rgba(0, 0, 0, 0.24)",
                 }}
               >
-                {saving ? "OPENING HOME…" : "STEP INTO MY CLASSROOM →"}
+                {saving ? "Opening Classroom…" : "Step Into Classroom →"}
               </button>
             </motion.div>
           )}
@@ -547,8 +547,9 @@ export function PlanRevealCinema({
 }
 
 /**
- * 2. STUDY LOADER: LIVE CHALKBOARD SKETCH (~2.7s Readable Pace)
- * Draws a live animated chalkboard diagram while Q talks in a warm 19-year-old peer voice.
+ * 2. STUDY LOADER: THE FOCUS DESK (~2.6s Editorial Pace)
+ * Signature CrediQ ivory notebook sheet where an animated compass & concept arc traces smoothly
+ * as Q sets up the classroom board.
  */
 export function ClassroomSketchLoader({
   courseLabel = "STUDY CLASSROOM",
@@ -563,157 +564,203 @@ export function ClassroomSketchLoader({
         alignItems: "center",
         justifyContent: "center",
         padding: "24px 20px",
-        background: "#FFFCF3",
+        background: "#FAF7F0",
         fontFamily: "'Onest', sans-serif",
       }}
     >
-      <div style={{ width: "100%", maxWidth: "400px" }}>
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.34, ease: CQ_EASE }}
+        style={{ width: "100%", maxWidth: "400px" }}
+      >
+        {/* Editorial Kicker */}
         <div
-          style={{
-            textAlign: "center",
-            fontSize: "11.5px",
-            fontWeight: 800,
-            letterSpacing: "0.09em",
-            color: "#16684A",
-            textTransform: "uppercase",
-            marginBottom: "10px",
-          }}
-        >
-          {courseLabel}
-        </div>
-
-        {/* Framed Deep Forest Classroom Board with Live Self-Drawing SVG */}
-        <motion.div
-          initial={{ opacity: 0, y: 12, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.35, ease: CQ_EASE }}
-          style={{
-            background: "#0B4644",
-            borderRadius: "24px",
-            padding: "20px 18px 16px",
-            borderBottom: "6px solid #FAB008",
-            boxShadow: "0 16px 36px rgba(11, 70, 68, 0.16)",
-            marginBottom: "18px",
-          }}
-        >
-          <svg viewBox="0 0 340 148" width="100%" height="auto" style={{ display: "block" }}>
-            {/* Subtle Chalk Grid */}
-            <line x1="36" y1="22" x2="36" y2="126" stroke="rgba(255,252,243,0.35)" strokeWidth="2" strokeLinecap="round" />
-            <line x1="36" y1="126" x2="312" y2="126" stroke="rgba(255,252,243,0.35)" strokeWidth="2" strokeLinecap="round" />
-
-            {/* Live Self-Drawing Chalk Trajectory / Wave Curve */}
-            <motion.path
-              d="M 40 120 Q 124 18 206 78 T 302 42"
-              fill="none"
-              stroke="#FAB008"
-              strokeWidth="4"
-              strokeLinecap="round"
-              initial={{ pathLength: 0, opacity: 0.4 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 2.0, ease: "easeInOut" }}
-            />
-
-            {/* Secondary Dashed Tangent Line */}
-            <motion.line
-              x1="40"
-              y1="120"
-              x2="168"
-              y2="38"
-              stroke="rgba(255,252,243,0.55)"
-              strokeWidth="2"
-              strokeDasharray="5 5"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7, duration: 0.5 }}
-            />
-
-            {/* Key Concept Nodes Popping Along the Sketch */}
-            {[
-              { cx: 118, cy: 56, delay: 0.65 },
-              { cx: 206, cy: 78, delay: 1.15 },
-              { cx: 302, cy: 42, delay: 1.65 },
-            ].map((pt, idx) => (
-              <motion.circle
-                key={idx}
-                cx={pt.cx}
-                cy={pt.cy}
-                r="6"
-                fill="#FFFCF3"
-                stroke="#0B4644"
-                strokeWidth="2"
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: pt.delay, ...CQ_SPRING.bouncy }}
-              />
-            ))}
-
-            <motion.text
-              x="212"
-              y="112"
-              fill="rgba(255,252,243,0.86)"
-              fontSize="12.5"
-              fontWeight="800"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.9, duration: 0.4 }}
-            >
-              Core Law + Worked Steps
-            </motion.text>
-          </svg>
-        </motion.div>
-
-        {/* Q Conversational Peer Speech Bubble */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.18, duration: 0.35, ease: CQ_EASE }}
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "12px",
-            background: "#FFFFFF",
-            border: "1.5px solid #E4E8E3",
-            borderRadius: "20px",
-            padding: "14px 16px",
-            boxShadow: "0 6px 20px rgba(11, 70, 68, 0.05)",
-            marginBottom: "14px",
+            justifyContent: "space-between",
+            marginBottom: "12px",
+            padding: "0 2px",
           }}
         >
-          {mascot && (
-            <div style={{ width: "62px", height: "62px", flexShrink: 0 }}>
-              {mascot}
-            </div>
-          )}
-          <div style={{ fontSize: "14px", lineHeight: 1.48, color: "#0B4644", fontWeight: 600 }}>
-            Hold on — putting <strong style={{ fontWeight: 800, color: "#16684A" }}>{topicTitle}</strong> on the board so the formulas click fast.
-          </div>
-        </motion.div>
+          <span
+            style={{
+              fontSize: "11px",
+              fontWeight: 800,
+              letterSpacing: "0.1em",
+              color: "#5C5A54",
+              textTransform: "uppercase",
+            }}
+          >
+            {courseLabel}
+          </span>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              fontSize: "11px",
+              fontWeight: 800,
+              letterSpacing: "0.06em",
+              color: "#083A38",
+            }}
+          >
+            <span style={{ width: "6px", height: "6px", borderRadius: "999px", background: "#FAB008" }} />
+            PREPARING LESSON
+          </span>
+        </div>
 
-        {/* Calm Gold Timing Bar */}
+        {/* Clean Ivory Folio Sheet (85% Ivory/White, 12% Forest, 3% Gold) */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #ECE7DB",
+            borderRadius: "24px",
+            padding: "22px 20px 20px",
+            boxShadow: "0 18px 40px rgba(8, 58, 56, 0.06)",
+            marginBottom: "16px",
+          }}
+        >
+          {/* Minimalist Ruled Drafting Canvas */}
+          <div
+            style={{
+              background: "#062B29",
+              borderRadius: "16px",
+              padding: "16px 14px",
+              marginBottom: "18px",
+              position: "relative",
+              overflow: "hidden",
+            }}
+          >
+            <svg viewBox="0 0 340 132" width="100%" height="auto" style={{ display: "block" }}>
+              {/* Subtle Architectural Hairline Axes */}
+              <line x1="28" y1="18" x2="28" y2="112" stroke="rgba(250,247,240,0.22)" strokeWidth="1.25" />
+              <line x1="28" y1="112" x2="312" y2="112" stroke="rgba(250,247,240,0.22)" strokeWidth="1.25" />
+              <line x1="28" y1="64" x2="312" y2="64" stroke="rgba(250,247,240,0.08)" strokeWidth="1" strokeDasharray="3 4" />
+
+              {/* Signature Gold Parabolic Insight Curve */}
+              <motion.path
+                d="M 34 104 C 98 20, 174 92, 232 48 S 292 26, 308 32"
+                fill="none"
+                stroke="#FAB008"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+                initial={{ pathLength: 0, opacity: 0.45 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 1.9, ease: "easeInOut" }}
+              />
+
+              {/* Crisp Ivory Tangent Reference */}
+              <motion.line
+                x1="70"
+                y1="96"
+                x2="188"
+                y2="34"
+                stroke="rgba(250,247,240,0.45)"
+                strokeWidth="1.4"
+                strokeDasharray="4 4"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.65, duration: 0.45 }}
+              />
+
+              {/* Precision Milestone Nodes */}
+              {[
+                { cx: 112, cy: 56, delay: 0.55 },
+                { cx: 214, cy: 60, delay: 1.05 },
+                { cx: 306, cy: 32, delay: 1.55 },
+              ].map((pt, idx) => (
+                <motion.circle
+                  key={idx}
+                  cx={pt.cx}
+                  cy={pt.cy}
+                  r="5"
+                  fill="#FAF7F0"
+                  stroke="#062B29"
+                  strokeWidth="2"
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: pt.delay, ...CQ_SPRING.snappy }}
+                />
+              ))}
+
+              <motion.text
+                x="196"
+                y="98"
+                fill="rgba(250,247,240,0.72)"
+                fontSize="11"
+                fontWeight="700"
+                letterSpacing="0.04em"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.85, duration: 0.35 }}
+              >
+                CONCEPT → STEPS
+              </motion.text>
+            </svg>
+          </div>
+
+          <h2
+            style={{
+              fontSize: "21px",
+              fontWeight: 800,
+              color: "#083A38",
+              letterSpacing: "-0.02em",
+              lineHeight: 1.24,
+              margin: "0 0 8px",
+            }}
+          >
+            {topicTitle}
+            <span style={{ color: "#FAB008" }}>.</span>
+          </h2>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              paddingTop: "12px",
+              borderTop: "1px solid #ECE7DB",
+            }}
+          >
+            {mascot && (
+              <div style={{ width: "44px", height: "44px", flexShrink: 0 }}>
+                {mascot}
+              </div>
+            )}
+            <div style={{ fontSize: "13.5px", lineHeight: 1.46, color: "#5C5A54", fontWeight: 500 }}>
+              Q is laying out the core rules and worked steps so this clicks cleanly.
+            </div>
+          </div>
+        </div>
+
+        {/* Hairline Progress Rule */}
         <div
           style={{
             width: "100%",
-            height: "5px",
+            height: "3px",
             borderRadius: "999px",
-            background: "#E6ECE8",
+            background: "#ECE7DB",
             overflow: "hidden",
           }}
         >
           <motion.div
             initial={{ width: "8%" }}
             animate={{ width: "100%" }}
-            transition={{ duration: 2.55, ease: "easeInOut" }}
-            style={{ height: "100%", borderRadius: "999px", background: "#FAB008" }}
+            transition={{ duration: 2.5, ease: "easeInOut" }}
+            style={{ height: "100%", borderRadius: "999px", background: "#083A38" }}
           />
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
 
 /**
- * 3. TEST LOADER: OFFICIAL EXAM DESK BRIEF (~2.7s Pre-Exam Focus)
- * Distinct exam booklet sheet locking in Questions · Time · Target Pace with a calm Q hall tip.
+ * 3. TEST LOADER: THE CANDIDATE SEAL (~2.6s Pre-Exam Brief)
+ * Signature CrediQ authoritative Candidate Slip on Warm Ivory, with a gold Q seal stamping in
+ * and hairline-divided exam parameters — calm, sharp, unmistakably CrediQ.
  */
 export function ExamDeskBriefLoader({
   examTrack = "JAMB",
@@ -726,8 +773,8 @@ export function ExamDeskBriefLoader({
 }) {
   useEffect(() => {
     const t1 = setTimeout(() => safeVibrate(8), 260);
-    const t2 = setTimeout(() => safeVibrate(8), 640);
-    const t3 = setTimeout(() => safeVibrate(12), 1020);
+    const t2 = setTimeout(() => safeVibrate(8), 620);
+    const t3 = setTimeout(() => safeVibrate(12), 980);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -736,9 +783,9 @@ export function ExamDeskBriefLoader({
   }, []);
 
   const stats = [
-    { label: "QUESTIONS", value: questionCountLabel, delay: 0.22 },
-    { label: "TIMER", value: timeLabel, delay: 0.6 },
-    { label: "TARGET PACE", value: paceLabel, delay: 0.98 },
+    { label: "QUESTIONS", value: questionCountLabel, delay: 0.2 },
+    { label: "DURATION", value: timeLabel, delay: 0.54 },
+    { label: "TARGET PACE", value: paceLabel, delay: 0.88 },
   ];
 
   return (
@@ -749,141 +796,172 @@ export function ExamDeskBriefLoader({
         alignItems: "center",
         justifyContent: "center",
         padding: "24px 20px",
-        background: "#FFFCF3",
+        background: "#FAF7F0",
         fontFamily: "'Onest', sans-serif",
       }}
     >
       <motion.div
-        initial={{ opacity: 0, y: 18, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.36, ease: CQ_EASE }}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.34, ease: CQ_EASE }}
         style={{
           width: "100%",
-          maxWidth: "410px",
-          background: "#FFFFFF",
-          border: "1.5px solid #DCE5DF",
-          borderRadius: "26px",
-          padding: "24px 20px 20px",
-          boxShadow: "0 18px 40px rgba(11, 70, 68, 0.1), 0 4px 0 #E4EAE5",
+          maxWidth: "406px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-          <span
-            style={{
-              background: "#EEF7F1",
-              color: "#16684A",
-              borderRadius: "999px",
-              padding: "4px 12px",
-              fontSize: "11px",
-              fontWeight: 800,
-              letterSpacing: "0.07em",
-            }}
-          >
-            {examTrack} EXAM HALL
-          </span>
-          <span style={{ fontSize: "12px", fontWeight: 700, color: "#7A8983" }}>
-            Paper Ready
-          </span>
-        </div>
-
-        <h2
-          style={{
-            fontSize: "26px",
-            fontWeight: 800,
-            color: "#0B4644",
-            letterSpacing: "-0.025em",
-            lineHeight: 1.15,
-            margin: "0 0 4px",
-          }}
-        >
-          {subject}
-          <span style={{ color: "#FAB008" }}>.</span>
-        </h2>
-        <div style={{ fontSize: "14px", fontWeight: 600, color: "#56645E", marginBottom: "18px" }}>
-          {modeTitle}
-        </div>
-
-        {/* 3 Staggered Exam Stat Tiles */}
+        {/* Candidate Slip Card */}
         <div
           style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr 1fr",
-            gap: "9px",
-            marginBottom: "18px",
+            background: "#062B29",
+            borderRadius: "24px",
+            padding: "24px 22px 22px",
+            color: "#FAF7F0",
+            boxShadow: "0 22px 44px rgba(6, 43, 41, 0.2)",
+            position: "relative",
+            overflow: "hidden",
+            marginBottom: "14px",
           }}
         >
-          {stats.map((st, idx) => (
-            <motion.div
-              key={st.label}
-              initial={{ opacity: 0, scale: 0.84, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ delay: st.delay, ...CQ_SPRING.bouncy }}
-              style={{
-                background: idx === 2 ? "#FFFDF6" : "#F6F9F7",
-                border: idx === 2 ? "1.5px solid #F2D794" : "1px solid #E4ECE7",
-                borderRadius: "16px",
-                padding: "12px 8px",
-                textAlign: "center",
-              }}
-            >
-              <div style={{ fontSize: "18px", fontWeight: 800, color: "#0B4644", lineHeight: 1.15 }}>
-                {st.value}
-              </div>
-              <div
+          {/* Animated Signature Gold Candidate Seal */}
+          <motion.div
+            initial={{ scale: 1.5, opacity: 0, rotate: -18 }}
+            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+            transition={{ delay: 0.18, ...CQ_SPRING.snappy }}
+            style={{
+              position: "absolute",
+              top: "18px",
+              right: "18px",
+              width: "44px",
+              height: "44px",
+              borderRadius: "999px",
+              border: "1.5px solid rgba(250, 176, 8, 0.7)",
+              background: "rgba(250, 176, 8, 0.12)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "17px",
+              fontWeight: 900,
+              color: "#FAB008",
+            }}
+          >
+            Q
+          </motion.div>
+
+          <div
+            style={{
+              fontSize: "10.5px",
+              fontWeight: 800,
+              letterSpacing: "0.14em",
+              color: "#FAB008",
+              textTransform: "uppercase",
+              marginBottom: "10px",
+            }}
+          >
+            {examTrack} CANDIDATE BRIEF
+          </div>
+
+          <h2
+            style={{
+              fontSize: "27px",
+              fontWeight: 800,
+              color: "#FAF7F0",
+              letterSpacing: "-0.025em",
+              lineHeight: 1.14,
+              margin: "0 0 4px",
+              paddingRight: "52px",
+            }}
+          >
+            {subject}
+            <span style={{ color: "#FAB008" }}>.</span>
+          </h2>
+          <div
+            style={{
+              fontSize: "13.5px",
+              fontWeight: 600,
+              color: "rgba(250, 247, 240, 0.72)",
+              marginBottom: "22px",
+            }}
+          >
+            {modeTitle}
+          </div>
+
+          {/* Hairline-Divided Exam Metrics (Zero Card-Inside-Card Boxes) */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr 1fr",
+              borderTop: "1px solid rgba(250, 247, 240, 0.14)",
+              borderBottom: "1px solid rgba(250, 247, 240, 0.14)",
+              padding: "14px 0",
+              marginBottom: "18px",
+            }}
+          >
+            {stats.map((st, idx) => (
+              <motion.div
+                key={st.label}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: st.delay, duration: 0.28, ease: CQ_EASE }}
                 style={{
-                  fontSize: "10px",
-                  fontWeight: 800,
-                  color: idx === 2 ? "#B47800" : "#56645E",
-                  letterSpacing: "0.05em",
-                  marginTop: "4px",
+                  textAlign: idx === 0 ? "left" : idx === 1 ? "center" : "right",
+                  borderRight: idx < 2 ? "1px solid rgba(250, 247, 240, 0.12)" : "none",
+                  paddingRight: idx === 0 ? "8px" : idx === 1 ? "6px" : 0,
+                  paddingLeft: idx === 2 ? "8px" : idx === 1 ? "6px" : 0,
                 }}
               >
-                {st.label}
+                <div
+                  style={{
+                    fontSize: "18px",
+                    fontWeight: 800,
+                    color: idx === 2 ? "#FAB008" : "#FAF7F0",
+                    lineHeight: 1.15,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {st.value}
+                </div>
+                <div
+                  style={{
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    color: "rgba(250, 247, 240, 0.56)",
+                    letterSpacing: "0.08em",
+                    marginTop: "4px",
+                  }}
+                >
+                  {st.label}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Calm Q Invigilator Cue */}
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            {mascot && (
+              <div style={{ width: "42px", height: "42px", flexShrink: 0 }}>
+                {mascot}
               </div>
-            </motion.div>
-          ))}
+            )}
+            <div style={{ fontSize: "13px", lineHeight: 1.45, color: "rgba(250, 247, 240, 0.85)", fontWeight: 500 }}>
+              Check signs and units before locking an option — keep steady momentum through the first 5.
+            </div>
+          </div>
         </div>
 
-        {/* Q Pre-Exam Whisper */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.45, duration: 0.35 }}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "11px",
-            background: "#0B4644",
-            color: "#FFFCF3",
-            borderRadius: "18px",
-            padding: "12px 14px",
-            marginBottom: "16px",
-          }}
-        >
-          {mascot && (
-            <div style={{ width: "48px", height: "48px", flexShrink: 0 }}>
-              {mascot}
-            </div>
-          )}
-          <div style={{ fontSize: "13px", lineHeight: 1.44, fontWeight: 600 }}>
-            Hall is set. Watch for unit &amp; sign traps — don’t rush the first 5 questions.
-          </div>
-        </motion.div>
-
-        {/* Smooth 2.6s Gold Curtain Timer */}
+        {/* Minimalist Hairline Progress */}
         <div
           style={{
             width: "100%",
-            height: "5px",
+            height: "3px",
             borderRadius: "999px",
-            background: "#E6ECE8",
+            background: "#ECE7DB",
             overflow: "hidden",
           }}
         >
           <motion.div
             initial={{ width: "6%" }}
             animate={{ width: "100%" }}
-            transition={{ duration: 2.55, ease: "linear" }}
+            transition={{ duration: 2.5, ease: "linear" }}
             style={{ height: "100%", borderRadius: "999px", background: "#FAB008" }}
           />
         </div>

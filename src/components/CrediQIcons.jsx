@@ -438,9 +438,9 @@ export function BrandScholarAvatar({ name = "T", size = 60 }) {
 
 // Custom Test Mode Icons (Guided, Standard Test, Exam Mock, Custom)
 export function TestModeBrandIcon({ modeId = "guided", active = false }) {
-  const fg = active ? "#0B4644" : "#16684A";
-  const bg = active ? "#FDF3D7" : "#EDF3EF";
-  const border = active ? "#F2D794" : "#DCE5DF";
+  const fg = active ? "#FAF7F0" : "#083A38";
+  const bg = active ? "#083A38" : "#FAF7F0";
+  const border = active ? "#083A38" : "#ECE7DB";
 
   let svg = null;
   if (modeId === "guided") {
@@ -461,7 +461,7 @@ export function TestModeBrandIcon({ modeId = "guided", active = false }) {
     svg = (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
         <rect x="5" y="3.5" width="14" height="17" rx="2.5" stroke={fg} strokeWidth="1.9" />
-        <path d="M8.5 9L10.2 10.7L13 7.9" stroke="#16684A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8.5 9L10.2 10.7L13 7.9" stroke={active ? "#FAB008" : "#083A38"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M8.5 14.5H15.5" stroke={fg} strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );

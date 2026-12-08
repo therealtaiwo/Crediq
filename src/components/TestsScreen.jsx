@@ -359,7 +359,7 @@ export default function TestsScreen({
               style={{
                 display: "inline-flex",
                 background: "#FFFFFF",
-                border: "1px solid #E4E8E3",
+                border: "1px solid #ECE7DB",
                 borderRadius: "999px",
                 padding: "3px",
               }}
@@ -377,8 +377,8 @@ export default function TestsScreen({
                       padding: "6px 14px",
                       fontSize: "13px",
                       fontWeight: 700,
-                      background: on ? "#0B4644" : "transparent",
-                      color: on ? "#FFFFFF" : "#56645E",
+                      background: on ? "#083A38" : "transparent",
+                      color: on ? "#FAF7F0" : "#5C5A54",
                       cursor: "pointer",
                     }}
                   >
@@ -390,13 +390,14 @@ export default function TestsScreen({
           )}
         </div>
 
-        {/* 3. Clean Paper Type Segmented Switcher for JUPEB (Natural Student Language) */}
+        {/* 3. Clean Paper Type Segmented Switcher for JUPEB */}
         {activeTrack === "JUPEB" && (
           <div
             style={{
               display: "grid",
               gridTemplateColumns: "1fr 1fr",
-              background: "#E8EFEA",
+              background: "#FFFFFF",
+              border: "1px solid #ECE7DB",
               borderRadius: "16px",
               padding: "4px",
               marginBottom: "20px",
@@ -422,11 +423,10 @@ export default function TestsScreen({
                   onClick={() => setPaperFormat(fmt.id)}
                   style={{
                     border: "none",
-                    borderRadius: "13px",
+                    borderRadius: "12px",
                     padding: "10px 12px",
-                    background: active ? "#FFFFFF" : "transparent",
-                    color: active ? "#0B4644" : "#56645E",
-                    boxShadow: active ? "0 2px 8px rgba(11,70,68,0.08)" : "none",
+                    background: active ? "#083A38" : "transparent",
+                    color: active ? "#FAF7F0" : "#5C5A54",
                     cursor: "pointer",
                     textAlign: "center",
                     transition: "all 150ms ease",
@@ -435,7 +435,7 @@ export default function TestsScreen({
                   <div style={{ fontSize: "14.5px", fontWeight: 800 }}>
                     {fmt.label}
                   </div>
-                  <div style={{ fontSize: "11.5px", opacity: 0.78, marginTop: "1px" }}>
+                  <div style={{ fontSize: "11.5px", opacity: active ? 0.78 : 0.72, marginTop: "1px" }}>
                     {fmt.sub}
                   </div>
                 </button>
@@ -454,7 +454,7 @@ export default function TestsScreen({
               Choose how to practise<span className="cq-gold-dot">.</span>
             </h2>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               {TEST_MODES.map((m) => {
                 const isSelected = selectedMode === m.id;
                 return (
@@ -462,12 +462,13 @@ export default function TestsScreen({
                     key={m.id}
                     type="button"
                     onClick={() => setSelectedMode(m.id)}
+                    className="btn-press"
                     style={{
                       width: "100%",
-                      background: "#FFFFFF",
-                      border: isSelected ? "2px solid #16684A" : "1.5px solid #E4E8E3",
+                      background: isSelected ? "#FFFFFF" : "#FFFFFF",
+                      border: isSelected ? "1.5px solid #083A38" : "1px solid #ECE7DB",
                       borderRadius: "20px",
-                      padding: "18px 18px",
+                      padding: "16px 18px",
                       textAlign: "left",
                       cursor: "pointer",
                       display: "flex",
@@ -475,8 +476,8 @@ export default function TestsScreen({
                       justifyContent: "space-between",
                       gap: "14px",
                       boxShadow: isSelected
-                        ? "0 6px 18px rgba(11, 70, 68, 0.06)"
-                        : "none",
+                        ? "0 12px 26px rgba(8, 58, 56, 0.08)"
+                        : "0 2px 8px rgba(8, 58, 56, 0.02)",
                       transition: "all 150ms ease",
                     }}
                   >
@@ -489,14 +490,14 @@ export default function TestsScreen({
                           alignItems: "center",
                           flexWrap: "wrap",
                           gap: "8px",
-                          marginBottom: "5px",
+                          marginBottom: "4px",
                         }}
                       >
                         <span
                           style={{
-                            fontSize: "18px",
+                            fontSize: "17px",
                             fontWeight: 800,
-                            color: "#0B4644",
+                            color: "#083A38",
                             letterSpacing: "-0.015em",
                           }}
                         >
@@ -504,11 +505,12 @@ export default function TestsScreen({
                         </span>
                         <span
                           style={{
-                            background: isSelected ? "#E6F4EC" : "#F4F6F3",
-                            color: isSelected ? "#16684A" : "#56645E",
+                            background: isSelected ? "#083A38" : "#FAF7F0",
+                            color: isSelected ? "#FAB008" : "#5C5A54",
+                            border: isSelected ? "none" : "1px solid #ECE7DB",
                             borderRadius: "999px",
                             padding: "2px 10px",
-                            fontSize: "11.5px",
+                            fontSize: "11px",
                             fontWeight: 700,
                           }}
                         >
@@ -517,9 +519,9 @@ export default function TestsScreen({
                       </div>
                       <p
                         style={{
-                          fontSize: "14px",
-                          color: "#56645E",
-                          lineHeight: 1.42,
+                          fontSize: "13.5px",
+                          color: "#5C5A54",
+                          lineHeight: 1.44,
                           margin: 0,
                         }}
                       >
@@ -527,14 +529,14 @@ export default function TestsScreen({
                       </p>
                     </div>
 
-                    {/* Radio Check Circle */}
+                    {/* Minimalist Editorial Selection Dot */}
                     <span
                       style={{
-                        width: "28px",
-                        height: "28px",
+                        width: "24px",
+                        height: "24px",
                         borderRadius: "50%",
-                        background: isSelected ? "#16684A" : "transparent",
-                        border: isSelected ? "none" : "1.8px solid #56645E",
+                        background: isSelected ? "#083A38" : "transparent",
+                        border: isSelected ? "none" : "1.5px solid #D6D0C2",
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -543,11 +545,11 @@ export default function TestsScreen({
                       }}
                     >
                       {isSelected && (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                           <path
                             d="M5 12.5L10 17.5L19.5 7.5"
-                            stroke="#FFFFFF"
-                            strokeWidth="2.6"
+                            stroke="#FAB008"
+                            strokeWidth="2.8"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
@@ -562,12 +564,12 @@ export default function TestsScreen({
         ) : (
           <section
             style={{
-              background: "#0B4644",
+              background: "#062B29",
               borderRadius: "22px",
               padding: "20px",
-              color: "#FFFFFF",
+              color: "#FAF7F0",
               marginBottom: "20px",
-              boxShadow: "var(--cq-shadow-hero)",
+              boxShadow: "0 16px 32px rgba(6, 43, 41, 0.16)",
             }}
           >
             <div
@@ -578,7 +580,7 @@ export default function TestsScreen({
                 marginBottom: "8px",
               }}
             >
-              <div style={{ width: "60px", height: "60px", flexShrink: 0 }}>
+              <div style={{ width: "56px", height: "56px", flexShrink: 0 }}>
                 <QMascotImage
                   pose="attentive"
                   size={256}
@@ -589,10 +591,10 @@ export default function TestsScreen({
               <div>
                 <div
                   style={{
-                    fontSize: "11.5px",
+                    fontSize: "11px",
                     fontWeight: 800,
                     color: "#FAB008",
-                    letterSpacing: "0.06em",
+                    letterSpacing: "0.08em",
                     textTransform: "uppercase",
                   }}
                 >
@@ -600,9 +602,9 @@ export default function TestsScreen({
                 </div>
                 <h3
                   style={{
-                    fontSize: "22px",
+                    fontSize: "21px",
                     fontWeight: 800,
-                    color: "#FFFFFF",
+                    color: "#FAF7F0",
                     lineHeight: 1.15,
                   }}
                 >
@@ -612,9 +614,9 @@ export default function TestsScreen({
             </div>
             <p
               style={{
-                fontSize: "14px",
-                color: "rgba(255, 252, 243, 0.88)",
-                lineHeight: 1.45,
+                fontSize: "13.5px",
+                color: "rgba(250, 247, 240, 0.84)",
+                lineHeight: 1.46,
                 margin: 0,
               }}
             >
@@ -623,16 +625,16 @@ export default function TestsScreen({
           </section>
         )}
 
-        {/* 5. Clean Configuration Panel (No imprinted clutter, Custom Brand Topic Sheet!) */}
+        {/* 5. Clean Configuration Panel (Warm Ivory & Hairline Borders) */}
         <section
           data-tour="tests-config"
           style={{
             background: "#FFFFFF",
-            border: "1.5px solid #E4E8E3",
+            border: "1px solid #ECE7DB",
             borderRadius: "22px",
             padding: "20px",
             marginBottom: "22px",
-            boxShadow: "var(--cq-shadow-card)",
+            boxShadow: "0 8px 22px rgba(8, 58, 56, 0.04)",
           }}
         >
           {/* Mock Scope Toggle for JAMB */}
@@ -642,10 +644,10 @@ export default function TestsScreen({
               <div style={{ marginBottom: "18px" }}>
                 <div
                   style={{
-                    fontSize: "12.5px",
-                    fontWeight: 700,
-                    color: "#56645E",
-                    letterSpacing: "0.05em",
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    color: "#5C5A54",
+                    letterSpacing: "0.07em",
                     textTransform: "uppercase",
                     marginBottom: "10px",
                   }}
@@ -672,18 +674,18 @@ export default function TestsScreen({
                         type="button"
                         onClick={() => setMockScope(opt.id)}
                         style={{
-                          background: on ? "#E6F4EC" : "#F4F6F3",
-                          border: on ? "2px solid #16684A" : "1px solid #E4E8E3",
+                          background: on ? "#083A38" : "#FAF7F0",
+                          border: on ? "1.5px solid #083A38" : "1px solid #ECE7DB",
                           borderRadius: "14px",
                           padding: "12px",
                           textAlign: "left",
                           cursor: "pointer",
                         }}
                       >
-                        <div style={{ fontSize: "14.5px", fontWeight: 800, color: "#0B4644" }}>
+                        <div style={{ fontSize: "14px", fontWeight: 800, color: on ? "#FAF7F0" : "#083A38" }}>
                           {opt.label}
                         </div>
-                        <div style={{ fontSize: "12px", color: "#56645E", marginTop: "3px" }}>
+                        <div style={{ fontSize: "11.5px", color: on ? "rgba(250,247,240,0.75)" : "#5C5A54", marginTop: "3px" }}>
                           {opt.sub}
                         </div>
                       </button>
@@ -712,10 +714,10 @@ export default function TestsScreen({
             >
               <div
                 style={{
-                  fontSize: "12.5px",
-                  fontWeight: 700,
-                  color: "#56645E",
-                  letterSpacing: "0.05em",
+                  fontSize: "11.5px",
+                  fontWeight: 800,
+                  color: "#5C5A54",
+                  letterSpacing: "0.07em",
                   textTransform: "uppercase",
                   marginBottom: "10px",
                 }}
@@ -735,12 +737,13 @@ export default function TestsScreen({
                       }}
                       className="cq-subject-card"
                       style={{
-                        background: isSel ? "#FFFFFF" : "var(--cq-surface-subtle)",
-                        border: isSel ? "2px solid #16684A" : "1px solid var(--cq-border)",
+                        background: isSel ? "#FFFFFF" : "#FAF7F0",
+                        border: isSel ? "1.5px solid #083A38" : "1px solid #ECE7DB",
+                        boxShadow: isSel ? "0 6px 16px rgba(8, 58, 56, 0.08)" : "none",
                       }}
                     >
                       <SubjectIconBadge subject={sub} />
-                      <span className="cq-subject-name">{sub}</span>
+                      <span className="cq-subject-name" style={{ color: "#083A38" }}>{sub}</span>
                     </button>
                   );
                 })}
@@ -748,16 +751,16 @@ export default function TestsScreen({
             </div>
           )}
 
-          {/* CUSTOM BRAND TOPIC PICKER TRIGGER (Replaces Ugly Native <select>) */}
+          {/* CUSTOM BRAND TOPIC PICKER TRIGGER */}
           {paperFormat === "objective" &&
             (selectedMode === "custom" || selectedMode === "guided") && (
               <div style={{ marginBottom: selectedMode === "custom" ? "18px" : "2px" }}>
                 <div
                   style={{
-                    fontSize: "12.5px",
-                    fontWeight: 700,
-                    color: "#56645E",
-                    letterSpacing: "0.05em",
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    color: "#5C5A54",
+                    letterSpacing: "0.07em",
                     textTransform: "uppercase",
                     marginBottom: "8px",
                   }}
@@ -769,10 +772,10 @@ export default function TestsScreen({
                   onClick={() => setTopicPickerOpen(true)}
                   style={{
                     width: "100%",
-                    minHeight: "52px",
-                    borderRadius: "15px",
-                    border: "1.5px solid #DCE3DD",
-                    background: "#F4F6F3",
+                    minHeight: "50px",
+                    borderRadius: "14px",
+                    border: "1px solid #ECE7DB",
+                    background: "#FAF7F0",
                     padding: "12px 16px",
                     display: "flex",
                     alignItems: "center",
@@ -784,9 +787,9 @@ export default function TestsScreen({
                 >
                   <span
                     style={{
-                      fontSize: "15px",
+                      fontSize: "14.5px",
                       fontWeight: 700,
-                      color: "#0B4644",
+                      color: "#083A38",
                       lineHeight: 1.3,
                     }}
                   >
@@ -797,8 +800,8 @@ export default function TestsScreen({
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
                     <path
                       d="M6 9L12 15L18 9"
-                      stroke="#0B4644"
-                      strokeWidth="2.3"
+                      stroke="#083A38"
+                      strokeWidth="2.2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -813,10 +816,10 @@ export default function TestsScreen({
               <div style={{ marginBottom: "16px" }}>
                 <div
                   style={{
-                    fontSize: "12.5px",
-                    fontWeight: 700,
-                    color: "#56645E",
-                    letterSpacing: "0.05em",
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    color: "#5C5A54",
+                    letterSpacing: "0.07em",
                     textTransform: "uppercase",
                     marginBottom: "8px",
                   }}
@@ -834,10 +837,10 @@ export default function TestsScreen({
                         style={{
                           height: "44px",
                           borderRadius: "12px",
-                          border: on ? "2px solid #0B4644" : "1px solid #E4E8E3",
-                          background: on ? "#0B4644" : "#F4F6F3",
-                          color: on ? "#FFFFFF" : "#0B4644",
-                          fontSize: "15px",
+                          border: on ? "1.5px solid #083A38" : "1px solid #ECE7DB",
+                          background: on ? "#083A38" : "#FAF7F0",
+                          color: on ? "#FAF7F0" : "#083A38",
+                          fontSize: "14.5px",
                           fontWeight: 700,
                           cursor: "pointer",
                         }}
@@ -852,10 +855,10 @@ export default function TestsScreen({
               <div>
                 <div
                   style={{
-                    fontSize: "12.5px",
-                    fontWeight: 700,
-                    color: "#56645E",
-                    letterSpacing: "0.05em",
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    color: "#5C5A54",
+                    letterSpacing: "0.07em",
                     textTransform: "uppercase",
                     marginBottom: "8px",
                   }}
@@ -879,11 +882,11 @@ export default function TestsScreen({
                         style={{
                           height: "42px",
                           borderRadius: "12px",
-                          border: on ? "2px solid #16684A" : "1px solid #E4E8E3",
-                          background: on ? "#E6F4EC" : "#F4F6F3",
-                          color: on ? "#0B4644" : "#56645E",
+                          border: on ? "1.5px solid #083A38" : "1px solid #ECE7DB",
+                          background: on ? "#083A38" : "#FAF7F0",
+                          color: on ? "#FAF7F0" : "#5C5A54",
                           fontSize: "12.5px",
-                          fontWeight: 800,
+                          fontWeight: 700,
                           cursor: "pointer",
                         }}
                       >
@@ -896,16 +899,16 @@ export default function TestsScreen({
             </>
           )}
 
-          {/* Theory Controls: Paper Length & Past Year (Direct 1-Tap Launch — No Second Setup Screen!) */}
+          {/* Theory Controls: Paper Length & Past Year */}
           {paperFormat === "theory" && (
             <>
               <div style={{ marginBottom: "18px" }}>
                 <div
                   style={{
-                    fontSize: "12.5px",
-                    fontWeight: 700,
-                    color: "#56645E",
-                    letterSpacing: "0.05em",
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    color: "#5C5A54",
+                    letterSpacing: "0.07em",
                     textTransform: "uppercase",
                     marginBottom: "10px",
                   }}
@@ -924,18 +927,18 @@ export default function TestsScreen({
                         type="button"
                         onClick={() => setTheoryCount(opt.cnt)}
                         style={{
-                          background: on ? "#E6F4EC" : "#F4F6F3",
-                          border: on ? "2px solid #16684A" : "1px solid #E4E8E3",
+                          background: on ? "#083A38" : "#FAF7F0",
+                          border: on ? "1.5px solid #083A38" : "1px solid #ECE7DB",
                           borderRadius: "14px",
                           padding: "12px",
                           textAlign: "left",
                           cursor: "pointer",
                         }}
                       >
-                        <div style={{ fontSize: "14.5px", fontWeight: 800, color: "#0B4644" }}>
+                        <div style={{ fontSize: "14px", fontWeight: 800, color: on ? "#FAF7F0" : "#083A38" }}>
                           {opt.label}
                         </div>
-                        <div style={{ fontSize: "12px", color: "#56645E", marginTop: "3px" }}>
+                        <div style={{ fontSize: "11.5px", color: on ? "rgba(250,247,240,0.75)" : "#5C5A54", marginTop: "3px" }}>
                           {opt.sub}
                         </div>
                       </button>
@@ -947,10 +950,10 @@ export default function TestsScreen({
               <div>
                 <div
                   style={{
-                    fontSize: "12.5px",
-                    fontWeight: 700,
-                    color: "#56645E",
-                    letterSpacing: "0.05em",
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    color: "#5C5A54",
+                    letterSpacing: "0.07em",
                     textTransform: "uppercase",
                     marginBottom: "8px",
                   }}
@@ -969,11 +972,11 @@ export default function TestsScreen({
                           height: "38px",
                           padding: "0 14px",
                           borderRadius: "999px",
-                          border: on ? "2px solid #0B4644" : "1px solid #E4E8E3",
-                          background: on ? "#0B4644" : "#F4F6F3",
-                          color: on ? "#FFFFFF" : "#0B4644",
+                          border: on ? "1.5px solid #083A38" : "1px solid #ECE7DB",
+                          background: on ? "#083A38" : "#FAF7F0",
+                          color: on ? "#FAF7F0" : "#083A38",
                           fontSize: "13px",
-                          fontWeight: 800,
+                          fontWeight: 700,
                           cursor: "pointer",
                         }}
                       >
@@ -987,24 +990,26 @@ export default function TestsScreen({
           )}
         </section>
 
-        {/* 6. Primary Start Button */}
+        {/* 6. Primary Start Button (Architectural CrediQ Deep Forest CTA) */}
         <button
           type="button"
           onClick={handleLaunchMode}
+          className="btn-press"
           style={{
             width: "100%",
-            height: "58px",
+            height: "56px",
             borderRadius: "16px",
-            background: "#0B4644",
-            color: "#FFFFFF",
+            background: "#083A38",
+            color: "#FAF7F0",
             border: "none",
-            fontSize: "18px",
+            fontSize: "16.5px",
             fontWeight: 700,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            gap: "12px",
+            gap: "10px",
             cursor: "pointer",
+            boxShadow: "0 12px 26px rgba(8, 58, 56, 0.18)",
           }}
         >
           <span>
@@ -1014,7 +1019,9 @@ export default function TestsScreen({
               ? `Load ${activeTrack} Questions & Start`
               : `Start ${activeModeObj.title}`}
           </span>
-          <ArrowRightBoldIcon size={20} />
+          <span style={{ color: "#FAB008", display: "inline-flex" }}>
+            <ArrowRightBoldIcon size={19} />
+          </span>
         </button>
       </div>
 
@@ -1028,8 +1035,8 @@ export default function TestsScreen({
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(11, 70, 68, 0.48)",
-            backdropFilter: "blur(4px)",
+            background: "rgba(6, 43, 41, 0.54)",
+            backdropFilter: "blur(5px)",
             zIndex: 400,
             display: "flex",
             alignItems: "flex-end",
@@ -1044,11 +1051,11 @@ export default function TestsScreen({
               maxWidth: "480px",
               maxHeight: "80dvh",
               overflowY: "auto",
-              background: "#FFFCF3",
-              borderRadius: "26px",
-              border: "1.5px solid #E4E8E3",
+              background: "#FAF7F0",
+              borderRadius: "24px",
+              border: "1px solid #ECE7DB",
               padding: "20px 18px 24px",
-              boxShadow: "0 20px 48px rgba(11, 70, 68, 0.28)",
+              boxShadow: "0 20px 48px rgba(6, 43, 41, 0.28)",
             }}
           >
             <div
@@ -1062,16 +1069,16 @@ export default function TestsScreen({
               <div>
                 <div
                   style={{
-                    fontSize: "11.5px",
+                    fontSize: "11px",
                     fontWeight: 800,
-                    color: "#16684A",
-                    letterSpacing: "0.06em",
+                    color: "#5C5A54",
+                    letterSpacing: "0.08em",
                     textTransform: "uppercase",
                   }}
                 >
                   {selectedSubject}
                 </div>
-                <h3 style={{ fontSize: "20px", fontWeight: 800, color: "#0B4644" }}>
+                <h3 style={{ fontSize: "20px", fontWeight: 800, color: "#083A38" }}>
                   Choose topic focus<span className="cq-gold-dot">.</span>
                 </h3>
               </div>
@@ -1083,9 +1090,9 @@ export default function TestsScreen({
                   height: "34px",
                   borderRadius: "50%",
                   background: "#FFFFFF",
-                  border: "1px solid #E4E8E3",
-                  color: "#0B4644",
-                  fontSize: "16px",
+                  border: "1px solid #ECE7DB",
+                  color: "#083A38",
+                  fontSize: "15px",
                   fontWeight: 800,
                   cursor: "pointer",
                 }}
@@ -1103,10 +1110,10 @@ export default function TestsScreen({
               }}
               style={{
                 width: "100%",
-                background: selectedTopic === "all" ? "#E6F4EC" : "#FFFFFF",
+                background: selectedTopic === "all" ? "#083A38" : "#FFFFFF",
                 border:
-                  selectedTopic === "all" ? "2px solid #16684A" : "1.5px solid #E4E8E3",
-                borderRadius: "16px",
+                  selectedTopic === "all" ? "1.5px solid #083A38" : "1px solid #ECE7DB",
+                borderRadius: "15px",
                 padding: "14px 16px",
                 display: "flex",
                 alignItems: "center",
@@ -1116,11 +1123,11 @@ export default function TestsScreen({
                 textAlign: "left",
               }}
             >
-              <span style={{ fontSize: "15.5px", fontWeight: 700, color: "#0B4644" }}>
+              <span style={{ fontSize: "15px", fontWeight: 700, color: selectedTopic === "all" ? "#FAF7F0" : "#083A38" }}>
                 All topics in {selectedSubject}
               </span>
               {selectedTopic === "all" && (
-                <span style={{ color: "#16684A", fontWeight: 800 }}>✓</span>
+                <span style={{ color: "#FAB008", fontWeight: 800 }}>✓</span>
               )}
             </button>
 
@@ -1130,9 +1137,9 @@ export default function TestsScreen({
                 <div key={course.courseCode}>
                   <div
                     style={{
-                      fontSize: "12.5px",
+                      fontSize: "12px",
                       fontWeight: 800,
-                      color: "#56645E",
+                      color: "#5C5A54",
                       marginBottom: "8px",
                     }}
                   >
@@ -1151,9 +1158,9 @@ export default function TestsScreen({
                           }}
                           style={{
                             width: "100%",
-                            background: isSel ? "#E6F4EC" : "#FFFFFF",
-                            border: isSel ? "2px solid #16684A" : "1px solid #E4E8E3",
-                            borderRadius: "15px",
+                            background: isSel ? "#083A38" : "#FFFFFF",
+                            border: isSel ? "1.5px solid #083A38" : "1px solid #ECE7DB",
+                            borderRadius: "14px",
                             padding: "12px 14px",
                             display: "flex",
                             alignItems: "center",
@@ -1166,9 +1173,9 @@ export default function TestsScreen({
                           <div>
                             <div
                               style={{
-                                fontSize: "11.5px",
+                                fontSize: "11px",
                                 fontWeight: 700,
-                                color: "#56645E",
+                                color: isSel ? "rgba(250,247,240,0.72)" : "#5C5A54",
                                 marginBottom: "2px",
                               }}
                             >
@@ -1176,9 +1183,9 @@ export default function TestsScreen({
                             </div>
                             <div
                               style={{
-                                fontSize: "15px",
+                                fontSize: "14.5px",
                                 fontWeight: 700,
-                                color: "#0B4644",
+                                color: isSel ? "#FAF7F0" : "#083A38",
                                 lineHeight: 1.3,
                               }}
                             >
@@ -1186,7 +1193,7 @@ export default function TestsScreen({
                             </div>
                           </div>
                           {isSel && (
-                            <span style={{ color: "#16684A", fontWeight: 800 }}>✓</span>
+                            <span style={{ color: "#FAB008", fontWeight: 800 }}>✓</span>
                           )}
                         </button>
                       );

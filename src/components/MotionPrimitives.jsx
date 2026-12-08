@@ -157,15 +157,21 @@ export function StaggerItem({ children, className = "", style = {} }) {
 }
 
 /**
- * 1. DARK-STAGE ONBOARDING PLAN REVEAL (Duolingo / Cal AI Cinema)
- * - Shifts to Deep Forest (#0B4644) cinema stage
- * - 3.8s animated Gold dial (0% -> 100%) while chosen subjects pop in with spring physics
- * - Settles into the student's Personal Study Pass and WAITS for their tap (never auto-skips!)
+ * 1. PERSONAL STUDY BRIEF (CrediQ 85/12/3 Editorial Dossier)
+ * - Makes the student feel genuinely understood around their exact exam life:
+ *   Days to Exam · Recommended Mins / Day · JUPEB 16-Point Direct Entry (001–004 units + Theory/MCQ)
+ *   or JAMB /400 Speed Blueprint + Weeks-early mock revision buffer.
+ * - User-paced exit: never yanks the screen away before they finish reading.
  */
 export function PlanRevealCinema({
   learnerName = "Scholar",
-  examLabel = "JAMB UTME",
-  daysLeft = 130,
+  prepMode = "JUPEB",
+  examLabel = "JUPEB",
+  daysLeft = 180,
+  jambDaysLeft = 129,
+  jupebDaysLeft = 237,
+  jambSubjects = [],
+  jupebSubjects = [],
   subjects = [],
   saving = false,
   onComplete,
@@ -176,15 +182,53 @@ export function PlanRevealCinema({
   const [visibleSubCount, setVisibleSubCount] = useState(0);
 
   const firstName = (learnerName || "Scholar").trim().split(/\s+/)[0];
+  const isJupebOnly = prepMode === "JUPEB" || (!prepMode && examLabel === "JUPEB");
+  const isBoth = prepMode === "BOTH" || examLabel.includes("+");
+  const hasJupeb = isJupebOnly || isBoth;
+
+  const activeDays = isJupebOnly ? (jupebDaysLeft || daysLeft) : (jambDaysLeft || daysLeft);
+
+  // Personalized daily study prescription (mins / day) based on exam load & remaining days
+  const dailyMins = isBoth
+    ? activeDays < 100
+      ? 55
+      : 45
+    : isJupebOnly
+    ? activeDays < 110
+      ? 50
+      : activeDays < 180
+      ? 40
+      : 35
+    : activeDays < 90
+    ? 45
+    : 30;
+
+  // Revision buffer before exam week when following dailyMins
+  const bufferWeeks = activeDays > 160 ? 4 : activeDays > 90 ? 3 : 2;
+
+  // Shared subjects when preparing for both JAMB + JUPEB
+  const normalizedJamb = jambSubjects.map((s) =>
+    s === "Literature-in-English"
+      ? "Literature in English"
+      : s === "Principles of Accounts"
+      ? "Accounting"
+      : s
+  );
+  const sharedOverlap = jupebSubjects.filter((s) => {
+    const clean = s === "CRS" ? "Christian Religious Studies" : s;
+    return normalizedJamb.includes(clean) || normalizedJamb.includes(s);
+  });
+
+  const displayJupebSubs =
+    jupebSubjects.length > 0 ? jupebSubjects.slice(0, 3) : subjects.slice(0, 3);
 
   useEffect(() => {
-    const totalMs = 3700;
+    const totalMs = 2150;
     const start = performance.now();
     let raf = 0;
 
     const step = (now) => {
       const t = Math.min(1, (now - start) / totalMs);
-      // Smooth cubic ease-in-out so the middle reads calmly and the end locks crisply
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       const pct = Math.round(eased * 100);
       setProgress(pct);
@@ -195,7 +239,7 @@ export function PlanRevealCinema({
       );
       setVisibleSubCount((prev) => {
         if (targetSubs > prev) {
-          safeVibrate(10);
+          safeVibrate(8);
           return targetSubs;
         }
         return prev;
@@ -206,9 +250,9 @@ export function PlanRevealCinema({
       } else {
         setProgress(100);
         setTimeout(() => {
-          safeVibrate([16, 45, 22]);
+          safeVibrate([14, 38, 18]);
           setUnlocked(true);
-        }, 260);
+        }, 200);
       }
     };
 
@@ -216,87 +260,91 @@ export function PlanRevealCinema({
     return () => cancelAnimationFrame(raf);
   }, [subjects.length]);
 
-  const radius = 64;
+  const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - progress / 100);
 
-  const headline =
-    progress < 52
-      ? "Mapping past questions to your subjects…"
-      : "Calibrating your daily exam pace…";
+  const calibrationLine = hasJupeb
+    ? progress < 48
+      ? "Mapping your 12 JUPEB course units (001–004)…"
+      : "Balancing MCQ accuracy + Written Theory steps…"
+    : progress < 48
+    ? "Mapping past questions across your 4 UTME subjects…"
+    : "Pacing your daily study minutes before exam day…";
 
   return (
     <div
       style={{
         minHeight: "100dvh",
         width: "100%",
-        background: "radial-gradient(circle at 50% 14%, rgba(250,176,8,0.14) 0%, rgba(11,70,68,0) 48%), linear-gradient(165deg, #062B29 0%, #0B4644 56%, #0E5651 100%)",
-        color: "#FFFCF3",
+        background: "#FAF7F0",
+        color: "#083A38",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "28px 20px 36px",
+        padding: "24px 18px 34px",
         fontFamily: "'Onest', sans-serif",
         boxSizing: "border-box",
       }}
     >
-      <div style={{ width: "100%", maxWidth: "420px" }}>
+      <div style={{ width: "100%", maxWidth: "430px" }}>
         <AnimatePresence mode="wait">
           {!unlocked ? (
             <motion.div
               key="calibrating"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95, y: -12 }}
-              transition={{ duration: 0.35, ease: CQ_EASE }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.28, ease: CQ_EASE }}
               style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
+                background: "#FFFFFF",
+                border: "1px solid #ECE7DB",
+                borderRadius: "24px",
+                padding: "32px 22px 28px",
                 textAlign: "center",
+                boxShadow: "0 18px 40px rgba(8, 58, 56, 0.06)",
               }}
             >
               <div
                 style={{
-                  fontSize: "11.5px",
+                  fontSize: "10.5px",
                   fontWeight: 800,
-                  letterSpacing: "0.1em",
-                  color: "#FAB008",
+                  letterSpacing: "0.12em",
+                  color: "#5C5A54",
                   textTransform: "uppercase",
-                  marginBottom: "22px",
+                  marginBottom: "18px",
                 }}
               >
-                {examLabel} · PERSONALIZING
+                {examLabel} · BUILDING PERSONAL BRIEF
               </div>
 
-              {/* Giant Gold Circular Dial */}
               <div
                 style={{
                   position: "relative",
-                  width: "160px",
-                  height: "160px",
-                  marginBottom: "26px",
+                  width: "126px",
+                  height: "126px",
+                  margin: "0 auto 20px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <svg width="160" height="160" viewBox="0 0 160 160" style={{ transform: "rotate(-90deg)" }}>
+                <svg width="126" height="126" viewBox="0 0 126 126" style={{ transform: "rotate(-90deg)" }}>
                   <circle
-                    cx="80"
-                    cy="80"
+                    cx="63"
+                    cy="63"
                     r={radius}
                     fill="none"
-                    stroke="rgba(255, 252, 243, 0.12)"
-                    strokeWidth="10"
+                    stroke="#ECE7DB"
+                    strokeWidth="7"
                   />
                   <circle
-                    cx="80"
-                    cy="80"
+                    cx="63"
+                    cy="63"
                     r={radius}
                     fill="none"
-                    stroke="#FAB008"
-                    strokeWidth="10"
+                    stroke="#083A38"
+                    strokeWidth="7"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
                     strokeDashoffset={dashOffset}
@@ -308,75 +356,72 @@ export function PlanRevealCinema({
                     position: "absolute",
                     inset: 0,
                     display: "flex",
-                    flexDirection: "column",
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
                   <span
                     style={{
-                      fontSize: "38px",
+                      fontSize: "28px",
                       fontWeight: 800,
-                      color: "#FFFCF3",
+                      color: "#083A38",
                       letterSpacing: "-0.03em",
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {progress}%
+                    {progress}
+                    <span style={{ color: "#FAB008", fontSize: "20px" }}>%</span>
                   </span>
                 </div>
               </div>
 
-              {/* Single Clean Cross-Fading Headline (Zero 1-2-3 Checklist!) */}
-              <div style={{ minHeight: "64px", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "20px" }}>
+              <div style={{ minHeight: "48px", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "16px" }}>
                 <AnimatePresence mode="wait">
-                  <motion.h2
-                    key={headline}
-                    initial={{ opacity: 0, y: 8 }}
+                  <motion.div
+                    key={calibrationLine}
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.28, ease: CQ_EASE }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.22 }}
                     style={{
-                      fontSize: "22px",
+                      fontSize: "16.5px",
                       fontWeight: 800,
-                      color: "#FFFCF3",
-                      lineHeight: 1.26,
-                      margin: 0,
-                      maxWidth: "320px",
+                      color: "#083A38",
+                      lineHeight: 1.32,
+                      maxWidth: "310px",
                     }}
                   >
-                    {headline}
-                  </motion.h2>
+                    {calibrationLine}
+                  </motion.div>
                 </AnimatePresence>
               </div>
 
-              {/* Chosen Subject Pills Popping In One-by-One */}
               <div
                 style={{
                   display: "flex",
                   flexWrap: "wrap",
                   justifyContent: "center",
-                  gap: "8px",
-                  minHeight: "44px",
+                  gap: "6px",
+                  minHeight: "34px",
                 }}
               >
                 {subjects.slice(0, visibleSubCount).map((sub) => (
                   <motion.span
                     key={sub}
-                    initial={{ opacity: 0, scale: 0.72, y: 10 }}
+                    initial={{ opacity: 0, scale: 0.86, y: 6 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={CQ_SPRING.bouncy}
+                    transition={CQ_SPRING.snappy}
                     style={{
-                      background: "rgba(255, 252, 243, 0.12)",
-                      border: "1px solid rgba(250, 176, 8, 0.48)",
-                      color: "#FFFCF3",
+                      background: "#FAF7F0",
+                      border: "1px solid #ECE7DB",
+                      color: "#083A38",
                       borderRadius: "999px",
-                      padding: "7px 14px",
-                      fontSize: "13px",
+                      padding: "5px 12px",
+                      fontSize: "12px",
                       fontWeight: 700,
                     }}
                   >
-                    ✓ {sub}
+                    {sub}
                   </motion.span>
                 ))}
               </div>
@@ -384,135 +429,393 @@ export function PlanRevealCinema({
           ) : (
             <motion.div
               key="plan-ready"
-              initial={{ opacity: 0, scale: 0.92, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={CQ_SPRING.bouncy}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                textAlign: "center",
-              }}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.36, ease: CQ_EASE }}
             >
-              {mascotReady && (
-                <motion.div
-                  initial={{ scale: 0.7, rotate: -6 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={CQ_SPRING.bouncy}
-                  style={{ width: "126px", height: "126px", marginBottom: "10px" }}
-                >
-                  {mascotReady}
-                </motion.div>
-              )}
-
+              {/* Top Kicker Row */}
               <div
                 style={{
-                  display: "inline-flex",
+                  display: "flex",
                   alignItems: "center",
-                  gap: "6px",
-                  background: "rgba(250, 176, 8, 0.18)",
-                  border: "1px solid rgba(250, 176, 8, 0.5)",
-                  borderRadius: "999px",
-                  padding: "5px 14px",
-                  fontSize: "11.5px",
-                  fontWeight: 800,
-                  letterSpacing: "0.08em",
-                  color: "#FAB008",
-                  marginBottom: "12px",
+                  justifyContent: "space-between",
+                  marginBottom: "10px",
                 }}
               >
-                ★ STUDY PLAN READY
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    letterSpacing: "0.11em",
+                    color: "#5C5A54",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  PERSONAL STUDY BRIEF · {examLabel}
+                </span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    color: "#083A38",
+                  }}
+                >
+                  <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#FAB008" }} />
+                  Tailored for {firstName}
+                </span>
               </div>
 
-              <h1
-                style={{
-                  fontSize: "30px",
-                  fontWeight: 800,
-                  color: "#FFFCF3",
-                  lineHeight: 1.14,
-                  letterSpacing: "-0.025em",
-                  margin: "0 0 8px",
-                }}
-              >
-                You’re locked in, {firstName}
-                <span style={{ color: "#FAB008" }}>.</span>
-              </h1>
+              {/* Personal Headline + Empathetic Insight */}
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", marginBottom: "16px" }}>
+                <div style={{ flex: 1 }}>
+                  <h1
+                    style={{
+                      fontSize: "27px",
+                      fontWeight: 800,
+                      color: "#083A38",
+                      lineHeight: 1.14,
+                      letterSpacing: "-0.025em",
+                      margin: "0 0 7px",
+                    }}
+                  >
+                    Here’s your real game plan, {firstName}
+                    <span style={{ color: "#FAB008" }}>.</span>
+                  </h1>
+                  <p
+                    style={{
+                      fontSize: "13.5px",
+                      color: "#5C5A54",
+                      lineHeight: 1.46,
+                      margin: 0,
+                    }}
+                  >
+                    {isJupebOnly
+                      ? "200-Level Direct Entry is won across 12 course units (001–004) and Written Theory steps — not cramming the night before."
+                      : isBoth
+                      ? `Writing both UTME and JUPEB doesn’t mean reading twice — Q links your ${
+                          sharedOverlap.length || 2
+                        } overlapping subject${sharedOverlap.length === 1 ? "" : "s"} so one session lifts both.`
+                      : "Hitting 300+ in UTME isn’t about 8-hour marathons — it’s steady daily practice and locking a 40s-per-question rhythm."}
+                  </p>
+                </div>
+                {mascotReady && (
+                  <div style={{ width: "58px", height: "58px", flexShrink: 0, marginTop: "2px" }}>
+                    {mascotReady}
+                  </div>
+                )}
+              </div>
 
-              <p
-                style={{
-                  fontSize: "14.5px",
-                  color: "rgba(255, 252, 243, 0.82)",
-                  lineHeight: 1.48,
-                  margin: "0 0 20px",
-                  maxWidth: "340px",
-                }}
-              >
-                Q has organized your lessons, weak-topic drills, and timed mocks around your exact exam combination.
-              </p>
-
-              {/* Personal Study Pass Card */}
+              {/* 3 Hero Personal Metrics: Days to Exam · Mins / Day · Goal Target */}
               <div
                 style={{
-                  width: "100%",
-                  background: "rgba(255, 252, 243, 0.08)",
-                  border: "1.5px solid rgba(255, 252, 243, 0.18)",
-                  borderRadius: "22px",
-                  padding: "18px",
-                  marginBottom: "24px",
-                  textAlign: "left",
+                  background: "#062B29",
+                  color: "#FAF7F0",
+                  borderRadius: "20px",
+                  padding: "16px 16px",
+                  marginBottom: "14px",
+                  boxShadow: "0 14px 30px rgba(6, 43, 41, 0.14)",
                 }}
               >
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "12px",
-                    paddingBottom: "14px",
-                    marginBottom: "14px",
-                    borderBottom: "1px solid rgba(255, 252, 243, 0.14)",
+                    gridTemplateColumns: "1fr 1fr 1.1fr",
+                    alignItems: "center",
                   }}
                 >
-                  <div>
-                    <div style={{ fontSize: "11px", fontWeight: 700, color: "rgba(255,252,243,0.64)", marginBottom: "2px" }}>
-                      EXAM TRACK
-                    </div>
-                    <div style={{ fontSize: "17px", fontWeight: 800, color: "#FAB008" }}>
-                      {examLabel}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: "11px", fontWeight: 700, color: "rgba(255,252,243,0.64)", marginBottom: "2px" }}>
-                      COUNTDOWN
-                    </div>
-                    <div style={{ fontSize: "17px", fontWeight: 800, color: "#FFFCF3" }}>
-                      {daysLeft} days left
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ fontSize: "11px", fontWeight: 700, color: "rgba(255,252,243,0.64)", marginBottom: "8px" }}>
-                  YOUR SUBJECTS ({subjects.length})
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                  {subjects.map((sub) => (
-                    <span
-                      key={sub}
+                  <div style={{ borderRight: "1px solid rgba(250,247,240,0.14)", paddingRight: "10px" }}>
+                    <div
                       style={{
-                        background: "rgba(255, 252, 243, 0.12)",
-                        color: "#FFFCF3",
-                        borderRadius: "10px",
-                        padding: "5px 11px",
-                        fontSize: "12.5px",
-                        fontWeight: 700,
+                        fontSize: "22px",
+                        fontWeight: 800,
+                        color: "#FAF7F0",
+                        lineHeight: 1.1,
+                        fontVariantNumeric: "tabular-nums",
                       }}
                     >
-                      {sub}
-                    </span>
-                  ))}
+                      {activeDays}d
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        letterSpacing: "0.07em",
+                        color: "rgba(250,247,240,0.62)",
+                        marginTop: "4px",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {isBoth ? `TO UTME (${jupebDaysLeft}d JUPEB)` : `DAYS TO ${isJupebOnly ? "JUPEB" : "UTME"}`}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      borderRight: "1px solid rgba(250,247,240,0.14)",
+                      padding: "0 10px",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "22px",
+                        fontWeight: 800,
+                        color: "#FAB008",
+                        lineHeight: 1.1,
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {dailyMins}m
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        letterSpacing: "0.07em",
+                        color: "rgba(250,247,240,0.62)",
+                        marginTop: "4px",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      MINS / DAY
+                    </div>
+                  </div>
+
+                  <div style={{ paddingLeft: "10px", textAlign: "right" }}>
+                    <div
+                      style={{
+                        fontSize: "20px",
+                        fontWeight: 800,
+                        color: "#FAF7F0",
+                        lineHeight: 1.1,
+                      }}
+                    >
+                      {isJupebOnly ? "13–16 pts" : isBoth ? "300+ & 13+" : "300+ / 400"}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        letterSpacing: "0.07em",
+                        color: "rgba(250,247,240,0.62)",
+                        marginTop: "4px",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {isJupebOnly ? "200L DIRECT ENTRY" : isBoth ? "UTME + 200L DE" : "COMPETITIVE TARGET"}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Signature CrediQ Architectural CTA (Flat elevation — zero plastic Duolingo lip) */}
+              {/* Personal Syllabus & Daily Breakdown Dossier */}
+              <div
+                style={{
+                  background: "#FFFFFF",
+                  border: "1px solid #ECE7DB",
+                  borderRadius: "20px",
+                  padding: "16px 16px 14px",
+                  marginBottom: "18px",
+                  boxShadow: "0 8px 24px rgba(8, 58, 56, 0.04)",
+                }}
+              >
+                {hasJupeb ? (
+                  <>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        marginBottom: "10px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: "10.5px",
+                          fontWeight: 800,
+                          letterSpacing: "0.08em",
+                          color: "#5C5A54",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        YOUR 16-POINT JUPEB BREAKDOWN
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          color: "#083A38",
+                          background: "#FAF7F0",
+                          border: "1px solid #ECE7DB",
+                          borderRadius: "999px",
+                          padding: "2px 9px",
+                        }}
+                      >
+                        12 Course Units
+                      </span>
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "12px" }}>
+                      {displayJupebSubs.map((sub) => (
+                        <div
+                          key={sub}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            paddingBottom: "8px",
+                            borderBottom: "1px solid #F2EFE6",
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: "14.5px", fontWeight: 800, color: "#083A38" }}>
+                              {sub}
+                            </div>
+                            <div style={{ fontSize: "11.5px", fontWeight: 600, color: "#5C5A54" }}>
+                              Units 001 · 002 · 003 · 004 · MCQ + Theory
+                            </div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontSize: "14px", fontWeight: 800, color: "#083A38" }}>
+                              5 pts
+                            </div>
+                            <div style={{ fontSize: "10.5px", fontWeight: 700, color: "#5C5A54" }}>
+                              Grade A
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: "#5C5A54",
+                        fontWeight: 600,
+                        marginBottom: "12px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span>+1 No-Fail Bonus Point (no F grade)</span>
+                      <strong style={{ color: "#083A38", fontWeight: 800 }}>16 pts max</strong>
+                    </div>
+
+                    {isBoth && sharedOverlap.length > 0 && (
+                      <div
+                        style={{
+                          background: "#FFFDF7",
+                          border: "1px solid #EFE0B9",
+                          borderRadius: "12px",
+                          padding: "9px 11px",
+                          fontSize: "12px",
+                          color: "#083A38",
+                          fontWeight: 600,
+                          marginBottom: "10px",
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        <strong style={{ color: "#9E6A00", fontWeight: 800 }}>Smart Overlap:</strong>{" "}
+                        {sharedOverlap.join(", ")} count toward both your UTME 400 &amp; JUPEB 16 points.
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        marginBottom: "10px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: "10.5px",
+                          fontWeight: 800,
+                          letterSpacing: "0.08em",
+                          color: "#5C5A54",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        YOUR 400-MARK UTME BREAKDOWN
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          color: "#083A38",
+                          background: "#FAF7F0",
+                          border: "1px solid #ECE7DB",
+                          borderRadius: "999px",
+                          padding: "2px 9px",
+                        }}
+                      >
+                        180 Qs · 120 Mins
+                      </span>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "12px" }}>
+                      {subjects.slice(0, 4).map((sub) => (
+                        <div
+                          key={sub}
+                          style={{
+                            background: "#FAF7F0",
+                            border: "1px solid #ECE7DB",
+                            borderRadius: "12px",
+                            padding: "9px 11px",
+                          }}
+                        >
+                          <div style={{ fontSize: "13px", fontWeight: 800, color: "#083A38" }}>{sub}</div>
+                          <div style={{ fontSize: "11px", fontWeight: 600, color: "#5C5A54", marginTop: "2px" }}>
+                            {sub === "Use of English" ? "60 Qs · 100 marks" : "40 Qs · 100 marks"}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* How Your Daily Minutes Work + Early Finish Peace of Mind */}
+                <div
+                  style={{
+                    background: "#FAF7F0",
+                    border: "1px solid #ECE7DB",
+                    borderRadius: "13px",
+                    padding: "11px 12px",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      color: "#083A38",
+                      letterSpacing: "0.04em",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    HOW YOUR {dailyMins} MINS / DAY WORKS
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "#5C5A54", lineHeight: 1.44, fontWeight: 500 }}>
+                    {hasJupeb
+                      ? `${Math.round(dailyMins * 0.45)}m Concept Room + ${Math.round(
+                          dailyMins * 0.3
+                        )}m Past MCQs + ${
+                          dailyMins - Math.round(dailyMins * 0.45) - Math.round(dailyMins * 0.3)
+                        }m Written Theory steps — finishes your syllabus ${bufferWeeks} weeks early for full mocks.`
+                      : `${Math.round(dailyMins * 0.5)}m Concept Room + ${
+                          dailyMins - Math.round(dailyMins * 0.5)
+                        }m Timed Past Questions — finishes your syllabus ${bufferWeeks} weeks early for full mocks.`}
+                  </div>
+                </div>
+              </div>
+
+              {/* Signature CrediQ Deep Forest Architectural CTA */}
               <button
                 type="button"
                 disabled={saving}
@@ -526,17 +829,26 @@ export function PlanRevealCinema({
                   height: "56px",
                   borderRadius: "16px",
                   border: "none",
-                  background: "#FAB008",
-                  color: "#062B29",
+                  background: "#083A38",
+                  color: "#FAF7F0",
                   fontSize: "16px",
                   fontWeight: 800,
                   letterSpacing: "0.01em",
                   cursor: saving ? "wait" : "pointer",
                   fontFamily: "'Onest', sans-serif",
-                  boxShadow: "0 12px 28px rgba(0, 0, 0, 0.24)",
+                  boxShadow: "0 12px 26px rgba(8, 58, 56, 0.18)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "10px",
                 }}
               >
-                {saving ? "Opening Classroom…" : "Step Into Classroom →"}
+                <span>
+                  {saving
+                    ? "Opening Your Study Room…"
+                    : `Start Today’s ${dailyMins}-Min Plan`}
+                </span>
+                <span style={{ color: "#FAB008" }}>→</span>
               </button>
             </motion.div>
           )}
@@ -757,118 +1069,162 @@ export function ClassroomSketchLoader({
   );
 }
 
+const SUBJECT_PERSONAL_COACH_NOTE = {
+  Physics: "Examiners place the unconverted cm/g answer as Option A — convert to SI units before calculating.",
+  Chemistry: "Check mole ratios and oxidation states carefully — balancing signs saves 2–3 easy marks per paper.",
+  Biology: "Watch contrasting terms (mitosis vs meiosis, xylem vs phloem) — read every word in the stem.",
+  Mathematics: "Verify negative signs and domain restrictions before locking your final expression.",
+  Economics: "Distinguish movement along a curve from a shift of the entire curve — a classic JUPEB & UTME trap.",
+  Accounting: "Keep debit/credit entries balanced and label workings clearly — method marks protect your grade.",
+  "Principles of Accounts": "Check opening vs closing balances twice before picking the trial balance figure.",
+  Government: "Anchor every constitutional or organ-of-government answer to the exact date and function asked.",
+  "Use of English": "In nearest-in-meaning & comprehension, read the full sentence context — familiar words carry secondary meanings.",
+  "Literature in English": "Spot the dominant literary device in context first before eliminating close distractors.",
+  CRS: "Connect the quote or parable directly to its speaker, audience, and immediate lesson.",
+  "Christian Religious Studies": "Connect the quote or parable directly to its speaker, audience, and immediate lesson.",
+  Geography: "Check map scale ratios and contour intervals first before estimating gradient or distance.",
+  "Agricultural Science": "Link soil, crop, and livestock answers to their specific Nigerian ecological zone or causal organism.",
+  "Business Studies": "Tie management and commerce definitions directly to the real business scenario in the prompt.",
+  Commerce: "Watch trade documents and credit instruments — match each document to who issues it and when.",
+};
+
 /**
- * 3. TEST LOADER: THE CANDIDATE SEAL (~2.6s Pre-Exam Brief)
- * Signature CrediQ authoritative Candidate Slip on Warm Ivory, with a gold Q seal stamping in
- * and hairline-divided exam parameters — calm, sharp, unmistakably CrediQ.
+ * 3. PRE-TEST PERSONAL BRIEF (Warm Ivory 85/12/3 Editorial Dossier)
+ * Connects today's paper directly to the student's personal countdown, daily minutes habit,
+ * and JUPEB 16-point Direct Entry / UTME 400 stake — with instant tap-to-start + comfortable read time.
  */
 export function ExamDeskBriefLoader({
-  examTrack = "JAMB",
+  learnerName = "",
+  examTrack = "JUPEB",
+  paperFormat = "objective",
+  daysLeft = 180,
+  dailyMins = 35,
   subject = "Physics",
   modeTitle = "Standard Test",
   questionCountLabel = "30",
   timeLabel = "25m",
   paceLabel = "40s / Q",
+  onStartNow = null,
   mascot = null,
 }) {
   useEffect(() => {
-    const t1 = setTimeout(() => safeVibrate(8), 260);
-    const t2 = setTimeout(() => safeVibrate(8), 620);
-    const t3 = setTimeout(() => safeVibrate(12), 980);
+    const t1 = setTimeout(() => safeVibrate(8), 240);
+    const t2 = setTimeout(() => safeVibrate(10), 620);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
-      clearTimeout(t3);
     };
   }, []);
 
-  const stats = [
-    { label: "QUESTIONS", value: questionCountLabel, delay: 0.2 },
-    { label: "DURATION", value: timeLabel, delay: 0.54 },
-    { label: "TARGET PACE", value: paceLabel, delay: 0.88 },
+  const cleanFirst =
+    learnerName &&
+    learnerName.trim() &&
+    !["scholar", "student", "learner", "guest"].includes(learnerName.trim().toLowerCase())
+      ? learnerName.trim().split(/\s+/)[0]
+      : "";
+
+  const isJupeb = examTrack === "JUPEB";
+  const isFullUtme = subject.includes("UTME");
+
+  const stakeLine = isJupeb
+    ? paperFormat === "theory"
+      ? "Units 001–004 · Carries 5 of your 16 Direct Entry pts · Written Theory Rubric"
+      : "Units 001–004 · Carries 5 of your 16 Direct Entry pts · Objective Paper"
+    : isFullUtme
+    ? "4 Subjects Combined · Full 400-Mark UTME Simulation"
+    : "Carries 100 of your 400 UTME marks";
+
+  const coachTip =
+    paperFormat === "theory"
+      ? "State formulas/definitions first and show each step clearly — JUPEB awards method marks even before the final line."
+      : SUBJECT_PERSONAL_COACH_NOTE[subject] ||
+        "Read the full stem before looking at options — keep a calm, steady rhythm on the first 5 questions.";
+
+  const personalMetrics = [
+    { label: `TO ${examTrack}`, value: `${daysLeft}d` },
+    { label: "DAILY GOAL", value: `${dailyMins}m/day` },
+    { label: "THIS PAPER", value: `${questionCountLabel} · ${timeLabel}` },
   ];
 
   return (
     <div
       style={{
-        minHeight: "86dvh",
+        minHeight: "88dvh",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "24px 20px",
+        padding: "22px 18px",
         background: "#FAF7F0",
         fontFamily: "'Onest', sans-serif",
       }}
     >
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.34, ease: CQ_EASE }}
+        transition={{ duration: 0.32, ease: CQ_EASE }}
         style={{
           width: "100%",
-          maxWidth: "406px",
+          maxWidth: "418px",
         }}
       >
-        {/* Candidate Slip Card */}
+        {/* Top Personal Context Kicker */}
         <div
           style={{
-            background: "#062B29",
-            borderRadius: "24px",
-            padding: "24px 22px 22px",
-            color: "#FAF7F0",
-            boxShadow: "0 22px 44px rgba(6, 43, 41, 0.2)",
-            position: "relative",
-            overflow: "hidden",
-            marginBottom: "14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: "10px",
+            padding: "0 2px",
           }}
         >
-          {/* Animated Signature Gold Candidate Seal */}
-          <motion.div
-            initial={{ scale: 1.5, opacity: 0, rotate: -18 }}
-            animate={{ scale: 1, opacity: 1, rotate: 0 }}
-            transition={{ delay: 0.18, ...CQ_SPRING.snappy }}
-            style={{
-              position: "absolute",
-              top: "18px",
-              right: "18px",
-              width: "44px",
-              height: "44px",
-              borderRadius: "999px",
-              border: "1.5px solid rgba(250, 176, 8, 0.7)",
-              background: "rgba(250, 176, 8, 0.12)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "17px",
-              fontWeight: 900,
-              color: "#FAB008",
-            }}
-          >
-            Q
-          </motion.div>
-
-          <div
+          <span
             style={{
               fontSize: "10.5px",
               fontWeight: 800,
-              letterSpacing: "0.14em",
-              color: "#FAB008",
+              letterSpacing: "0.11em",
+              color: "#5C5A54",
               textTransform: "uppercase",
-              marginBottom: "10px",
             }}
           >
-            {examTrack} CANDIDATE BRIEF
-          </div>
+            {cleanFirst ? `${cleanFirst.toUpperCase()}’S SESSION BRIEF` : `${examTrack} SESSION BRIEF`}
+          </span>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              fontSize: "11px",
+              fontWeight: 800,
+              color: "#083A38",
+            }}
+          >
+            <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#FAB008" }} />
+            Pace: {paceLabel}
+          </span>
+        </div>
 
+        {/* Clean Warm Ivory & White Editorial Dossier */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #ECE7DB",
+            borderRadius: "24px",
+            padding: "22px 20px 20px",
+            boxShadow: "0 18px 40px rgba(8, 58, 56, 0.06)",
+            marginBottom: "14px",
+          }}
+        >
+          <div style={{ fontSize: "12px", fontWeight: 700, color: "#5C5A54", marginBottom: "4px" }}>
+            {modeTitle}
+          </div>
           <h2
             style={{
               fontSize: "27px",
               fontWeight: 800,
-              color: "#FAF7F0",
+              color: "#083A38",
               letterSpacing: "-0.025em",
               lineHeight: 1.14,
-              margin: "0 0 4px",
-              paddingRight: "52px",
+              margin: "0 0 6px",
             }}
           >
             {subject}
@@ -876,79 +1232,136 @@ export function ExamDeskBriefLoader({
           </h2>
           <div
             style={{
-              fontSize: "13.5px",
-              fontWeight: 600,
-              color: "rgba(250, 247, 240, 0.72)",
-              marginBottom: "22px",
+              fontSize: "12.5px",
+              fontWeight: 700,
+              color: "#083A38",
+              background: "#FAF7F0",
+              border: "1px solid #ECE7DB",
+              borderRadius: "10px",
+              padding: "7px 11px",
+              marginBottom: "16px",
             }}
           >
-            {modeTitle}
+            {stakeLine}
           </div>
 
-          {/* Hairline-Divided Exam Metrics (Zero Card-Inside-Card Boxes) */}
+          {/* Personal Countdown + Daily Habit + Paper Scope Strip */}
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr 1fr",
-              borderTop: "1px solid rgba(250, 247, 240, 0.14)",
-              borderBottom: "1px solid rgba(250, 247, 240, 0.14)",
-              padding: "14px 0",
-              marginBottom: "18px",
+              gridTemplateColumns: "1fr 1fr 1.15fr",
+              background: "#062B29",
+              borderRadius: "16px",
+              padding: "13px 14px",
+              marginBottom: "16px",
+              color: "#FAF7F0",
             }}
           >
-            {stats.map((st, idx) => (
-              <motion.div
-                key={st.label}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: st.delay, duration: 0.28, ease: CQ_EASE }}
+            {personalMetrics.map((m, idx) => (
+              <div
+                key={m.label}
                 style={{
                   textAlign: idx === 0 ? "left" : idx === 1 ? "center" : "right",
-                  borderRight: idx < 2 ? "1px solid rgba(250, 247, 240, 0.12)" : "none",
+                  borderRight: idx < 2 ? "1px solid rgba(250,247,240,0.14)" : "none",
                   paddingRight: idx === 0 ? "8px" : idx === 1 ? "6px" : 0,
                   paddingLeft: idx === 2 ? "8px" : idx === 1 ? "6px" : 0,
                 }}
               >
                 <div
                   style={{
-                    fontSize: "18px",
+                    fontSize: "16px",
                     fontWeight: 800,
-                    color: idx === 2 ? "#FAB008" : "#FAF7F0",
+                    color: idx === 1 ? "#FAB008" : "#FAF7F0",
                     lineHeight: 1.15,
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {st.value}
+                  {m.value}
                 </div>
                 <div
                   style={{
-                    fontSize: "10px",
+                    fontSize: "9.5px",
                     fontWeight: 700,
-                    color: "rgba(250, 247, 240, 0.56)",
-                    letterSpacing: "0.08em",
-                    marginTop: "4px",
+                    letterSpacing: "0.07em",
+                    color: "rgba(250,247,240,0.62)",
+                    marginTop: "3px",
                   }}
                 >
-                  {st.label}
+                  {m.label}
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
 
-          {/* Calm Q Invigilator Cue */}
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          {/* Personal Subject Note from Q */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              gap: "11px",
+              background: "#FFFDF7",
+              border: "1px solid #EFE0B9",
+              borderRadius: "15px",
+              padding: "12px 13px",
+              marginBottom: onStartNow ? "16px" : "4px",
+            }}
+          >
             {mascot && (
-              <div style={{ width: "42px", height: "42px", flexShrink: 0 }}>
+              <div style={{ width: "42px", height: "42px", flexShrink: 0, marginTop: "1px" }}>
                 {mascot}
               </div>
             )}
-            <div style={{ fontSize: "13px", lineHeight: 1.45, color: "rgba(250, 247, 240, 0.85)", fontWeight: 500 }}>
-              Check signs and units before locking an option — keep steady momentum through the first 5.
+            <div>
+              <div
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 800,
+                  letterSpacing: "0.07em",
+                  color: "#9E6A00",
+                  textTransform: "uppercase",
+                  marginBottom: "2px",
+                }}
+              >
+                WHAT TO WATCH IN {subject.toUpperCase()}
+              </div>
+              <div style={{ fontSize: "13px", lineHeight: 1.44, color: "#083A38", fontWeight: 600 }}>
+                {coachTip}
+              </div>
             </div>
           </div>
+
+          {onStartNow && (
+            <button
+              type="button"
+              onClick={() => {
+                safeVibrate(12);
+                onStartNow();
+              }}
+              className="btn-press"
+              style={{
+                width: "100%",
+                height: "52px",
+                borderRadius: "14px",
+                border: "none",
+                background: "#083A38",
+                color: "#FAF7F0",
+                fontSize: "15.5px",
+                fontWeight: 800,
+                cursor: "pointer",
+                fontFamily: "'Onest', sans-serif",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+              }}
+            >
+              <span>Begin Paper Now</span>
+              <span style={{ color: "#FAB008" }}>→</span>
+            </button>
+          )}
         </div>
 
-        {/* Minimalist Hairline Progress */}
+        {/* Calm 5.2s Auto-Open Hairline Rule */}
         <div
           style={{
             width: "100%",
@@ -961,8 +1374,8 @@ export function ExamDeskBriefLoader({
           <motion.div
             initial={{ width: "6%" }}
             animate={{ width: "100%" }}
-            transition={{ duration: 2.5, ease: "linear" }}
-            style={{ height: "100%", borderRadius: "999px", background: "#FAB008" }}
+            transition={{ duration: 5.1, ease: "linear" }}
+            style={{ height: "100%", borderRadius: "999px", background: "#083A38" }}
           />
         </div>
       </motion.div>

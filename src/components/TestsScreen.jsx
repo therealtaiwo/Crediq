@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   ChecklistPillIcon,
   ArrowRightBoldIcon,
@@ -8,6 +8,7 @@ import {
   TestModeBrandIcon,
 } from "./CrediQIcons";
 import { getCurriculumForSubject } from "../data/studyCurriculum";
+import { getDaysUntilExam } from "../config/examConfig";
 import { ExamDeskBriefLoader } from "./MotionPrimitives";
 
 // ─── FOUR STUDENT-FACING MODES (Natural Student Copy, Custom Brand SVG Icons) ─
@@ -87,9 +88,16 @@ export default function TestsScreen({
   const [theoryCount, setTheoryCount] = useState(2);
   const [theoryYear, setTheoryYear] = useState("all");
   const [preparingHall, setPreparingHall] = useState(null);
+  const launchTimerRef = useRef(null);
   const [mockScope, setMockScope] = useState(
     activeTrack === "JAMB" ? "full_utme" : "single_subject"
   );
+
+  useEffect(() => {
+    return () => {
+      if (launchTimerRef.current) clearTimeout(launchTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!trackSubjects.includes(selectedSubject)) {
@@ -293,21 +301,53 @@ export default function TestsScreen({
 
     setPreparingHall(briefMeta);
     window.scrollTo({ top: 0, behavior: "instant" });
-    setTimeout(() => {
+    if (launchTimerRef.current) clearTimeout(launchTimerRef.current);
+    launchTimerRef.current = setTimeout(() => {
+      launchTimerRef.current = null;
       setPreparingHall(null);
       runLaunchNow();
-    }, 2650);
+    }, 5200);
+  };
+
+  const handleImmediateBriefStart = () => {
+    if (launchTimerRef.current) {
+      clearTimeout(launchTimerRef.current);
+      launchTimerRef.current = null;
+    }
+    setPreparingHall(null);
+    runLaunchNow();
   };
 
   if (preparingHall) {
+    const trackDaysLeft = getDaysUntilExam(activeTrack);
+    const isDual = configuredTracks.length > 1 || user?.preparationMode === "BOTH";
+    const dailyMins = isDual
+      ? trackDaysLeft < 100
+        ? 55
+        : 45
+      : activeTrack === "JUPEB"
+      ? trackDaysLeft < 110
+        ? 50
+        : trackDaysLeft < 180
+        ? 40
+        : 35
+      : trackDaysLeft < 90
+      ? 45
+      : 30;
+
     return (
       <ExamDeskBriefLoader
+        learnerName={user?.name || ""}
         examTrack={activeTrack}
+        paperFormat={paperFormat}
+        daysLeft={trackDaysLeft}
+        dailyMins={dailyMins}
         subject={preparingHall.subject}
         modeTitle={preparingHall.modeTitle}
         questionCountLabel={preparingHall.questionCountLabel}
         timeLabel={preparingHall.timeLabel}
         paceLabel={preparingHall.paceLabel}
+        onStartNow={handleImmediateBriefStart}
         mascot={
           <QMascotImage
             pose="attentive"

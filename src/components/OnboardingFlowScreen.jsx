@@ -1352,24 +1352,32 @@ export default function OnboardingFlowScreen({
     );
   }
 
-  // ── STAGE 2.5: DARK-STAGE PERSONAL PLAN LOCK-IN (User-Paced Exit — Never Auto-Skips!) ─
+  // ── STAGE 2.5: PERSONAL STUDY BRIEF (User-Paced Exit — Never Auto-Skips!) ─
   if (stage === "building_plan") {
+    const prepMode = isBoth ? "BOTH" : hasJamb ? "JAMB" : "JUPEB";
     const examLabel = isBoth ? "JAMB + JUPEB" : hasJamb ? "JAMB UTME" : "JUPEB";
-    const daysLeft = getDaysUntilExam(hasJamb ? "JAMB" : "JUPEB");
+    const jambDaysLeft = getDaysUntilExam("JAMB");
+    const jupebDaysLeft = getDaysUntilExam("JUPEB");
+    const daysLeft = hasJupeb && !hasJamb ? jupebDaysLeft : jambDaysLeft;
     return (
       <PlanRevealCinema
         learnerName={learnerName || user?.name || "Scholar"}
+        prepMode={prepMode}
         examLabel={examLabel}
         daysLeft={daysLeft}
+        jambDaysLeft={jambDaysLeft}
+        jupebDaysLeft={jupebDaysLeft}
+        jambSubjects={hasJamb ? jambSubjects : []}
+        jupebSubjects={hasJupeb ? jupebSubjects : []}
         subjects={uniqueConfiguredSubjects}
         saving={saving}
         onComplete={handleCompleteOnboarding}
         mascotReady={
           <QMascotImage
-            pose="celebration"
+            pose="helpful"
             priority={true}
             size={384}
-            alt="Q celebrating your locked-in plan"
+            alt="Q presenting your personal study brief"
             style={{ width: "100%", height: "100%", objectFit: "contain" }}
           />
         }

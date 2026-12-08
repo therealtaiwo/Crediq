@@ -306,7 +306,7 @@ export default function TestsScreen({
       launchTimerRef.current = null;
       setPreparingHall(null);
       runLaunchNow();
-    }, 5200);
+    }, 2900);
   };
 
   const handleImmediateBriefStart = () => {

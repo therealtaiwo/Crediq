@@ -566,3 +566,164 @@ button, input, select, textarea {
     display: none !important;
   }
 }
+
+
+/* ─── CREDIQ MIDNIGHT FOREST DARK MODE ([data-theme="dark"]) ─────────────────
+ * Brand-tinted deep forest (#071A19 / #0E2B2A / #143B39) — zero harsh #000000
+ * halation during late-night TDB study sessions, while keeping Cream (#FFFCF3)
+ * and Signature Gold (#FAB008) razor-sharp.
+ * ─────────────────────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+  --cq-cream: #071A19;
+  --cq-cream-alt: #0B2423;
+  --cq-surface: #0E2B2A;
+  --cq-surface-subtle: #123533;
+  --cq-sage: #113432;
+  --cq-sage-border: rgba(255, 252, 243, 0.12);
+  --cq-text: #FFFCF3;
+  --cq-slate: #9AB3AB;
+  --cq-border: rgba(255, 252, 243, 0.11);
+  --cq-leaf-bg: rgba(22, 104, 74, 0.24);
+  --cq-gold-soft: rgba(250, 176, 8, 0.14);
+  --cq-gold-border: rgba(250, 176, 8, 0.34);
+  --cq-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --cq-shadow-hero: 0 18px 42px rgba(0, 0, 0, 0.44);
+  --cq-shadow-bubble: 0 6px 18px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] .cq-page-shell,
+[data-theme="dark"] .cq-cloud-bg,
+[data-theme="dark"] .cq-content-wrap {
+  background-color: var(--cq-cream) !important;
+  color: var(--cq-text);
+}
+
+/* Signature CrediQ sage clouds glowing softly in Midnight Forest */
+[data-theme="dark"] .cq-page-shell::before,
+[data-theme="dark"] .cq-cloud-bg::before {
+  background: rgba(22, 104, 74, 0.16);
+}
+
+[data-theme="dark"] .cq-page-shell::after,
+[data-theme="dark"] .cq-cloud-bg::after {
+  background: rgba(22, 104, 74, 0.11);
+}
+
+/* Greetings, Section Titles & Exam Context */
+[data-theme="dark"] .cq-greeting-sub,
+[data-theme="dark"] .cq-greeting-name,
+[data-theme="dark"] .cq-greeting-single,
+[data-theme="dark"] .cq-section-title,
+[data-theme="dark"] .cq-subject-name {
+  color: #FFFCF3;
+}
+
+[data-theme="dark"] .cq-save-progress-link {
+  color: #FAB008;
+}
+
+[data-theme="dark"] .cq-exam-pill {
+  background: #113432;
+  border-color: rgba(255, 252, 243, 0.12);
+  color: #FFFCF3;
+}
+
+[data-theme="dark"] .cq-bell-btn {
+  background: #0E2B2A;
+  border-color: rgba(255, 252, 243, 0.12);
+  color: #FFFCF3;
+}
+
+/* Q Speech Bubble & Tail */
+[data-theme="dark"] .cq-speech-bubble {
+  background: #123634;
+  border-color: rgba(255, 252, 243, 0.14);
+  color: #FFFCF3;
+}
+
+[data-theme="dark"] .cq-speech-bubble::after {
+  background: #123634;
+  border-right-color: rgba(255, 252, 243, 0.14);
+  border-bottom-color: rgba(255, 252, 243, 0.14);
+}
+
+/* Elevated Hero NBS Card */
+[data-theme="dark"] .cq-nbs-card {
+  background: linear-gradient(155deg, #12423F 0%, #0B2D2B 100%);
+  border: 1px solid rgba(250, 176, 8, 0.22);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
+}
+
+/* Subject Cards */
+[data-theme="dark"] .cq-subject-card {
+  background: #0E2B2A;
+  border-color: rgba(255, 252, 243, 0.1);
+}
+
+/* Floating Bottom Nav & Desktop Sidebar */
+[data-theme="dark"] .cq-bottom-nav-pill {
+  background: rgba(11, 36, 35, 0.94);
+  border-color: rgba(255, 252, 243, 0.1);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+
+[data-theme="dark"] .cq-nav-btn {
+  color: #8BA59D;
+}
+
+[data-theme="dark"] .cq-nav-btn.is-active {
+  background: rgba(250, 176, 8, 0.15);
+  color: #FAB008;
+}
+
+[data-theme="dark"] .cq-nav-btn.is-active .cq-nav-label {
+  color: #FAB008;
+}
+
+[data-theme="dark"] .cq-sidebar {
+  background: #092120 !important;
+  border-right-color: rgba(255, 252, 243, 0.08) !important;
+}
+
+/* Harmonize inline-styled light cards, inputs & text across Study, Tests, Progress, Profile & Auth */
+[data-theme="dark"] [style*="background: rgb(255, 255, 255)"],
+[data-theme="dark"] [style*="background-color: rgb(255, 255, 255)"] {
+  background: #0E2B2A !important;
+  border-color: rgba(255, 252, 243, 0.11) !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(255, 252, 243)"],
+[data-theme="dark"] [style*="background: rgb(250, 247, 240)"],
+[data-theme="dark"] [style*="background: rgb(244, 246, 243)"],
+[data-theme="dark"] [style*="background: rgb(247, 244, 234)"] {
+  background: #0B2423 !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(11, 70, 68)"]:not(.cq-nbs-cta):not([style*="background: rgb(250, 176, 8)"]),
+[data-theme="dark"] [style*="color: rgb(8, 58, 56)"]:not(.cq-nbs-cta):not([style*="background: rgb(250, 176, 8)"]) {
+  color: #FFFCF3 !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(86, 100, 94)"],
+[data-theme="dark"] [style*="color: rgb(92, 90, 84)"] {
+  color: #9AB3AB !important;
+}
+
+/* Keep KaTeX math crisp in Dark Mode */
+[data-theme="dark"] .katex {
+  color: #FFFCF3;
+}
+
+/* Form inputs in Dark Mode */
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  color: #FFFCF3 !important;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: rgba(154, 179, 171, 0.72) !important;
+}

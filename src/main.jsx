@@ -3,6 +3,17 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 
+// Apply saved theme immediately before first paint (zero white flash!)
+try {
+  const savedMode = localStorage.getItem('cq_theme_mode') || 'light';
+  const prefersDark =
+    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const resolved = savedMode === 'dark' || (savedMode === 'system' && prefersDark) ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', resolved);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#071A19' : '#FFFCF3');
+} catch {}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

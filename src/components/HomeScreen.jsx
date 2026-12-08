@@ -44,6 +44,8 @@ export default function HomeScreen({
   onOpenNotifications,
   showSavePlanPrompt = false,
   onDismissSavePlan,
+  dark = false,
+  onToggleDark,
 }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [pushPerm, setPushPerm] = useState(() =>
@@ -199,32 +201,66 @@ export default function HomeScreen({
             )}
           </div>
 
-          <button
-            type="button"
-            className="cq-bell-btn"
-            aria-label="Notifications"
-            onClick={() => {
-              setNotifOpen(true);
-              markAllRead();
-            }}
-            style={{ position: "relative" }}
-          >
-            <BellOutlineIcon size={22} />
-            {unreadCount > 0 && (
-              <span
-                style={{
-                  position: "absolute",
-                  top: "10px",
-                  right: "11px",
-                  width: "9px",
-                  height: "9px",
-                  borderRadius: "50%",
-                  background: "#FAB008",
-                  border: "1.8px solid #FFFFFF",
-                }}
-              />
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            {onToggleDark && (
+              <button
+                type="button"
+                className="cq-bell-btn"
+                aria-label={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                title={dark ? "Switch to Light Mode" : "Night reading mode"}
+                onClick={onToggleDark}
+              >
+                {dark ? (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="4.5" stroke="#FAB008" strokeWidth="2" />
+                    <path
+                      d="M12 2.5V5M12 19V21.5M4.5 12H2M22 12H19.5M5.6 5.6L7.4 7.4M16.6 16.6L18.4 18.4M18.4 5.6L16.6 7.4M7.4 16.6L5.6 18.4"
+                      stroke="#FAB008"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              className="cq-bell-btn"
+              aria-label="Notifications"
+              onClick={() => {
+                setNotifOpen(true);
+                markAllRead();
+              }}
+              style={{ position: "relative" }}
+            >
+              <BellOutlineIcon size={22} />
+              {unreadCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: "10px",
+                    right: "11px",
+                    width: "9px",
+                    height: "9px",
+                    borderRadius: "50%",
+                    background: "#FAB008",
+                    border: dark ? "1.8px solid #0E2B2A" : "1.8px solid #FFFFFF",
+                  }}
+                />
+              )}
+            </button>
+          </div>
         </header>
 
         {/* ── First-Time Q Coach Bubble ── */}

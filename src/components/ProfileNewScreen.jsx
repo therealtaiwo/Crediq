@@ -158,6 +158,8 @@ export default function ProfileNewScreen({
   onManualVerifyPayment,
   onSwitchTrack,
   onToggleDevTier,
+  themeMode = "light",
+  onChangeThemeMode,
 }) {
   // Inner Sub-Views: "main" | "pass" | "guidance" | "settings" | "integrity"
   const [subView, setSubView] = useState("main");
@@ -1509,6 +1511,69 @@ export default function ProfileNewScreen({
             </button>
           )}
         </section>
+
+        {/* 2B. Appearance Selector (Light · Dark · System) */}
+        {onChangeThemeMode && (
+          <section
+            style={{
+              background: "var(--cq-surface)",
+              border: "1px solid var(--cq-border)",
+              borderRadius: "22px",
+              padding: "16px 18px",
+              marginBottom: "18px",
+              boxShadow: "var(--cq-shadow-card)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
+              <div>
+                <div style={{ fontSize: "15.5px", fontWeight: 800, color: "var(--cq-text)" }}>
+                  Appearance
+                </div>
+                <div style={{ fontSize: "12.5px", color: "var(--cq-slate)", marginTop: "2px" }}>
+                  Midnight Forest mode for late-night reading
+                </div>
+              </div>
+            </div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr 1fr",
+                gap: "6px",
+                background: "var(--cq-surface-subtle)",
+                padding: "4px",
+                borderRadius: "14px",
+              }}
+            >
+              {[
+                { id: "light", label: "Light" },
+                { id: "dark", label: "Dark" },
+                { id: "system", label: "System" },
+              ].map((opt) => {
+                const active = themeMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeThemeMode(opt.id)}
+                    style={{
+                      height: "38px",
+                      borderRadius: "11px",
+                      border: "none",
+                      background: active ? "#0B4644" : "transparent",
+                      color: active ? "#FAB008" : "var(--cq-slate)",
+                      fontSize: "13.5px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      transition: "all 150ms ease",
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* 3. Examination Preparation Setup Card */}
         <section

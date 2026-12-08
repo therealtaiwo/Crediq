@@ -144,7 +144,7 @@ async function requestNotifPermission(user){
 }
 
 // ─── THEMES ──────────────────────────────────────────────────────────────────
-const DARK = { bg:"#0a1410",bg2:"#0f2218",surface:"#1B3A2A",surface2:"#264D38",gold:"#FAB008",gold2:"#D4AE5A",text:"#F7F3EC",muted:"#9AA89A",textSecondary:"rgba(247,243,236,0.72)",textTertiary:"rgba(247,243,236,0.42)",border:"rgba(184,151,62,0.22)",danger:"#C0392B",success:"#16684A",warn:"#f97316",navBg:"#0B4644",navBorder:"rgba(184,151,62,0.15)" };
+const DARK = { bg:"#071A19",bg2:"#0B2423",surface:"#0E2B2A",surface2:"#123533",gold:"#FAB008",gold2:"#D4AE5A",text:"#FFFCF3",muted:"#9AB3AB",textSecondary:"rgba(255,252,243,0.76)",textTertiary:"rgba(255,252,243,0.46)",border:"rgba(255,252,243,0.11)",danger:"#E05246",success:"#27A678",warn:"#f97316",navBg:"#092120",navBorder:"rgba(255,252,243,0.1)" };
 const LIGHT = { bg:"#FFFCF3",bg2:"#F7F4EA",surface:"#FFFFFF",surface2:"#F4F6F3",gold:"#FAB008",gold2:"#E5A000",text:"#0B4644",muted:"#56645E",textSecondary:"rgba(11,70,68,0.72)",textTertiary:"rgba(11,70,68,0.45)",border:"#E4E8E3",danger:"#C0392B",success:"#16684A",warn:"#ea580c",navBg:"#FFFFFF",navBorder:"#E4E8E3" };
 
 // ─── CONSTANTS ────────────────────────────────────────────────────────────────
@@ -13363,7 +13363,33 @@ export default function App() {
   const [user,setUser]=useState(()=>cachedUser||DEFAULT_GUEST_USER);
   const [history,setHistory]=useState([]);
   const [QB,setQB]=useState({});
-  const [dark,setDark]=useState(false);
+  const [themeMode,setThemeMode]=useState(()=>{
+    try{return localStorage.getItem("cq_theme_mode")||"light";}catch{return "light";}
+  });
+  const [systemPrefersDark,setSystemPrefersDark]=useState(()=>{
+    try{return Boolean(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);}catch{return false;}
+  });
+  const dark=themeMode==="dark"||(themeMode==="system"&&systemPrefersDark);
+  const setDark=next=>{
+    const resolved=typeof next==="function"?next(dark):Boolean(next);
+    setThemeMode(resolved?"dark":"light");
+  };
+
+  useEffect(()=>{
+    try{localStorage.setItem("cq_theme_mode",themeMode);}catch{}
+    const isDark=themeMode==="dark"||(themeMode==="system"&&systemPrefersDark);
+    document.documentElement.setAttribute("data-theme",isDark?"dark":"light");
+    const metaTheme=document.querySelector('meta[name="theme-color"]');
+    if(metaTheme)metaTheme.setAttribute("content",isDark?"#071A19":"#FFFCF3");
+  },[themeMode,systemPrefersDark]);
+
+  useEffect(()=>{
+    if(!window.matchMedia)return;
+    const mq=window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange=e=>setSystemPrefersDark(e.matches);
+    mq.addEventListener("change",onChange);
+    return ()=>mq.removeEventListener("change",onChange);
+  },[]);
   const [examConfig,setExamConfig]=useState(null);
   const [examInitial,setExamInitial]=useState(null); // {current,answers} for a resumed session
   const [resumeCandidate,setResumeCandidate]=useState(null); // validated interrupted-session snapshot, or null
@@ -14175,6 +14201,8 @@ export default function App() {
               onSaveProgress={(preferredMode) => openAuthFlow(preferredMode || "signup", "Save your study plan so your subjects and scores stay synced.")}
               showSavePlanPrompt={showSavePlanPrompt}
               onDismissSavePlan={() => setShowSavePlanPrompt(false)}
+              dark={dark}
+              onToggleDark={() => setThemeMode(dark ? "light" : "dark")}
               onOpenNotifications={() => show("You're all caught up on notifications.", "info")}
             />
           )}
@@ -14284,6 +14312,8 @@ export default function App() {
               onUpgradePremium={opts=>handleUpgradeToPremium(opts)}
               onManualVerifyPayment={ref=>handleManualVerify(ref)}
               onSwitchTrack={handleSwitchExamTrack}
+              themeMode={themeMode}
+              onChangeThemeMode={setThemeMode}
               onToggleDevTier={(nextPro)=>{
                 const updated={...user,isPremium:Boolean(nextPro)};
                 setUser(updated);

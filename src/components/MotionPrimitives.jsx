@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  LayoutGroup,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  useMotionTemplate,
+  useReducedMotion,
+} from "framer-motion";
 
 // Shared CrediQ editorial motion physics
 export const CQ_EASE = [0.22, 1, 0.36, 1];
@@ -156,12 +165,12 @@ export function StaggerItem({ children, className = "", style = {} }) {
 }
 
 /**
- * 1. CINEMATIC 3-BEAT SCHOLAR WALKOUT (Onboarding Personal Brief)
- * Paced like a movie trailer — zero clutter, one emotional truth per beat:
- *   Beat 0 (0.0s - 2.1s): Giant Days-to-Exam lock-in
- *   Beat 1 (2.1s - 4.3s): Personal relief — "No 6-hour nights. Just 35 mins a day."
- *   Beat 2 (4.3s+):       3D metallic-shimmer CrediQ Scholar Pass walkout + "Begin Day 1 →"
- * User can tap anywhere during Beats 0–1 to jump ahead, and Beat 2 waits for their tap.
+ * 1. THE SCHOLAR PASS — CrediQ's signature onboarding reveal (85 / 12 / 3 editorial system)
+ * Scene 1 · Horizon — the exact days to their exam, drawn as a line from Today to Exam Day.
+ * Scene 2 · Relief  — a 24-hour dial where their whole study plan is one gold sliver.
+ * Scene 3 · Pass    — a Deep Forest Scholar Pass rises in 3D, the Q seal stamps, the gold dot lands.
+ * Warm Ivory stage throughout. Deep Forest only on the pass. Gold only for the sliver, seal and dot.
+ * The day count physically travels from Scene 1 into Scene 2 (shared layout) so it plays like one shot.
  */
 export function PlanRevealCinema({
   learnerName = "Scholar",
@@ -177,12 +186,22 @@ export function PlanRevealCinema({
   onComplete,
   mascotReady = null,
 }) {
-  const [beat, setBeat] = useState(0); // 0 -> 1 -> 2
+  const reduce = useReducedMotion();
+  const [scene, setScene] = useState(0);
 
-  const firstName = (learnerName || "Scholar").trim().split(/\s+/)[0];
-  const isJupebOnly = prepMode === "JUPEB" || (!prepMode && examLabel === "JUPEB");
-  const isBoth = prepMode === "BOTH" || examLabel.includes("+");
-  const activeDays = isJupebOnly ? jupebDaysLeft || daysLeft : jambDaysLeft || daysLeft;
+  const INK = "#083A38";
+  const SLATE = "#5C5A54";
+  const STONE = "#ECE7DB";
+  const IVORY = "#FAF7F0";
+  const GOLD = "#FAB008";
+
+  const firstName = (learnerName || "Scholar").trim().split(/\s+/)[0] || "Scholar";
+  const isBoth = prepMode === "BOTH" || String(examLabel).includes("+");
+  const isJupebOnly = !isBoth && (prepMode === "JUPEB" || examLabel === "JUPEB");
+  const activeDays = Math.max(
+    1,
+    isJupebOnly ? jupebDaysLeft || daysLeft : jambDaysLeft || daysLeft
+  );
 
   const dailyMins = isBoth
     ? activeDays < 100
@@ -198,430 +217,626 @@ export function PlanRevealCinema({
     ? 45
     : 30;
 
-  const targetMetric = isJupebOnly
-    ? "16 pts"
+  const examShort = isJupebOnly ? "JUPEB" : "UTME";
+  const examDateLabel = new Date(Date.now() + activeDays * 86400000).toLocaleDateString(
+    "en-GB",
+    { day: "numeric", month: "short" }
+  );
+  const passLine = isJupebOnly
+    ? "JUPEB · 200-Level Direct Entry"
     : isBoth
-    ? "400 + 16"
-    : "300+";
-  const targetLabel = isJupebOnly
-    ? "200L DIRECT ENTRY"
-    : isBoth
-    ? "UTME + JUPEB"
-    : "UTME TARGET";
+    ? "UTME + JUPEB · Dual Track"
+    : "JAMB UTME · 400 Marks";
+  const goal = isJupebOnly
+    ? { value: "16", label: "POINT GOAL" }
+    : { value: "300+", label: "UTME GOAL" };
+  const passSubjects = (isJupebOnly && jupebSubjects.length ? jupebSubjects : subjects).slice(0, 4);
 
-  const displaySubjects =
-    isJupebOnly && jupebSubjects.length > 0
-      ? jupebSubjects.slice(0, 3)
-      : subjects.slice(0, 4);
+  const SCENE_MS = [2700, 3000];
 
   useEffect(() => {
-    if (beat >= 2) return;
-    const ms = beat === 0 ? 2150 : 2250;
+    if (scene >= 2) return;
     const t = setTimeout(() => {
-      safeVibrate(beat === 0 ? 12 : [14, 35, 22]);
-      setBeat((b) => Math.min(2, b + 1));
-    }, ms);
+      safeVibrate(12);
+      setScene((s) => Math.min(2, s + 1));
+    }, SCENE_MS[scene]);
     return () => clearTimeout(t);
-  }, [beat]);
+  }, [scene]);
 
-  const handleStageTap = () => {
-    if (beat < 2) {
+  // Seal stamp haptic on the pass
+  useEffect(() => {
+    if (scene !== 2) return;
+    const t = setTimeout(() => safeVibrate([18, 40, 24]), 820);
+    return () => clearTimeout(t);
+  }, [scene]);
+
+  const advance = () => {
+    if (scene < 2) {
       safeVibrate(10);
-      setBeat((b) => Math.min(2, b + 1));
+      setScene((s) => Math.min(2, s + 1));
     }
   };
 
+  // Pass tilt + light that follows the finger
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-8, 8]), { stiffness: 160, damping: 16 });
+  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [7, -7]), { stiffness: 160, damping: 16 });
+  const glareX = useTransform(mx, [-0.5, 0.5], ["15%", "85%"]);
+  const glareY = useTransform(my, [-0.5, 0.5], ["10%", "90%"]);
+  const glare = useMotionTemplate`radial-gradient(circle at ${glareX} ${glareY}, rgba(250,247,240,0.14) 0%, rgba(250,247,240,0) 55%)`;
+
+  const handleTilt = (e) => {
+    if (reduce) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set((e.clientX - r.left) / r.width - 0.5);
+    my.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const resetTilt = () => {
+    mx.set(0);
+    my.set(0);
+  };
+
+  // 24-hour dial geometry
+  const R = 92;
+  const sliver = Math.max(dailyMins / 1440, 0.014);
+  const ticks = Array.from({ length: 24 }).map((_, i) => {
+    const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
+    const major = i % 6 === 0;
+    const r1 = major ? 70 : 74;
+    const r2 = 80;
+    return (
+      <line
+        key={i}
+        x1={110 + r1 * Math.cos(a)}
+        y1={110 + r1 * Math.sin(a)}
+        x2={110 + r2 * Math.cos(a)}
+        y2={110 + r2 * Math.sin(a)}
+        stroke={major ? INK : "#D6D0C2"}
+        strokeWidth={major ? 2 : 1.2}
+        strokeLinecap="round"
+      />
+    );
+  });
+
+  const shared = { layout: { type: "spring", stiffness: 170, damping: 22 } };
+
   return (
     <div
-      onClick={handleStageTap}
+      onClick={advance}
       style={{
         minHeight: "100dvh",
         width: "100%",
-        background: beat < 2 ? "#062B29" : "#FAF7F0",
-        color: beat < 2 ? "#FAF7F0" : "#083A38",
+        background: IVORY,
+        color: INK,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        justifyContent: "space-between",
-        padding: "24px 22px 34px",
-        fontFamily: "'Onest', sans-serif",
+        padding: "22px 22px 30px",
         boxSizing: "border-box",
-        transition: "background 0.55s cubic-bezier(0.22, 1, 0.36, 1), color 0.45s ease",
-        position: "relative",
+        fontFamily: "'Onest', sans-serif",
+        cursor: scene < 2 ? "pointer" : "default",
         overflow: "hidden",
-        cursor: beat < 2 ? "pointer" : "default",
       }}
     >
-      {/* Subtle Ambient Gold Cinema Glow during Beats 0 & 1 */}
-      {beat < 2 && (
-        <motion.div
-          animate={{ opacity: [0.16, 0.28, 0.16], scale: [0.96, 1.04, 0.96] }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-          style={{
-            position: "absolute",
-            top: "26%",
-            left: "50%",
-            width: "340px",
-            height: "340px",
-            marginLeft: "-170px",
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(250,176,8,0.28) 0%, rgba(6,43,41,0) 70%)",
-            pointerEvents: "none",
-          }}
-        />
-      )}
-
-      {/* Minimal 3-Bar Story Progress Indicator */}
+      {/* Story progress — Deep Forest hairlines */}
       <div
         style={{
           width: "100%",
-          maxWidth: "390px",
+          maxWidth: "400px",
           display: "grid",
           gridTemplateColumns: "1fr 1fr 1fr",
-          gap: "7px",
-          position: "relative",
-          zIndex: 2,
+          gap: "6px",
         }}
       >
-        {[0, 1, 2].map((idx) => (
+        {[0, 1, 2].map((i) => (
           <div
-            key={idx}
-            style={{
-              height: "3px",
-              borderRadius: "999px",
-              background:
-                beat < 2 ? "rgba(250, 247, 240, 0.16)" : "rgba(8, 58, 56, 0.12)",
-              overflow: "hidden",
-            }}
+            key={i}
+            style={{ height: "3px", borderRadius: "999px", background: STONE, overflow: "hidden" }}
           >
             <motion.div
-              initial={false}
-              animate={{ width: beat > idx ? "100%" : beat === idx ? "100%" : "0%" }}
+              key={`${i}-${scene > i ? "done" : scene === i ? "run" : "wait"}`}
+              initial={scene > i ? false : { width: "0%" }}
+              animate={{ width: scene >= i ? "100%" : "0%" }}
               transition={{
-                duration: beat === idx && idx < 2 ? 2.1 : 0.35,
+                duration: scene === i && i < 2 ? SCENE_MS[i] / 1000 : 0.3,
                 ease: "linear",
               }}
-              style={{
-                height: "100%",
-                background: idx === 2 ? "#083A38" : "#FAB008",
-              }}
+              style={{ height: "100%", background: INK }}
             />
           </div>
         ))}
       </div>
 
-      {/* Center Cinema Stage */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "396px",
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-          zIndex: 2,
-          perspective: "1100px",
-        }}
-      >
-        <AnimatePresence mode="wait">
-          {/* BEAT 0: THE COUNTDOWN HORIZON (4 words total) */}
-          {beat === 0 && (
-            <motion.div
-              key="beat-days"
-              initial={{ opacity: 0, scale: 0.9, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 1.06, y: -16 }}
-              transition={{ duration: 0.42, ease: CQ_EASE }}
-              style={{ textAlign: "center", width: "100%" }}
-            >
-              <div
+      <LayoutGroup>
+        <div
+          style={{
+            flex: 1,
+            width: "100%",
+            maxWidth: "400px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            perspective: "1200px",
+          }}
+        >
+          {/* ── SCENE 1 · HORIZON ───────────────────────────────── */}
+          {scene === 0 && (
+            <div style={{ textAlign: "center", width: "100%" }}>
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: CQ_EASE }}
                 style={{
                   fontSize: "11px",
                   fontWeight: 800,
-                  letterSpacing: "0.2em",
-                  color: "#FAB008",
+                  letterSpacing: "0.18em",
+                  color: SLATE,
                   textTransform: "uppercase",
                   marginBottom: "14px",
                 }}
               >
-                {examLabel}
-              </div>
-              <div
+                {examLabel} · {examDateLabel}
+              </motion.div>
+
+              <motion.div
+                layoutId="cq-pass-days"
+                transition={shared}
                 style={{
-                  fontSize: "88px",
+                  display: "inline-block",
+                  fontSize: "clamp(88px, 28vw, 112px)",
                   fontWeight: 800,
-                  lineHeight: 0.94,
-                  letterSpacing: "-0.045em",
-                  color: "#FAF7F0",
-                  marginBottom: "14px",
+                  lineHeight: 0.92,
+                  letterSpacing: "-0.05em",
+                  color: INK,
                 }}
               >
-                <AnimatedNumber value={activeDays} duration={950} hapticTicks={true} />
-                <span style={{ color: "#FAB008" }}>.</span>
-              </div>
-              <div
+                <AnimatedNumber value={activeDays} duration={1100} hapticTicks={true} />
+                <span style={{ color: GOLD }}>.</span>
+              </motion.div>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5, duration: 0.4 }}
                 style={{
-                  fontSize: "21px",
+                  fontSize: "19px",
                   fontWeight: 600,
-                  color: "rgba(250, 247, 240, 0.82)",
-                  letterSpacing: "-0.015em",
+                  color: SLATE,
+                  margin: "14px 0 28px",
+                  letterSpacing: "-0.01em",
                 }}
               >
-                {isBoth
-                  ? `days to UTME · ${jupebDaysLeft} to JUPEB`
-                  : `days until ${isJupebOnly ? "JUPEB" : "UTME"}`}
+                days until your {examShort}, {firstName}.
+              </motion.p>
+
+              {/* Today ──────── Exam Day */}
+              <div style={{ width: "100%", maxWidth: "280px", margin: "0 auto" }}>
+                <svg viewBox="0 0 280 24" width="100%" height="24" style={{ display: "block" }}>
+                  <line x1="12" y1="12" x2="266" y2="12" stroke={STONE} strokeWidth="1.5" />
+                  <circle cx="6" cy="12" r="4" fill={INK} />
+                  <motion.line
+                    x1="12"
+                    y1="12"
+                    x2="266"
+                    y2="12"
+                    stroke={INK}
+                    strokeWidth="1.5"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ delay: 0.7, duration: 1.2, ease: "easeInOut" }}
+                  />
+                  <motion.circle
+                    cx="272"
+                    cy="12"
+                    r="6"
+                    fill={GOLD}
+                    initial={{ opacity: 0, r: 0 }}
+                    animate={{ opacity: 1, r: 6 }}
+                    transition={{ delay: 1.85, duration: 0.35, ease: CQ_EASE }}
+                  />
+                </svg>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    color: SLATE,
+                    letterSpacing: "0.08em",
+                    marginTop: "6px",
+                  }}
+                >
+                  <span>TODAY</span>
+                  <span>{examShort} DAY</span>
+                </div>
               </div>
-            </motion.div>
+            </div>
           )}
 
-          {/* BEAT 1: THE RELIEF — PERSONAL & HUMAN (9 words total) */}
-          {beat === 1 && (
-            <motion.div
-              key="beat-mins"
-              initial={{ opacity: 0, scale: 0.92, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 1.05, y: -18 }}
-              transition={{ duration: 0.44, ease: CQ_EASE }}
-              style={{ textAlign: "center", width: "100%" }}
+          {/* ── SCENE 2 · RELIEF ────────────────────────────────── */}
+          {scene === 1 && (
+            <div
+              style={{
+                textAlign: "center",
+                width: "100%",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+              }}
             >
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.08, duration: 0.35 }}
+              <div
                 style={{
-                  fontSize: "16.5px",
-                  fontWeight: 600,
-                  color: "rgba(250, 247, 240, 0.72)",
-                  marginBottom: "18px",
+                  display: "inline-flex",
+                  alignItems: "baseline",
+                  gap: "6px",
+                  background: "#FFFFFF",
+                  border: `1px solid ${STONE}`,
+                  borderRadius: "999px",
+                  padding: "6px 14px",
+                  marginBottom: "22px",
                 }}
+              >
+                <motion.span
+                  layoutId="cq-pass-days"
+                  transition={shared}
+                  style={{
+                    display: "inline-block",
+                    fontSize: "15px",
+                    fontWeight: 800,
+                    color: INK,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {activeDays}
+                </motion.span>
+                <span style={{ fontSize: "13px", fontWeight: 600, color: SLATE }}>
+                  days to {examShort}
+                </span>
+              </div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15, duration: 0.35 }}
+                style={{ fontSize: "16px", fontWeight: 600, color: SLATE, marginBottom: "14px" }}
               >
                 No 6-hour nights, {firstName}.
               </motion.div>
 
               <motion.div
-                initial={{ opacity: 0, scale: 0.82 }}
+                initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.16, ...CQ_SPRING.bouncy }}
-                style={{
-                  fontSize: "76px",
-                  fontWeight: 800,
-                  lineHeight: 0.95,
-                  letterSpacing: "-0.04em",
-                  color: "#FAB008",
-                  marginBottom: "14px",
-                }}
+                transition={{ delay: 0.2, duration: 0.5, ease: CQ_EASE }}
+                style={{ position: "relative", width: "220px", height: "220px", marginBottom: "18px" }}
               >
-                {dailyMins}
-                <span style={{ fontSize: "34px", fontWeight: 700, marginLeft: "6px", color: "#FAF7F0" }}>
-                  mins
-                </span>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.34, duration: 0.35 }}
-                style={{
-                  fontSize: "21px",
-                  fontWeight: 600,
-                  color: "#FAF7F0",
-                  letterSpacing: "-0.015em",
-                }}
-              >
-                a day is all it takes.
-              </motion.div>
-            </motion.div>
-          )}
-
-          {/* BEAT 2: THE WALKOUT SCHOLAR CARD (Iconic 3D Tilt + Gold Shimmer Sweep) */}
-          {beat === 2 && (
-            <motion.div
-              key="beat-card"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.35 }}
-              style={{ width: "100%" }}
-            >
-              {/* 3D Walkout Card */}
-              <motion.div
-                initial={{ opacity: 0, rotateX: 24, rotateY: -10, scale: 0.86, y: 38 }}
-                animate={{ opacity: 1, rotateX: 0, rotateY: 0, scale: 1, y: 0 }}
-                transition={{ type: "spring", stiffness: 210, damping: 20 }}
-                style={{
-                  position: "relative",
-                  overflow: "hidden",
-                  background: "linear-gradient(155deg, #09423F 0%, #062B29 62%, #041F1E 100%)",
-                  borderRadius: "28px",
-                  padding: "26px 24px 24px",
-                  color: "#FAF7F0",
-                  border: "1px solid rgba(250, 176, 8, 0.38)",
-                  boxShadow: "0 28px 56px rgba(6, 43, 41, 0.28), 0 0 0 1px rgba(250,247,240,0.06) inset",
-                  marginBottom: "24px",
-                }}
-              >
-                {/* Metallic Gold Shimmer Sweep across Card */}
-                <motion.div
-                  initial={{ x: "-140%" }}
-                  animate={{ x: "240%" }}
-                  transition={{ duration: 1.25, delay: 0.32, ease: "easeInOut" }}
+                <svg viewBox="0 0 220 220" width="220" height="220" style={{ display: "block" }}>
+                  <circle cx="110" cy="110" r={R} fill="#FFFFFF" stroke={STONE} strokeWidth="10" />
+                  {ticks}
+                  <motion.circle
+                    cx="110"
+                    cy="110"
+                    r={R}
+                    fill="none"
+                    stroke={GOLD}
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    transform="rotate(-90 110 110)"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: sliver }}
+                    transition={{ delay: 0.75, duration: 0.9, ease: CQ_EASE }}
+                  />
+                </svg>
+                <div
                   style={{
                     position: "absolute",
-                    top: 0,
-                    bottom: 0,
-                    width: "46%",
-                    background:
-                      "linear-gradient(105deg, rgba(250,176,8,0) 0%, rgba(250,176,8,0.22) 50%, rgba(250,176,8,0) 100%)",
-                    transform: "skewX(-20deg)",
-                    pointerEvents: "none",
-                  }}
-                />
-
-                {/* Top Card Header */}
-                <div
-                  style={{
+                    inset: 0,
                     display: "flex",
+                    flexDirection: "column",
                     alignItems: "center",
-                    justifyContent: "space-between",
-                    marginBottom: "22px",
+                    justifyContent: "center",
                   }}
                 >
-                  <span
+                  <div
                     style={{
-                      fontSize: "10.5px",
+                      fontSize: "56px",
                       fontWeight: 800,
-                      letterSpacing: "0.18em",
-                      color: "#FAB008",
+                      letterSpacing: "-0.04em",
+                      lineHeight: 1,
+                      color: INK,
                     }}
                   >
-                    CREDIQ SCHOLAR PASS
-                  </span>
-                  <span
+                    <AnimatedNumber value={dailyMins} duration={900} delay={450} />
+                  </div>
+                  <div
                     style={{
                       fontSize: "11px",
-                      fontWeight: 700,
-                      color: "rgba(250,247,240,0.62)",
-                      letterSpacing: "0.06em",
+                      fontWeight: 800,
+                      letterSpacing: "0.16em",
+                      color: SLATE,
+                      marginTop: "6px",
                     }}
                   >
-                    {examLabel}
-                  </span>
+                    MIN / DAY
+                  </div>
                 </div>
+              </motion.div>
 
-                {/* Scholar Name + Mascot */}
-                <div
+              <motion.h2
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 1.2, duration: 0.4, ease: CQ_EASE }}
+                style={{
+                  fontSize: "24px",
+                  fontWeight: 800,
+                  letterSpacing: "-0.025em",
+                  color: INK,
+                  margin: 0,
+                }}
+              >
+                One sliver of your day<span style={{ color: GOLD }}>.</span>
+              </motion.h2>
+            </div>
+          )}
+
+          {/* ── SCENE 3 · THE SCHOLAR PASS ─────────────────────── */}
+          {scene === 2 && (
+            <div style={{ width: "100%" }}>
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  letterSpacing: "0.18em",
+                  color: SLATE,
+                  textAlign: "center",
+                  marginBottom: "16px",
+                }}
+              >
+                YOUR PASS IS READY
+              </motion.div>
+
+              <motion.div
+                onPointerMove={handleTilt}
+                onPointerLeave={resetTilt}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 64, rotateX: 30, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 140, damping: 18 }}
+                style={{ transformStyle: "preserve-3d" }}
+              >
+                <motion.div
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "12px",
-                    marginBottom: "26px",
+                    rotateX,
+                    rotateY,
+                    position: "relative",
+                    overflow: "hidden",
+                    borderRadius: "26px",
+                    background: INK,
+                    color: IVORY,
+                    padding: "24px 22px 20px",
+                    border: "1px solid rgba(250,247,240,0.08)",
+                    boxShadow: "0 30px 60px rgba(8, 58, 56, 0.28)",
                   }}
                 >
-                  <div>
+                  {/* Certificate guilloche — CrediQ's academic texture */}
+                  <svg
+                    viewBox="0 0 400 280"
+                    preserveAspectRatio="xMaxYMin slice"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      pointerEvents: "none",
+                    }}
+                  >
+                    {Array.from({ length: 14 }).map((_, i) => (
+                      <ellipse
+                        key={i}
+                        cx="360"
+                        cy="30"
+                        rx={30 + i * 16}
+                        ry={18 + i * 10}
+                        fill="none"
+                        stroke="rgba(250,247,240,0.06)"
+                        strokeWidth="1"
+                      />
+                    ))}
+                  </svg>
+
+                  {/* Light that follows the finger */}
+                  <motion.div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: glare,
+                      pointerEvents: "none",
+                    }}
+                  />
+
+                  {/* One-time ivory sheen as the pass arrives */}
+                  <motion.div
+                    initial={{ x: "-160%" }}
+                    animate={{ x: "330%" }}
+                    transition={{ delay: 0.55, duration: 1.1, ease: "easeInOut" }}
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      bottom: 0,
+                      width: "38%",
+                      background:
+                        "linear-gradient(105deg, rgba(250,247,240,0) 0%, rgba(250,247,240,0.14) 50%, rgba(250,247,240,0) 100%)",
+                      transform: "skewX(-18deg)",
+                      pointerEvents: "none",
+                    }}
+                  />
+
+                  {/* Q seal stamps in */}
+                  <div style={{ position: "absolute", top: "18px", right: "18px", zIndex: 2 }}>
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0 }}
+                      animate={{ opacity: [0, 0.7, 0], scale: [1, 1, 1.7] }}
+                      transition={{ delay: 0.95, duration: 0.7, ease: "easeOut" }}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        borderRadius: "50%",
+                        border: `1.5px solid ${GOLD}`,
+                      }}
+                    />
+                    <motion.div
+                      initial={{ opacity: 0, scale: 2.2, rotate: -30 }}
+                      animate={{ opacity: 1, scale: 1, rotate: -8 }}
+                      transition={{ delay: 0.8, type: "spring", stiffness: 380, damping: 16 }}
+                      style={{
+                        width: "50px",
+                        height: "50px",
+                        borderRadius: "50%",
+                        border: `1.5px solid ${GOLD}`,
+                        color: GOLD,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "21px",
+                        fontWeight: 800,
+                      }}
+                    >
+                      Q
+                    </motion.div>
+                  </div>
+
+                  <div style={{ position: "relative", zIndex: 1 }}>
                     <div
                       style={{
-                        fontSize: "34px",
+                        fontSize: "10px",
                         fontWeight: 800,
-                        letterSpacing: "-0.03em",
-                        lineHeight: 1.06,
-                        color: "#FAF7F0",
+                        letterSpacing: "0.2em",
+                        color: "rgba(250,247,240,0.6)",
+                      }}
+                    >
+                      CREDIQ SCHOLAR PASS
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: "22px",
+                        fontSize: "38px",
+                        fontWeight: 800,
+                        letterSpacing: "-0.035em",
+                        lineHeight: 1.02,
+                        paddingRight: "60px",
+                        wordBreak: "break-word",
                       }}
                     >
                       {firstName}
-                      <span style={{ color: "#FAB008" }}>.</span>
+                      <motion.span
+                        initial={{ opacity: 0, y: -36 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 1.15, ...CQ_SPRING.bouncy }}
+                        style={{ display: "inline-block", color: GOLD }}
+                      >
+                        .
+                      </motion.span>
                     </div>
                     <div
                       style={{
                         fontSize: "13px",
                         fontWeight: 600,
-                        color: "rgba(250, 247, 240, 0.68)",
-                        marginTop: "5px",
+                        color: "rgba(250,247,240,0.7)",
+                        marginTop: "6px",
                       }}
                     >
-                      {isJupebOnly
-                        ? "12 Course Units · MCQ & Theory"
-                        : isBoth
-                        ? "Unified UTME & Direct Entry"
-                        : "4 Subjects · 180 Questions"}
+                      {passLine}
                     </div>
-                  </div>
-                  {mascotReady && (
-                    <motion.div
-                      initial={{ scale: 0.75, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ delay: 0.25, ...CQ_SPRING.snappy }}
-                      style={{ width: "68px", height: "68px", flexShrink: 0 }}
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr 1fr",
+                        marginTop: "22px",
+                        padding: "14px 0",
+                        borderTop: "1px solid rgba(250,247,240,0.12)",
+                        borderBottom: "1px solid rgba(250,247,240,0.12)",
+                      }}
                     >
-                      {mascotReady}
-                    </motion.div>
-                  )}
-                </div>
+                      <div>
+                        <div style={{ fontSize: "22px", fontWeight: 800 }}>
+                          <AnimatedNumber value={activeDays} duration={800} delay={400} />
+                        </div>
+                        <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.1em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
+                          DAYS LEFT
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          textAlign: "center",
+                          borderLeft: "1px solid rgba(250,247,240,0.12)",
+                          borderRight: "1px solid rgba(250,247,240,0.12)",
+                        }}
+                      >
+                        <div style={{ fontSize: "22px", fontWeight: 800 }}>
+                          <AnimatedNumber value={dailyMins} duration={800} delay={520} />
+                          <span style={{ fontSize: "14px", fontWeight: 700, marginLeft: "2px" }}>m</span>
+                        </div>
+                        <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.1em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
+                          PER DAY
+                        </div>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: "22px", fontWeight: 800 }}>{goal.value}</div>
+                        <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.1em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
+                          {goal.label}
+                        </div>
+                      </div>
+                    </div>
 
-                {/* 3 Iconic Card Stats (Clean Hairline Row) */}
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr 1fr",
-                    borderTop: "1px solid rgba(250,247,240,0.14)",
-                    borderBottom: "1px solid rgba(250,247,240,0.14)",
-                    padding: "16px 0",
-                    marginBottom: "18px",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: "22px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
-                      {activeDays}d
-                    </div>
-                    <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.09em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
-                      COUNTDOWN
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "10px",
+                        marginTop: "14px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 600,
+                          color: "rgba(250,247,240,0.78)",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          minWidth: 0,
+                        }}
+                      >
+                        {passSubjects.join(" · ")}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "9.5px",
+                          fontWeight: 700,
+                          letterSpacing: "0.12em",
+                          color: "rgba(250,247,240,0.5)",
+                          flexShrink: 0,
+                        }}
+                      >
+                        VALID TO {examDateLabel.toUpperCase()}
+                      </span>
                     </div>
                   </div>
-                  <div style={{ textAlign: "center", borderLeft: "1px solid rgba(250,247,240,0.12)", borderRight: "1px solid rgba(250,247,240,0.12)" }}>
-                    <div style={{ fontSize: "22px", fontWeight: 800, color: "#FAB008", fontVariantNumeric: "tabular-nums" }}>
-                      {dailyMins}m
-                    </div>
-                    <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.09em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
-                      PER DAY
-                    </div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: "20px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
-                      {targetMetric}
-                    </div>
-                    <div style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.08em", color: "rgba(250,247,240,0.55)", marginTop: "3px" }}>
-                      {targetLabel}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Clean Subject Line (Zero Pill Soup) */}
-                <div
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    color: "rgba(250, 247, 240, 0.86)",
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {displaySubjects.map((s, idx) => (
-                    <span key={s}>
-                      {s}
-                      {idx < displaySubjects.length - 1 && (
-                        <span style={{ color: "#FAB008", margin: "0 7px" }}>·</span>
-                      )}
-                    </span>
-                  ))}
-                </div>
+                </motion.div>
               </motion.div>
 
-              {/* One Crisp Architectural Action Button */}
               <motion.button
                 type="button"
                 disabled={saving}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.28, duration: 0.35, ease: CQ_EASE }}
+                transition={{ delay: 1.3, duration: 0.4, ease: CQ_EASE }}
                 onClick={(e) => {
                   e.stopPropagation();
                   safeVibrate(14);
@@ -631,10 +846,11 @@ export function PlanRevealCinema({
                 style={{
                   width: "100%",
                   height: "56px",
+                  marginTop: "22px",
                   borderRadius: "16px",
                   border: "none",
-                  background: "#083A38",
-                  color: "#FAF7F0",
+                  background: INK,
+                  color: IVORY,
                   fontSize: "16.5px",
                   fontWeight: 800,
                   cursor: saving ? "wait" : "pointer",
@@ -646,24 +862,22 @@ export function PlanRevealCinema({
                   gap: "10px",
                 }}
               >
-                <span>{saving ? "Opening Classroom…" : "Begin Day 1"}</span>
-                <span style={{ color: "#FAB008" }}>→</span>
+                <span>{saving ? "Opening your classroom…" : "Begin Day 1"}</span>
+                <span style={{ color: GOLD }}>→</span>
               </motion.button>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
-      </div>
+        </div>
+      </LayoutGroup>
 
-      {/* Subtle Tap Cue on Beats 0 & 1 */}
       <div
         style={{
-          height: "20px",
+          height: "18px",
           fontSize: "12px",
           fontWeight: 600,
-          color: beat < 2 ? "rgba(250, 247, 240, 0.38)" : "transparent",
-          letterSpacing: "0.04em",
-          position: "relative",
-          zIndex: 2,
+          color: SLATE,
+          opacity: scene < 2 ? 0.55 : 0,
+          transition: "opacity 0.3s ease",
         }}
       >
         Tap to continue

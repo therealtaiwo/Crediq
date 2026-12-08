@@ -28,6 +28,269 @@ function safeVibrate(pattern) {
   } catch {}
 }
 
+// ─── 0 kB PROCEDURAL WEB AUDIO ENGINE (Respects browser autoplay & silent mode) ─
+let _cqAudioCtx = null;
+function getAudioCtx() {
+  try {
+    if (typeof window === "undefined") return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!_cqAudioCtx) _cqAudioCtx = new Ctx();
+    if (_cqAudioCtx.state === "suspended") {
+      _cqAudioCtx.resume().catch(() => {});
+    }
+    return _cqAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
+function playCrediQSound(kind) {
+  const ctx = getAudioCtx();
+  if (!ctx || ctx.state !== "running") return;
+  const now = ctx.currentTime;
+
+  try {
+    if (kind === "tick") {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(980, now);
+      osc.frequency.exponentialRampToValueAtTime(380, now + 0.022);
+      gain.gain.setValueAtTime(0.032, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.026);
+    } else if (kind === "chime") {
+      // Crisp warm marimba chime when the gold clock sliver draws
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.06);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.055 : 0.035, now + idx * 0.06 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.06);
+        osc.stop(now + idx * 0.06 + 0.45);
+      });
+    } else if (kind === "seal") {
+      // Deep resonant wax-seal thud + warm major-9th CrediQ chord bloom
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(118, now);
+      sub.frequency.exponentialRampToValueAtTime(42, now + 0.13);
+      subGain.gain.setValueAtTime(0.11, now);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+      sub.connect(subGain);
+      subGain.connect(ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.16);
+
+      [261.63, 392.0, 493.88, 587.33].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const t0 = now + 0.04 + idx * 0.03;
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.028, t0 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.68);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.72);
+      });
+    }
+  } catch {}
+}
+
+// ─── WHATSAPP-READY SCHOLAR PASS PNG RENDERER (1080×1350 Portrait) ───────────
+async function renderScholarPassPng({
+  firstName,
+  passLine,
+  activeDays,
+  isBoth,
+  dailyMins,
+  goal,
+  passSubjects,
+  validUntilLabel,
+}) {
+  const W = 1080;
+  const H = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  const roundRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  // Warm CrediQ Cream background
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top editorial wordmark
+  ctx.fillStyle = "#0B4644";
+  ctx.font = "800 44px Onest, system-ui, sans-serif";
+  ctx.textAlign = "center";
+  const brand = "CrediQ";
+  const bw = ctx.measureText(brand).width;
+  ctx.fillText(brand, W / 2 - 8, 128);
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(".", W / 2 + bw / 2 - 2, 128);
+
+  ctx.fillStyle = "#56645E";
+  ctx.font = "600 24px Onest, system-ui, sans-serif";
+  ctx.fillText("JAMB UTME & JUPEB STUDY COACH", W / 2, 174);
+
+  // Main Deep Teal Pass Card
+  const cx = 74;
+  const cy = 240;
+  const cw = W - 148;
+  const ch = 850;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(11, 70, 68, 0.24)";
+  ctx.shadowBlur = 54;
+  ctx.shadowOffsetY = 24;
+  roundRect(cx, cy, cw, ch, 48);
+  const grad = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
+  grad.addColorStop(0, "#0B4644");
+  grad.addColorStop(1, "#073331");
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  // Clip card internals for guilloche rings
+  ctx.save();
+  roundRect(cx, cy, cw, ch, 48);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(255, 252, 243, 0.06)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    ctx.beginPath();
+    ctx.ellipse(cx + cw - 70, cy + 70, 60 + i * 38, 40 + i * 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Gold Q Seal top-right
+  ctx.save();
+  ctx.translate(cx + cw - 110, cy + 110);
+  ctx.rotate(-0.1);
+  ctx.beginPath();
+  ctx.arc(0, 0, 52, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(250, 176, 8, 0.1)";
+  ctx.fill();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = "#FAB008";
+  ctx.stroke();
+  ctx.fillStyle = "#FAB008";
+  ctx.font = "800 48px Onest, system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Q", 0, 3);
+  ctx.restore();
+
+  // Eyebrow
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#FAB008";
+  ctx.font = "800 26px Onest, system-ui, sans-serif";
+  ctx.fillText("★  CREDIQ SCHOLAR PASS", cx + 64, cy + 104);
+
+  // Scholar Name
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 84px Onest, system-ui, sans-serif";
+  ctx.fillText(firstName, cx + 64, cy + 230);
+  const nw = ctx.measureText(firstName).width;
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(".", cx + 64 + nw + 4, cy + 230);
+
+  // Pass Track Line
+  ctx.fillStyle = "rgba(255, 252, 243, 0.82)";
+  ctx.font = "600 30px Onest, system-ui, sans-serif";
+  ctx.fillText(passLine, cx + 64, cy + 286);
+
+  // Divider lines
+  ctx.strokeStyle = "rgba(255, 252, 243, 0.16)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx + 64, cy + 362);
+  ctx.lineTo(cx + cw - 64, cy + 362);
+  ctx.moveTo(cx + 64, cy + 548);
+  ctx.lineTo(cx + cw - 64, cy + 548);
+  ctx.stroke();
+
+  // 3 Stats
+  const colW = (cw - 128) / 3;
+  const stats = [
+    { val: `${activeDays}d`, lbl: isBoth ? "TO UTME" : "DAYS LEFT", color: "#FFFFFF" },
+    { val: `${dailyMins}m`, lbl: "PER DAY", color: "#FAB008" },
+    { val: goal.value, lbl: goal.label, color: "#FFFFFF" },
+  ];
+  stats.forEach((st, idx) => {
+    const xPos = cx + 64 + idx * colW + (idx === 0 ? 0 : idx === 1 ? colW / 2 : colW);
+    ctx.textAlign = idx === 0 ? "left" : idx === 1 ? "center" : "right";
+    ctx.fillStyle = st.color;
+    ctx.font = "800 54px Onest, system-ui, sans-serif";
+    ctx.fillText(st.val, xPos, cy + 450);
+    ctx.fillStyle = "rgba(255, 252, 243, 0.62)";
+    ctx.font = "700 22px Onest, system-ui, sans-serif";
+    ctx.fillText(st.lbl, xPos, cy + 498);
+  });
+
+  // Subjects wrapped cleanly
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.92)";
+  ctx.font = "600 28px Onest, system-ui, sans-serif";
+  const subjText = passSubjects.join("  ·  ");
+  const maxW = cw - 128;
+  const words = subjText.split(" ");
+  let line = "";
+  let yLine = cy + 628;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(test).width > maxW && line) {
+      ctx.fillText(line, cx + 64, yLine);
+      line = words[i];
+      yLine += 42;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, cx + 64, yLine);
+
+  // Valid Through Footer inside card
+  ctx.fillStyle = "rgba(255, 252, 243, 0.56)";
+  ctx.font = "700 22px Onest, system-ui, sans-serif";
+  ctx.fillText(`VALID THROUGH ${validUntilLabel.toUpperCase()}`, cx + 64, cy + ch - 68);
+
+  // Bottom signature outside card
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#0B4644";
+  ctx.font = "700 26px Onest, system-ui, sans-serif";
+  ctx.fillText("One sliver of your day. Built on CrediQ.", W / 2, 1185);
+  ctx.fillStyle = "#56645E";
+  ctx.font = "600 22px Onest, system-ui, sans-serif";
+  ctx.fillText("credi-q.vercel.app", W / 2, 1230);
+
+  return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
+}
+
 /**
  * Smoothly animates a numeric value using requestAnimationFrame with ease-out quartic curve.
  */
@@ -82,6 +345,7 @@ export function AnimatedNumber({
           if (milestone > lastTickMilestone) {
             lastTickMilestone = milestone;
             safeVibrate(8);
+            playCrediQSound("tick");
           }
         }
 
@@ -189,6 +453,7 @@ export function PlanRevealCinema({
 }) {
   const reduce = useReducedMotion();
   const [scene, setScene] = useState(0);
+  const [shareState, setShareState] = useState("idle"); // "idle" | "saving" | "saved"
 
   // Official CrediQ designSystem.css tokens
   const PRIMARY = "#0B4644";
@@ -257,15 +522,68 @@ export function PlanRevealCinema({
   }, [scene]);
 
   useEffect(() => {
-    if (scene !== 2) return;
-    const t = setTimeout(() => safeVibrate([16, 38, 22]), 760);
-    return () => clearTimeout(t);
+    if (scene === 1) {
+      const t = setTimeout(() => playCrediQSound("chime"), 720);
+      return () => clearTimeout(t);
+    }
+    if (scene === 2) {
+      const t = setTimeout(() => {
+        safeVibrate([16, 38, 22]);
+        playCrediQSound("seal");
+      }, 740);
+      return () => clearTimeout(t);
+    }
   }, [scene]);
 
   const advance = () => {
+    getAudioCtx();
     if (scene < 2) {
       safeVibrate(10);
+      playCrediQSound("tick");
       setScene((s) => Math.min(2, s + 1));
+    }
+  };
+
+  const handleSharePass = async (e) => {
+    e.stopPropagation();
+    if (shareState === "saving") return;
+    setShareState("saving");
+    safeVibrate(10);
+    try {
+      const blob = await renderScholarPassPng({
+        firstName,
+        passLine,
+        activeDays,
+        isBoth,
+        dailyMins,
+        goal,
+        passSubjects,
+        validUntilLabel,
+      });
+      if (!blob) throw new Error("Canvas export failed");
+      const filename = `CrediQ-Scholar-Pass-${firstName}.png`;
+      const file = new File([blob], filename, { type: "image/png" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `${firstName}'s CrediQ Scholar Pass`,
+          text: `${activeDays} days left · ${dailyMins} mins/day on CrediQ.`,
+        });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+      setShareState("saved");
+      setTimeout(() => setShareState("idle"), 2600);
+    } catch {
+      setShareState("idle");
     }
   };
 
@@ -910,6 +1228,52 @@ export function PlanRevealCinema({
                     </motion.button>
                   </div>
                 </motion.div>
+              </motion.div>
+
+              {/* Subtle 1-Tap Save / Share Pass Button (WhatsApp Status Ready) */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 1.15, duration: 0.35, ease: CQ_EASE }}
+                style={{ display: "flex", justifyContent: "center", marginTop: "14px" }}
+              >
+                <button
+                  type="button"
+                  onClick={handleSharePass}
+                  className="btn-press"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    background: "#FFFFFF",
+                    border: `1px solid ${BORDER}`,
+                    borderRadius: "999px",
+                    padding: "9px 18px",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                    color: PRIMARY,
+                    cursor: shareState === "saving" ? "wait" : "pointer",
+                    fontFamily: "var(--cq-font, 'Onest', sans-serif)",
+                    boxShadow: "0 2px 8px rgba(11, 70, 68, 0.05)",
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M4 12V20C4 20.55 4.45 21 5 21H19C19.55 21 20 20.55 20 20V12M16 6L12 2L8 6M12 2V15"
+                      stroke={PRIMARY}
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>
+                    {shareState === "saving"
+                      ? "Creating Pass…"
+                      : shareState === "saved"
+                      ? "Pass Ready ✓"
+                      : "Share / Save My Pass"}
+                  </span>
+                </button>
               </motion.div>
             </div>
           )}

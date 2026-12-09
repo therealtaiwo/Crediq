@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="174" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">BIOLOGY · CELL &amp; ORGAN</text>
+  <ellipse cx="200" cy="126" rx="118" ry="70" fill="#E6F4EC" stroke="#0B4644" stroke-width="2.6"/>
+  <ellipse cx="200" cy="126" rx="104" ry="58" fill="#FFFFFF" stroke="#16684A" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <circle cx="176" cy="118" r="24" fill="#0B4644"/>
+  <circle cx="176" cy="118" r="9" fill="#FAB008"/>
+  <ellipse cx="248" cy="134" rx="28" ry="16" fill="#FDF3D7" stroke="#FAB008" stroke-width="2"/>
+  <g font-family="Onest,sans-serif" font-size="11.5" font-weight="800" fill="#0B4644">
+    <line x1="176" y1="94" x2="122" y2="62" stroke="#0B4644" stroke-width="1.6"/><text x="96" y="60">I</text>
+    <line x1="248" y1="118" x2="296" y2="68" stroke="#0B4644" stroke-width="1.6"/><text x="302" y="68">II</text>
+    <line x1="296" y1="146" x2="342" y2="162" stroke="#0B4644" stroke-width="1.6"/><text x="348" y="166">III</text>
+    <line x1="138" y1="168" x2="96" y2="190" stroke="#0B4644" stroke-width="1.6"/><text x="78" y="194">IV</text>
+  </g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="125" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">ECONOMICS · PPF</text>
+  <line x1="58" y1="184" x2="354" y2="184" stroke="#0B4644" stroke-width="2.4"/>
+  <line x1="58" y1="46" x2="58" y2="184" stroke="#0B4644" stroke-width="2.4"/>
+  <path d="M58,64 Q248,68 312,184" fill="#E6F4EC" fill-opacity="0.55" stroke="#16684A" stroke-width="3.2"/>
+  <circle cx="196" cy="96" r="5.5" fill="#FAB008" stroke="#0B4644" stroke-width="1.8"/>
+  <circle cx="146" cy="144" r="5" fill="#0B4644"/>
+  <circle cx="276" cy="84" r="5" fill="#C93B2B"/>
+  <g font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#0B4644">
+    <text x="206" y="94">Efficient</text><text x="154" y="148">Inefficient</text><text x="284" y="88" fill="#C93B2B">Unattainable</text>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="139" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">MATHS · PIE CHART</text>
+  <circle cx="164" cy="122" r="72" fill="#E6F4EC" stroke="#0B4644" stroke-width="2.4"/>
+  <path d="M164,122 L164,50 A72,72 0 0,1 232,96 Z" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <line x1="164" y1="122" x2="218" y2="172" stroke="#0B4644" stroke-width="2"/>
+  <line x1="164" y1="122" x2="96" y2="146" stroke="#0B4644" stroke-width="2"/>
+  <text x="256" y="116" font-family="Onest,sans-serif" font-size="12.5" font-weight="800" fill="#0B4644">Total = 360°</text>
+  <text x="256" y="140" font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#B47800">Sector Angle x°</text>
+</svg>

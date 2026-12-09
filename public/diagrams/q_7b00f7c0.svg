@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="139" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">BIOLOGY · ANATOMY</text>
+  <rect x="74" y="48" width="252" height="148" rx="26" fill="#FFFFFF" stroke="#0B4644" stroke-width="2.4"/>
+  <path d="M132,124 C132,84 188,84 188,124 C188,164 244,164 244,124" fill="none" stroke="#16684A" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="132" cy="124" r="14" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <circle cx="244" cy="124" r="14" fill="#E6F4EC" stroke="#0B4644" stroke-width="2"/>
+  <g font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#0B4644" text-anchor="middle">
+    <text x="132" y="128">I</text><text x="188" y="114">II</text><text x="244" y="128">III</text><text x="292" y="166">IV</text>
+  </g>
+</svg>

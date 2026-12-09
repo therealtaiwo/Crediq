@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="153" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">CHEMISTRY · ORGANIC</text>
+  <polygon points="154,84 200,58 246,84 246,136 200,162 154,136" fill="#E6F4EC" stroke="#0B4644" stroke-width="2.8"/>
+  <circle cx="200" cy="110" r="28" fill="none" stroke="#16684A" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <line x1="246" y1="84" x2="294" y2="62" stroke="#0B4644" stroke-width="2.6"/>
+  <circle cx="304" cy="58" r="14" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <text x="304" y="63" text-anchor="middle" font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#0B4644">R</text>
+  <text x="200" y="196" text-anchor="middle" font-family="Onest,sans-serif" font-size="12" font-weight="700" fill="#56645E">Structural / Functional Group Diagram</text>
+</svg>

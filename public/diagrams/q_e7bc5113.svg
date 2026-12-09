@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="146" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">MATHS · STATISTICS</text>
+  <line x1="48" y1="184" x2="366" y2="184" stroke="#0B4644" stroke-width="2.2"/>
+  <line x1="48" y1="48" x2="48" y2="184" stroke="#0B4644" stroke-width="2.2"/>
+  <g stroke="#0B4644" stroke-width="1.8">
+    <rect x="64" y="138" width="46" height="46" fill="#DCE5D0"/>
+    <rect x="116" y="108" width="46" height="76" fill="#16684A"/>
+    <rect x="168" y="72" width="46" height="112" fill="#FAB008"/>
+    <rect x="220" y="98" width="46" height="86" fill="#16684A"/>
+    <rect x="272" y="130" width="46" height="54" fill="#DCE5D0"/>
+  </g>
+</svg>

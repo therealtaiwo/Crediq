@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="209" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">ECONOMICS · DEMAND &amp; SUPPLY</text>
+  <line x1="58" y1="184" x2="354" y2="184" stroke="#0B4644" stroke-width="2.4"/>
+  <line x1="58" y1="46" x2="58" y2="184" stroke="#0B4644" stroke-width="2.4"/>
+  <line x1="94" y1="62" x2="312" y2="168" stroke="#16684A" stroke-width="3.2"/>
+  <line x1="94" y1="168" x2="312" y2="62" stroke="#FAB008" stroke-width="3.2"/>
+  <circle cx="203" cy="115" r="5.5" fill="#0B4644"/>
+  <line x1="58" y1="115" x2="203" y2="115" stroke="#56645E" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <line x1="203" y1="115" x2="203" y2="184" stroke="#56645E" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <g font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#0B4644">
+    <text x="26" y="58">Price</text><text x="322" y="202">Qty</text>
+    <text x="34" y="119">Pₑ</text><text x="196" y="202">Qₑ</text>
+    <text x="316" y="168" fill="#16684A">D</text><text x="316" y="64" fill="#B47800">S</text>
+  </g>
+</svg>

@@ -674,10 +674,10 @@ button, input, select, textarea {
 }
 
 /* Floating Bottom Nav & Desktop Sidebar */
-[data-theme="dark"] .cq-bottom-nav-pill {
-  background: rgba(10, 31, 30, 0.94);
-  border-color: rgba(255, 252, 243, 0.1);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+[data-theme="dark"] .cq-bottom-nav-inner {
+  background: rgba(10, 31, 30, 0.96);
+  border-color: rgba(255, 252, 243, 0.11);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
 }
 
 [data-theme="dark"] .cq-nav-btn {
@@ -809,9 +809,34 @@ button, input, select, textarea {
   fill: #E8F3EE;
 }
 
+/* UNIVERSAL GOLD-CONTRAST LAW: Any text or CrediQ icon on #FAB008 Gold MUST stay solid Deep Teal #0B4644 */
+[data-theme="dark"] .cq-nbs-cta,
+[data-theme="dark"] .cq-nbs-cta *,
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"],
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] *,
+[data-theme="dark"] [style*="background-color: rgb(250, 176, 8)"],
+[data-theme="dark"] [style*="background-color: rgb(250, 176, 8)"] * {
+  color: #0B4644 !important;
+}
+
 [data-theme="dark"] .cq-nbs-cta svg [stroke="#0B4644"],
-[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] svg [stroke="#0B4644"] {
-  stroke: #0B4644;
+[data-theme="dark"] .cq-nbs-cta svg [stroke="#083A38"],
+[data-theme="dark"] .cq-nbs-cta svg [stroke="currentColor"],
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] svg [stroke="#0B4644"],
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] svg [stroke="#083A38"],
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] svg [stroke="currentColor"],
+[data-theme="dark"] [style*="background-color: rgb(250, 176, 8)"] svg [stroke="#0B4644"] {
+  stroke: #0B4644 !important;
+}
+
+[data-theme="dark"] .cq-nbs-cta svg [fill="#0B4644"],
+[data-theme="dark"] .cq-nbs-cta svg [fill="#083A38"],
+[data-theme="dark"] .cq-nbs-cta svg [fill="currentColor"],
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] svg [fill="#0B4644"],
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] svg [fill="#083A38"],
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] svg [fill="currentColor"],
+[data-theme="dark"] [style*="background-color: rgb(250, 176, 8)"] svg [fill="#0B4644"] {
+  fill: #0B4644 !important;
 }
 
 [data-theme="dark"] svg [stroke="#16684A"] {

@@ -925,29 +925,33 @@ export function PlanRevealCinema({
               </motion.p>
 
               <div style={{ width: "100%", maxWidth: "288px", margin: "0 auto" }}>
-                <svg viewBox="0 0 280 24" width="100%" height="24" style={{ display: "block" }}>
-                  <line x1="12" y1="12" x2="266" y2="12" stroke={BORDER} strokeWidth="2" />
-                  <circle cx="6" cy="12" r="4.5" fill={PRIMARY} />
+                <svg viewBox="0 0 280 24" width="100%" height="24" style={{ display: "block", overflow: "visible" }}>
+                  {/* Base track */}
+                  <line x1="10" y1="12" x2="270" y2="12" stroke="var(--cq-border, #E4E8E3)" strokeWidth="2.5" strokeLinecap="round" />
+                  {/* Start dot (TODAY) */}
+                  <circle cx="10" cy="12" r="4.5" fill="var(--cq-text, #0B4644)" />
+                  {/* Animated progress line traveling across */}
                   <motion.line
-                    x1="12"
+                    x1="10"
                     y1="12"
-                    x2="266"
+                    x2="270"
                     y2="12"
-                    stroke={PRIMARY}
-                    strokeWidth="2"
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ delay: 0.6, duration: 1.15, ease: "easeInOut" }}
+                    stroke="var(--cq-text, #0B4644)"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeDasharray={260}
+                    initial={{ strokeDashoffset: 260 }}
+                    animate={{ strokeDashoffset: 0 }}
+                    transition={{ delay: 0.35, duration: 1.35, ease: CQ_EASE }}
                   />
-                  <motion.circle
-                    cx="272"
-                    cy="12"
-                    r="6"
-                    fill={GOLD}
-                    initial={{ opacity: 0, r: 0 }}
-                    animate={{ opacity: 1, r: 6 }}
-                    transition={{ delay: 1.7, duration: 0.35, ease: CQ_EASE }}
-                  />
+                  {/* Gold dot physically gliding from TODAY (10) to EXAM DAY (270) */}
+                  <motion.g
+                    initial={{ x: 0 }}
+                    animate={{ x: 260 }}
+                    transition={{ delay: 0.35, duration: 1.35, ease: CQ_EASE }}
+                  >
+                    <circle cx="10" cy="12" r="6.5" fill={GOLD} />
+                  </motion.g>
                 </svg>
                 <div
                   style={{

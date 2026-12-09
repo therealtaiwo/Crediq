@@ -569,26 +569,26 @@ button, input, select, textarea {
 
 
 /* ─── CREDIQ MIDNIGHT FOREST DARK MODE ([data-theme="dark"]) ─────────────────
- * Brand-tinted deep forest (#071A19 / #0E2B2A / #143B39) — zero harsh #000000
- * halation during late-night TDB study sessions, while keeping Cream (#FFFCF3)
- * and Signature Gold (#FAB008) razor-sharp.
+ * 3-tier Midnight Forest elevation (#061615 canvas · #0D2524 cards · #123230
+ * inset controls · #134542 hero) + full SVG, border, pill & button harmonization.
  * ─────────────────────────────────────────────────────────────────────────── */
 [data-theme="dark"] {
-  --cq-cream: #071A19;
-  --cq-cream-alt: #0B2423;
-  --cq-surface: #0E2B2A;
-  --cq-surface-subtle: #123533;
-  --cq-sage: #113432;
+  --cq-cream: #061615;
+  --cq-cream-alt: #0A2120;
+  --cq-surface: #0D2524;
+  --cq-surface-subtle: #123230;
+  --cq-sage: #113230;
   --cq-sage-border: rgba(255, 252, 243, 0.12);
   --cq-text: #FFFCF3;
-  --cq-slate: #9AB3AB;
-  --cq-border: rgba(255, 252, 243, 0.11);
-  --cq-leaf-bg: rgba(22, 104, 74, 0.24);
-  --cq-gold-soft: rgba(250, 176, 8, 0.14);
+  --cq-slate: #9BB5AD;
+  --cq-border: rgba(255, 252, 243, 0.1);
+  --cq-leaf: #4ADEB0;
+  --cq-leaf-bg: rgba(74, 222, 176, 0.14);
+  --cq-gold-soft: rgba(250, 176, 8, 0.13);
   --cq-gold-border: rgba(250, 176, 8, 0.34);
-  --cq-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.32);
-  --cq-shadow-hero: 0 18px 42px rgba(0, 0, 0, 0.44);
-  --cq-shadow-bubble: 0 6px 18px rgba(0, 0, 0, 0.35);
+  --cq-shadow-card: 0 10px 28px rgba(0, 0, 0, 0.34);
+  --cq-shadow-hero: 0 20px 48px rgba(0, 0, 0, 0.48);
+  --cq-shadow-bubble: 0 8px 22px rgba(0, 0, 0, 0.38);
   color-scheme: dark;
 }
 
@@ -596,8 +596,8 @@ button, input, select, textarea {
 [data-theme="dark"] .cq-page-shell,
 [data-theme="dark"] .cq-cloud-bg,
 [data-theme="dark"] .cq-content-wrap {
-  background-color: var(--cq-cream) !important;
-  color: var(--cq-text);
+  background-color: #061615 !important;
+  color: #FFFCF3;
 }
 
 /* Signature CrediQ sage clouds glowing softly in Midnight Forest */
@@ -625,13 +625,13 @@ button, input, select, textarea {
 }
 
 [data-theme="dark"] .cq-exam-pill {
-  background: #113432;
+  background: #113230;
   border-color: rgba(255, 252, 243, 0.12);
   color: #FFFCF3;
 }
 
 [data-theme="dark"] .cq-bell-btn {
-  background: #0E2B2A;
+  background: #0D2524;
   border-color: rgba(255, 252, 243, 0.12);
   color: #FFFCF3;
 }
@@ -651,22 +651,33 @@ button, input, select, textarea {
 
 /* Elevated Hero NBS Card */
 [data-theme="dark"] .cq-nbs-card {
-  background: linear-gradient(155deg, #12423F 0%, #0B2D2B 100%);
-  border: 1px solid rgba(250, 176, 8, 0.22);
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
+  background: linear-gradient(155deg, #134542 0%, #0B2E2C 100%);
+  border: 1px solid rgba(250, 176, 8, 0.28);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
 }
 
-/* Subject Cards */
+/* Subject Cards & Jewel-Like Dark Subject Icon Badges */
 [data-theme="dark"] .cq-subject-card {
-  background: #0E2B2A;
-  border-color: rgba(255, 252, 243, 0.1);
+  background: #0D2524 !important;
+  border-color: rgba(255, 252, 243, 0.1) !important;
+}
+
+[data-theme="dark"] .cq-subject-icon-wrap {
+  background: rgba(250, 176, 8, 0.11) !important;
+  border: 1px solid rgba(250, 176, 8, 0.2) !important;
+  color: #FFFCF3 !important;
+}
+
+[data-theme="dark"] .cq-subject-icon-wrap svg [stroke],
+[data-theme="dark"] .cq-subject-icon-wrap svg [fill]:not([fill="none"]) {
+  stroke: #E8F3EE !important;
 }
 
 /* Floating Bottom Nav & Desktop Sidebar */
 [data-theme="dark"] .cq-bottom-nav-pill {
-  background: rgba(11, 36, 35, 0.94);
+  background: rgba(10, 31, 30, 0.94);
   border-color: rgba(255, 252, 243, 0.1);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
 }
 
 [data-theme="dark"] .cq-nav-btn {
@@ -683,24 +694,90 @@ button, input, select, textarea {
 }
 
 [data-theme="dark"] .cq-sidebar {
-  background: #092120 !important;
+  background: #081D1C !important;
   border-right-color: rgba(255, 252, 243, 0.08) !important;
 }
 
-/* Harmonize inline-styled light cards, inputs & text across Study, Tests, Progress, Profile & Auth */
+/* ── TIER 1 LIGHT CARDS -> MIDNIGHT ELEVATED CARDS (#0D2524) ─────────────── */
 [data-theme="dark"] [style*="background: rgb(255, 255, 255)"],
 [data-theme="dark"] [style*="background-color: rgb(255, 255, 255)"] {
-  background: #0E2B2A !important;
+  background: #0D2524 !important;
+}
+
+/* ── TIER 2 LIGHT CANVAS / SUBTLE INSETS / INPUTS -> #123230 ────────────── */
+[data-theme="dark"] [style*="background: rgb(255, 252, 243)"],
+[data-theme="dark"] [style*="background: rgb(250, 247, 240)"],
+[data-theme="dark"] [style*="background: rgb(250, 251, 249)"],
+[data-theme="dark"] [style*="background: rgb(244, 246, 243)"],
+[data-theme="dark"] [style*="background: rgb(247, 244, 234)"],
+[data-theme="dark"] [style*="background: rgb(232, 239, 234)"],
+[data-theme="dark"] [style*="background: rgb(230, 244, 236)"],
+[data-theme="dark"] [style*="background: rgb(237, 243, 239)"],
+[data-theme="dark"] [style*="background: rgb(233, 239, 234)"],
+[data-theme="dark"] [style*="background: rgb(220, 227, 221)"],
+[data-theme="dark"] [style*="background: rgb(244, 247, 244)"],
+[data-theme="dark"] [style*="background: rgb(228, 232, 227)"],
+[data-theme="dark"] [style*="background: rgb(216, 221, 217)"],
+[data-theme="dark"] [style*="background: rgb(230, 236, 232)"],
+[data-theme="dark"] [style*="background: rgb(232, 236, 232)"],
+[data-theme="dark"] [style*="background: rgb(248, 250, 248)"],
+[data-theme="dark"] [style*="background: rgb(239, 236, 225)"],
+[data-theme="dark"] [style*="background: rgb(227, 234, 229)"],
+[data-theme="dark"] [style*="background: rgb(245, 242, 231)"],
+[data-theme="dark"] [style*="background: rgb(251, 248, 237)"] {
+  background: #123230 !important;
+}
+
+/* ── WARM GOLD & ERROR CALLOUT TINTS IN DARK MODE ───────────────────────── */
+[data-theme="dark"] [style*="background: rgb(253, 243, 215)"],
+[data-theme="dark"] [style*="background: rgb(255, 253, 246)"],
+[data-theme="dark"] [style*="background: rgb(253, 249, 236)"],
+[data-theme="dark"] [style*="background: rgb(255, 253, 247)"] {
+  background: rgba(250, 176, 8, 0.13) !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(253, 236, 236)"] {
+  background: rgba(224, 82, 70, 0.16) !important;
+}
+
+/* ── ELEVATE PRIMARY DARK-TEAL BUTTONS SO THEY POP ABOVE #0D2524 CARDS ──── */
+[data-theme="dark"] button[style*="background: rgb(11, 70, 68)"],
+[data-theme="dark"] button[style*="background: rgb(8, 58, 56)"] {
+  background: #175C57 !important;
+  border-color: rgba(250, 176, 8, 0.34) !important;
+  color: #FFFCF3 !important;
+}
+
+/* ── HARMONIZE ALL LIGHT CHALKY BORDERS -> WHISPER-SOFT DARK HAIRLINES ──── */
+[data-theme="dark"] [style*="rgb(228, 232, 227)"],
+[data-theme="dark"] [style*="rgb(236, 231, 219)"],
+[data-theme="dark"] [style*="rgb(236, 238, 235)"],
+[data-theme="dark"] [style*="rgb(213, 224, 215)"],
+[data-theme="dark"] [style*="rgb(220, 227, 221)"],
+[data-theme="dark"] [style*="rgb(232, 236, 231)"],
+[data-theme="dark"] [style*="rgb(238, 242, 238)"],
+[data-theme="dark"] [style*="rgb(230, 236, 232)"],
+[data-theme="dark"] [style*="rgb(220, 229, 221)"],
+[data-theme="dark"] [style*="rgb(220, 229, 223)"],
+[data-theme="dark"] [style*="rgb(229, 232, 227)"],
+[data-theme="dark"] [style*="rgb(234, 231, 220)"],
+[data-theme="dark"] [style*="rgb(221, 216, 199)"] {
   border-color: rgba(255, 252, 243, 0.11) !important;
 }
 
-[data-theme="dark"] [style*="background: rgb(255, 252, 243)"],
-[data-theme="dark"] [style*="background: rgb(250, 247, 240)"],
-[data-theme="dark"] [style*="background: rgb(244, 246, 243)"],
-[data-theme="dark"] [style*="background: rgb(247, 244, 234)"] {
-  background: #0B2423 !important;
+[data-theme="dark"] [style*="rgb(242, 215, 148)"],
+[data-theme="dark"] [style*="rgb(240, 200, 105)"] {
+  border-color: rgba(250, 176, 8, 0.36) !important;
 }
 
+/* Active selected card borders (#0B4644 / #083A38 / #16684A) glow Gold in Dark Mode */
+[data-theme="dark"] button[style*="solid rgb(8, 58, 56)"]:not([style*="background: rgb(8, 58, 56)"]),
+[data-theme="dark"] button[style*="solid rgb(11, 70, 68)"]:not([style*="background: rgb(11, 70, 68)"]),
+[data-theme="dark"] button[style*="solid rgb(22, 104, 74)"] {
+  border-color: #FAB008 !important;
+}
+
+/* ── TYPOGRAPHY CONTRAST (NEVER TOUCH DARK TEXT ON GOLD #FAB008 BUTTONS) ── */
 [data-theme="dark"] [style*="color: rgb(11, 70, 68)"]:not(.cq-nbs-cta):not([style*="background: rgb(250, 176, 8)"]),
 [data-theme="dark"] [style*="color: rgb(8, 58, 56)"]:not(.cq-nbs-cta):not([style*="background: rgb(250, 176, 8)"]) {
   color: #FFFCF3 !important;
@@ -708,7 +785,55 @@ button, input, select, textarea {
 
 [data-theme="dark"] [style*="color: rgb(86, 100, 94)"],
 [data-theme="dark"] [style*="color: rgb(92, 90, 84)"] {
-  color: #9AB3AB !important;
+  color: #9BB5AD !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(22, 104, 74)"] {
+  color: #4ADEB0 !important;
+}
+
+[data-theme="dark"] [style*="color: rgb(180, 120, 0)"],
+[data-theme="dark"] [style*="color: rgb(184, 126, 0)"],
+[data-theme="dark"] [style*="color: rgb(158, 106, 0)"] {
+  color: #FAB008 !important;
+}
+
+/* ── ALL 227+ INLINE SVG ICONS & TOPIC DIAGRAMS IN DARK MODE ────────────── */
+[data-theme="dark"] svg [stroke="#0B4644"],
+[data-theme="dark"] svg [stroke="#083A38"] {
+  stroke: #E8F3EE;
+}
+
+[data-theme="dark"] svg [fill="#0B4644"],
+[data-theme="dark"] svg [fill="#083A38"] {
+  fill: #E8F3EE;
+}
+
+[data-theme="dark"] .cq-nbs-cta svg [stroke="#0B4644"],
+[data-theme="dark"] [style*="background: rgb(250, 176, 8)"] svg [stroke="#0B4644"] {
+  stroke: #0B4644;
+}
+
+[data-theme="dark"] svg [stroke="#16684A"] {
+  stroke: #4ADEB0;
+}
+
+[data-theme="dark"] svg [fill="#16684A"] {
+  fill: #4ADEB0;
+}
+
+[data-theme="dark"] svg [stroke="#56645E"] {
+  stroke: #9BB5AD;
+}
+
+[data-theme="dark"] svg [fill="#FBF8ED"],
+[data-theme="dark"] svg [fill="#E6F4EC"],
+[data-theme="dark"] svg [fill="#E3F2EA"],
+[data-theme="dark"] svg [fill="#FDF3D7"],
+[data-theme="dark"] svg [fill="#FFFDF6"],
+[data-theme="dark"] svg [fill="#DCE5D0"],
+[data-theme="dark"] svg [fill="#DCE5DF"] {
+  fill: #123230;
 }
 
 /* Keep KaTeX math crisp in Dark Mode */
@@ -725,5 +850,5 @@ button, input, select, textarea {
 
 [data-theme="dark"] input::placeholder,
 [data-theme="dark"] textarea::placeholder {
-  color: rgba(154, 179, 171, 0.72) !important;
+  color: rgba(155, 181, 173, 0.72) !important;
 }

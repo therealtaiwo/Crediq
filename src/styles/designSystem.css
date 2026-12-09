@@ -740,6 +740,24 @@ button, input, select, textarea {
   background: rgba(224, 82, 70, 0.16) !important;
 }
 
+/* Correct answer options & AI walkthrough emerald callouts (#EEF7F1) */
+[data-theme="dark"] [style*="background: rgb(238, 247, 241)"],
+[data-theme="dark"] [style*="background-color: rgb(238, 247, 241)"] {
+  background: rgba(22, 104, 74, 0.24) !important;
+  border-color: #34D399 !important;
+  color: #FFFCF3 !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(238, 247, 241)"] *,
+[data-theme="dark"] [style*="background-color: rgb(238, 247, 241)"] * {
+  color: #FFFCF3 !important;
+}
+
+[data-theme="dark"] [style*="background: rgb(238, 247, 241)"] svg [stroke="#0B4644"],
+[data-theme="dark"] [style*="background: rgb(238, 247, 241)"] svg [stroke="#16684A"] {
+  stroke: #4ADEB0 !important;
+}
+
 /* ── ELEVATE PRIMARY DARK-TEAL BUTTONS SO THEY POP ABOVE #0D2524 CARDS ──── */
 [data-theme="dark"] button[style*="background: rgb(11, 70, 68)"],
 [data-theme="dark"] button[style*="background: rgb(8, 58, 56)"] {
@@ -859,6 +877,30 @@ button, input, select, textarea {
 [data-theme="dark"] svg [fill="#DCE5D0"],
 [data-theme="dark"] svg [fill="#DCE5DF"] {
   fill: #123230;
+}
+
+/* Bespoke TopicVisualDiagram Dark Mode Harmony (keep dark tiles dark, ruler dark-slate, gold text Deep Teal) */
+[data-theme="dark"] .cq-topic-diagram {
+  background: #0D2524 !important;
+  border-color: rgba(255, 252, 243, 0.12) !important;
+}
+
+[data-theme="dark"] .cq-topic-diagram svg rect[fill="#FFFFFF"] {
+  fill: #163C39 !important;
+}
+
+[data-theme="dark"] .cq-topic-diagram svg rect[fill="#0B4644"] {
+  fill: #0B4644 !important;
+  stroke: rgba(250, 176, 8, 0.32);
+  stroke-width: 1.4;
+}
+
+[data-theme="dark"] .cq-topic-diagram svg rect[fill="#16684A"] {
+  fill: #16684A !important;
+}
+
+[data-theme="dark"] .cq-topic-diagram svg .cq-on-gold {
+  fill: #0B4644 !important;
 }
 
 /* Keep KaTeX math crisp in Dark Mode */

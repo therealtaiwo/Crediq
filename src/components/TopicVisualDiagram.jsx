@@ -106,7 +106,7 @@ export default function TopicVisualDiagram({
               </g>
             ))}
             <rect x="114" y="30" width="86" height="20" rx="5" fill="#FAB008" stroke="#0B4644" strokeWidth="2" />
-            <text x="128" y="44" fill="#0B4644" fontSize="11" fontWeight="800">0.01 cm</text>
+            <text x="128" y="44" fill="#0B4644" fontSize="11" fontWeight="800" className="cq-on-gold">0.01 cm</text>
             {/* Dimensional Balance Blocks */}
             <rect x="48" y="106" width="84" height="54" rx="12" fill="#0B4644" />
             <text x="90" y="130" textAnchor="middle" fill="#FAB008" fontSize="16" fontWeight="800">[M]</text>
@@ -897,5 +897,5 @@ export default function TopicVisualDiagram({
     }
   };
 
-  return <div style={wrapStyle}>{renderSvg()}</div>;
+  return <div className="cq-topic-diagram" style={wrapStyle}>{renderSvg()}</div>;
 }

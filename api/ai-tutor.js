@@ -86,30 +86,98 @@ async function callGroqWithFallback({ apiKey, systemPrompt, userPrompt, messages
   const conversation = messages && messages.length
     ? [{ role: "system", content: systemPrompt }, ...messages]
     : [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }];
-  const callOnce = async model => fetch(GROQ_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
+
+  const callOnce = async (model, includeReasoning) => {
+    const payload = {
       model,
       messages: conversation,
       max_tokens: maxTokens,
-      reasoning_effort: "low",
-    }),
-  });
+    };
+    if (includeReasoning) payload.reasoning_effort = "low";
+    return fetch(GROQ_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  };
 
-  let res = await callOnce(MODEL);
+  const groqCascade = [
+    { model: MODEL, reasoning: true },
+    { model: "llama-3.3-70b-versatile", reasoning: false },
+    { model: FALLBACK_MODEL, reasoning: true },
+  ];
+
+  let res = null;
   let usedFallback = false;
 
-  if (res.status === 429 && allowFallback) {
-    console.warn(`Groq 429 on ${MODEL} — retrying with ${FALLBACK_MODEL}`);
-    res = await callOnce(FALLBACK_MODEL);
-    usedFallback = true;
+  if (apiKey) {
+    for (let i = 0; i < groqCascade.length; i++) {
+      const { model, reasoning } = groqCascade[i];
+      if (i > 0 && !allowFallback) break;
+      try {
+        res = await callOnce(model, reasoning);
+        if (res.ok) {
+          usedFallback = i > 0;
+          return { res, usedFallback };
+        }
+        console.warn(`Groq ${res.status} on ${model} — trying next fallback`);
+      } catch (err) {
+        console.warn(`Groq network error on ${model}:`, err?.message);
+      }
+    }
   }
 
-  return { res, usedFallback };
+  // Final safety net: Gemini 2.5 Flash if GEMINI_API_KEY is configured
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey) {
+    try {
+      const geminiContents = (messages && messages.length
+        ? messages.map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: String(m.content || "") }],
+          }))
+        : [{ role: "user", parts: [{ text: String(userPrompt || "") }] }]
+      );
+      const gRes = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": geminiKey,
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: geminiContents,
+            generationConfig: { maxOutputTokens: maxTokens || 1400, temperature: 0.35 },
+          }),
+        }
+      );
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        const gText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        if (gText) {
+          return {
+            res: new Response(JSON.stringify({ choices: [{ message: { content: gText } }] }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }),
+            usedFallback: true,
+          };
+        }
+      }
+    } catch (err) {
+      console.warn("Gemini fallback error:", err?.message);
+    }
+  }
+
+  return {
+    res: res || new Response(JSON.stringify({ error: "No AI provider available" }), { status: 502 }),
+    usedFallback: true,
+  };
 }
 
 // Phase 1 of the follow-up learning system (see Learning Engine Architecture
@@ -376,9 +444,9 @@ export default async function handler(req, res) {
     }
   }
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    res.status(500).json({ error: "Server not configured — missing GROQ_API_KEY" });
+  const apiKey = process.env.GROQ_API_KEY || "";
+  if (!apiKey && !process.env.GEMINI_API_KEY) {
+    res.status(500).json({ error: "Server not configured — missing AI provider key" });
     return;
   }
 

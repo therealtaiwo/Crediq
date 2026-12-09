@@ -14,6 +14,12 @@ import {
   BrandStreakFlameIcon,
 } from "./CrediQIcons";
 import { getUniqueConfiguredSubjects } from "../services/nbsEngine";
+import {
+  readNotificationPrefs,
+  enableStudyNotifications,
+  updateStudyNotificationPrefs,
+  formatWatHour,
+} from "../services/pushNotifications";
 
 // ─── CURATED NIGERIAN UNIVERSITY ADMISSION & CUT-OFF DATABASE ────────────────
 const NIGERIAN_UNIVERSITIES_GUIDANCE = [
@@ -193,6 +199,36 @@ export default function ProfileNewScreen({
     }
   });
   const [tipsResetDone, setTipsResetDone] = useState(false);
+  const [pushPrefs, setPushPrefs] = useState(() => readNotificationPrefs());
+  const [pushStatusMsg, setPushStatusMsg] = useState("");
+  const [pushBusy, setPushBusy] = useState(false);
+
+  const handleTogglePush = async (nextEnabled) => {
+    setPushStatusMsg("");
+    if (!nextEnabled) {
+      const updated = await updateStudyNotificationPrefs(user?.uid, { enabled: false });
+      setPushPrefs(updated);
+      setPushStatusMsg("Study reminders paused.");
+      return;
+    }
+    setPushBusy(true);
+    try {
+      const res = await enableStudyNotifications(user?.uid, pushPrefs);
+      if (res.ok) {
+        setPushPrefs(res.prefs);
+        setPushStatusMsg(`Active — Q will nudge you at ${formatWatHour(res.prefs.studyHourWat)} WAT.`);
+      } else {
+        setPushStatusMsg(res.message || "Could not enable reminders.");
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleUpdatePushField = async (patch) => {
+    const updated = await updateStudyNotificationPrefs(user?.uid, patch);
+    setPushPrefs(updated);
+  };
 
   const isGuest = Boolean(user?.isGuest || !user?.email);
   const activeTrack = user?.examTrack || "JAMB";
@@ -713,6 +749,97 @@ export default function ProfileNewScreen({
             }}
           >
             {/* Motion Feedback Toggle */}
+            {/* TWA / PWA Smart Study Reminders */}
+            <div
+              style={{
+                padding: "16px 0",
+                borderBottom: "1px solid #ECEEEB",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "14px",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: "15.5px", fontWeight: 700, color: "#0B4644" }}>
+                    Daily Q Study Reminders
+                  </div>
+                  <div style={{ fontSize: "13px", color: "#56645E" }}>
+                    Max 1 nudge/day + 9 PM streak-saver · Quiet 10 PM–6 AM WAT
+                  </div>
+                </div>
+                <BrandToggleSwitch
+                  checked={Boolean(pushPrefs.enabled)}
+                  onChange={handleTogglePush}
+                  label="Toggle daily Q study reminders"
+                />
+              </div>
+
+              {pushPrefs.enabled && (
+                <div style={{ marginTop: "14px", display: "grid", gap: "10px" }}>
+                  <div>
+                    <div style={{ fontSize: "12px", fontWeight: 700, color: "#56645E", marginBottom: "6px" }}>
+                      Preferred Study Time (WAT)
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                      {[6, 16, 19, 20, 21].map((hr) => {
+                        const active = Number(pushPrefs.studyHourWat) === hr;
+                        return (
+                          <button
+                            key={hr}
+                            type="button"
+                            disabled={pushBusy}
+                            onClick={() => handleUpdatePushField({ studyHourWat: hr })}
+                            style={{
+                              padding: "6px 11px",
+                              borderRadius: "999px",
+                              fontSize: "12px",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              border: active ? "1.5px solid #FAB008" : "1px solid #DCE3DD",
+                              background: active ? "#FAB008" : "#F4F6F3",
+                              color: "#0B4644",
+                            }}
+                          >
+                            {formatWatHour(hr)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", fontSize: "12.5px", color: "#56645E" }}>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(pushPrefs.streakSaver)}
+                        onChange={(e) => handleUpdatePushField({ streakSaver: e.target.checked })}
+                      />
+                      9 PM Streak-Saver
+                    </label>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(pushPrefs.weakTopicRematch)}
+                        onChange={(e) => handleUpdatePushField({ weakTopicRematch: e.target.checked })}
+                      />
+                      48h Weak-Topic Rematch
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {pushStatusMsg && (
+                <div style={{ marginTop: "8px", fontSize: "12.5px", fontWeight: 600, color: "#16684A" }}>
+                  {pushStatusMsg}
+                </div>
+              )}
+            </div>
+
+            {/* Answer Motion Cues */}
             <div
               style={{
                 padding: "16px 0",

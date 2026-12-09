@@ -8294,6 +8294,17 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,resumeSession,onRe
         )}
 
         <div style={{background:"#FFFFFF",border:"1.5px solid #E4E8E3",borderRadius:22,padding:"20px 18px",marginBottom:16,boxShadow:"var(--cq-shadow-card)"}}>
+          {(q.diagramUrl||(/^(https?:\/\/|\/|data:)/i.test(String(q.imageUrl||""))))&&(
+            <div style={{marginBottom:14,borderRadius:14,overflow:"hidden",border:"1px solid #E4E8E3",background:"#FBF8ED",padding:10,display:"flex",justifyContent:"center"}}>
+              <img
+                src={q.diagramUrl||q.imageUrl}
+                alt={`Diagram for ${q.topic||q.subject||"question"}`}
+                loading="lazy"
+                style={{maxWidth:"100%",maxHeight:240,objectFit:"contain",borderRadius:8,display:"block"}}
+                onError={(e)=>{ if(e.currentTarget?.parentElement) e.currentTarget.parentElement.style.display="none"; }}
+              />
+            </div>
+          )}
           <div style={{fontSize:17,lineHeight:1.58,fontWeight:600,color:"#0B4644",whiteSpace:"pre-wrap"}}>{renderMathText(q.question,T)}</div>
         </div>
 

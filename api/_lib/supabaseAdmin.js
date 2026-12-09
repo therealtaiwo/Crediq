@@ -22,6 +22,11 @@ export const SUPABASE_SERVICE_ROLE_KEY =
 
 export const FOUNDER_EMAILS = ["taiwooloyedewrites@gmail.com", "favourwrites@gmail.com"];
 
+// 1-Switch Free Launch Mode: while enabled (default true), every signed-in scholar gets
+// full Pro access (Study Notes, AI Walkthroughs, Theory Grading, Unlimited Practice).
+// Set FREE_LAUNCH_MODE=false in Vercel env vars when ready to activate Paystack paywalls.
+export const FREE_LAUNCH_MODE = process.env.FREE_LAUNCH_MODE !== "false";
+
 /**
  * Verifies a Bearer token from `req.headers.authorization` against Supabase Auth.
  */
@@ -94,6 +99,9 @@ export async function callSupabaseRpc(fnName, args = {}, userJwt = null) {
 export async function checkLearnerPremiumStatus(learnerId, email = "", userJwt = null) {
   if (email && FOUNDER_EMAILS.includes(String(email).trim().toLowerCase())) {
     return { isPremium: true, entitlement: { source: "founder", expires_at: null } };
+  }
+  if (FREE_LAUNCH_MODE && learnerId) {
+    return { isPremium: true, entitlement: { source: "launch_free", expires_at: null } };
   }
   if (!learnerId) return { isPremium: false, entitlement: null };
 

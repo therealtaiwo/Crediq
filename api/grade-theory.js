@@ -18,9 +18,7 @@ import {
   checkLearnerPremiumStatus,
 } from "./_lib/supabaseAdmin.js";
 
-const MODEL = "gemini-3.1-flash-lite"; // confirmed non-preview string — the
-// "-preview" variant is discontinued July 9 2026, do not use it.
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
 const SYSTEM_PROMPT = `ROLE
 
@@ -185,14 +183,20 @@ export default async function handler(req, res) {
       }
     };
 
-    const aiRes = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify(requestBody),
-    });
+    let aiRes = null;
+    for (const modelName of MODELS) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+      aiRes = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(requestBody),
+      });
+      if (aiRes.ok) break;
+      console.warn(`Gemini ${aiRes.status} on ${modelName} — trying fallback`);
+    }
 
     if (!aiRes.ok) {
       const errText = await aiRes.text().catch(() => "");

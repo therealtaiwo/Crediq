@@ -79,3 +79,59 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+// ─── WEB PUSH & ANDROID TWA NOTIFICATION DELEGATION ──────────────────────────
+// Inside an Android TWA APK, Chrome automatically delegates these notifications
+// to the native CrediQ Android shell (CrediQ's Q icon & name, zero browser bar).
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "CrediQ — Time to lock in",
+    body: "Q has your next study session queued. Ready for 15 minutes?",
+    url: "/",
+    tag: "crediq-study-reminder",
+  };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    }
+  } catch {
+    try {
+      const text = event.data?.text();
+      if (text) payload.body = text;
+    } catch {}
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: payload.tag || "crediq-reminder",
+      renotify: false,
+      vibrate: [120, 60, 120],
+      data: { url: payload.url || "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          client.focus();
+          if (targetUrl !== "/" && "navigate" in client) {
+            client.navigate(targetUrl).catch(() => {});
+          }
+          return;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
+  );
+});

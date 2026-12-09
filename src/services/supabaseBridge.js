@@ -136,6 +136,10 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
       hasDiagram: Boolean(rawEv.hasDiagram || row.assetPath),
       diagramStatus: rawEv.diagramStatus || "none",
       imageUrl: row.assetPath || null,
+      diagramUrl:
+        row.assetPath && /^(https?:\/\/|\/|data:)/i.test(String(row.assetPath).trim())
+          ? String(row.assetPath).trim()
+          : null,
     };
   }
 
@@ -206,6 +210,10 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
     hasDiagram: Boolean(rawEv.hasDiagram || row.assetPath),
     diagramStatus: rawEv.diagramStatus || "none",
     imageUrl: row.assetPath || null,
+    diagramUrl:
+      row.assetPath && /^(https?:\/\/|\/|data:)/i.test(String(row.assetPath).trim())
+        ? String(row.assetPath).trim()
+        : null,
     workTitle: row.workTitle || null,
   };
 }
@@ -333,7 +341,11 @@ export async function loadLearnerFullState(authUser) {
   });
 
   const founderFlag = isFounderEmail(email) || profile.user_role === "founder";
-  const isPremium = Boolean(founderFlag || activePremiumEnt);
+  // 1-Switch Free Launch Mode: defaults to true so everyone gets full Founding Scholar access
+  // at launch. Set VITE_FREE_LAUNCH_MODE=false in Vercel env vars to enable paywalls later.
+  const freeLaunchMode = (typeof import.meta !== "undefined" && import.meta.env?.VITE_FREE_LAUNCH_MODE) !== "false";
+  const isPremium = Boolean(freeLaunchMode || founderFlag || activePremiumEnt);
+  const isLaunchFree = Boolean(freeLaunchMode && !founderFlag && !activePremiumEnt);
   const premiumExpiry = activePremiumEnt?.expires_at || null;
 
   // 3. Resolve completed sessions across tracks
@@ -407,6 +419,7 @@ export async function loadLearnerFullState(authUser) {
     isTestAccount: Boolean(profile.is_test_account),
     isAmbassador: Boolean(profile.is_ambassador),
     isPremium,
+    isLaunchFree,
     premiumExpiry,
     onboarded,
     mastery: masteryByTrack[activeExamTrack] || {},

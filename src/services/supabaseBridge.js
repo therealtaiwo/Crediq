@@ -13,6 +13,7 @@
  */
 
 import supabase from "../config/supabase.js";
+import { resolveDiagramUrl } from "../data/diagramManifest.js";
 import {
   SUPABASE_EXAM_IDS,
   EXAM_ID_TO_CODE,
@@ -135,11 +136,8 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
       modelAnswer: combinedGuide || row.explanation || "",
       hasDiagram: Boolean(rawEv.hasDiagram || row.assetPath),
       diagramStatus: rawEv.diagramStatus || "none",
-      imageUrl: row.assetPath || null,
-      diagramUrl:
-        row.assetPath && /^(https?:\/\/|\/|data:)/i.test(String(row.assetPath).trim())
-          ? String(row.assetPath).trim()
-          : null,
+      imageUrl: resolveDiagramUrl(row.assetPath) || row.assetPath || null,
+      diagramUrl: resolveDiagramUrl(row.assetPath),
     };
   }
 
@@ -209,11 +207,8 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
     difficulty: rawEv.legacyCleansing?.difficulty || "medium",
     hasDiagram: Boolean(rawEv.hasDiagram || row.assetPath),
     diagramStatus: rawEv.diagramStatus || "none",
-    imageUrl: row.assetPath || null,
-    diagramUrl:
-      row.assetPath && /^(https?:\/\/|\/|data:)/i.test(String(row.assetPath).trim())
-        ? String(row.assetPath).trim()
-        : null,
+    imageUrl: resolveDiagramUrl(row.assetPath) || row.assetPath || null,
+    diagramUrl: resolveDiagramUrl(row.assetPath),
     workTitle: row.workTitle || null,
   };
 }

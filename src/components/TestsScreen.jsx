@@ -8,6 +8,7 @@ import {
   TestModeBrandIcon,
 } from "./CrediQIcons";
 import { getCurriculumForSubject } from "../data/studyCurriculum";
+import { getFreshPracticeQuestions } from "../data/freshPracticeBank";
 import { getDaysUntilExam } from "../config/examConfig";
 import { ExamDeskBriefLoader } from "./MotionPrimitives";
 
@@ -119,8 +120,14 @@ export default function TestsScreen({
 
   const qbHasData = Object.keys(QB).length > 0;
 
-  const buildQuestionSet = (subjectName, count, topicFilter = "all") => {
+  const buildQuestionSet = (subjectName, count, topicFilter = "all", { includeFreshPractice = false } = {}) => {
     let pool = extractQuestionsForSubject(QB, subjectName);
+    if (includeFreshPractice) {
+      const fresh = getFreshPracticeQuestions(subjectName);
+      if (fresh.length > 0) {
+        pool = [...fresh, ...pool];
+      }
+    }
     if (topicFilter && topicFilter !== "all") {
       const kw = topicFilter.toLowerCase().split(/\s+/)[0];
       const filtered = pool.filter(
@@ -163,7 +170,7 @@ export default function TestsScreen({
     }
 
     if (selectedMode === "test") {
-      const qs = buildQuestionSet(selectedSubject, 30);
+      const qs = buildQuestionSet(selectedSubject, 30, "all", { includeFreshPractice: true });
       if (!qs.length) {
         if (onRetryLoad) onRetryLoad();
         return;
@@ -229,7 +236,7 @@ export default function TestsScreen({
     }
 
     if (selectedMode === "custom") {
-      const qs = buildQuestionSet(selectedSubject, customCount, selectedTopic);
+      const qs = buildQuestionSet(selectedSubject, customCount, selectedTopic, { includeFreshPractice: true });
       if (!qs.length) return;
       const mins = customTimeMins > 0 ? customTimeMins : 180;
       onStartExam({

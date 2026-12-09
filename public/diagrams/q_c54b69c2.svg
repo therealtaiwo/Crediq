@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="160" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">MATHS · VENN DIAGRAM</text>
+  <rect x="44" y="46" width="312" height="156" rx="12" fill="#FFFFFF" stroke="#0B4644" stroke-width="2.2"/>
+  <circle cx="164" cy="124" r="56" fill="#16684A" fill-opacity="0.18" stroke="#16684A" stroke-width="2.6"/>
+  <circle cx="236" cy="124" r="56" fill="#FAB008" fill-opacity="0.24" stroke="#0B4644" stroke-width="2.6"/>
+  <g font-family="Onest,sans-serif" font-size="13.5" font-weight="800" fill="#0B4644" text-anchor="middle">
+    <text x="134" y="128">A</text><text x="200" y="128" fill="#B47800">A∩B</text><text x="266" y="128">B</text>
+    <text x="336" y="68">ξ</text>
+  </g>
+</svg>

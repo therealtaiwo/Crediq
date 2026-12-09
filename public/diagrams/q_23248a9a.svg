@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="132" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">PHYSICS · OPTICS</text>
+  <line x1="36" y1="126" x2="364" y2="126" stroke="#56645E" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <ellipse cx="200" cy="126" rx="14" ry="72" fill="#E6F4EC" stroke="#0B4644" stroke-width="2.4"/>
+  <line x1="92" y1="126" x2="92" y2="74" stroke="#0B4644" stroke-width="3.2"/>
+  <polygon points="92,66 86,78 98,78" fill="#0B4644"/>
+  <line x1="92" y1="74" x2="200" y2="74" stroke="#FAB008" stroke-width="2.6"/>
+  <line x1="200" y1="74" x2="312" y2="162" stroke="#FAB008" stroke-width="2.6"/>
+  <line x1="92" y1="74" x2="312" y2="162" stroke="#16684A" stroke-width="2.2"/>
+  <circle cx="144" cy="126" r="4" fill="#0B4644"/><circle cx="256" cy="126" r="4" fill="#0B4644"/>
+  <g font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#0B4644">
+    <text x="86" y="144">O</text><text x="140" y="144">F</text><text x="252" y="144">F′</text><text x="314" y="166" fill="#16684A">I</text>
+  </g>
+</svg>

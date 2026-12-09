@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="153" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">PHYSICS · MECHANICS</text>
+  <line x1="72" y1="172" x2="332" y2="172" stroke="#0B4644" stroke-width="2.4"/>
+  <line x1="72" y1="172" x2="72" y2="54" stroke="#0B4644" stroke-width="2.4"/>
+  <line x1="72" y1="172" x2="268" y2="74" stroke="#FAB008" stroke-width="4"/>
+  <polygon points="276,70 260,71 267,82" fill="#FAB008"/>
+  <line x1="72" y1="172" x2="268" y2="172" stroke="#16684A" stroke-width="3.4"/>
+  <line x1="268" y1="172" x2="268" y2="74" stroke="#56645E" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <circle cx="72" cy="172" r="5" fill="#0B4644"/>
+  <g font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#0B4644">
+    <text x="168" y="108" fill="#B47800">F (Resultant)</text>
+    <text x="172" y="194" fill="#16684A">Fₓ = F cos θ</text>
+    <text x="116" y="160">θ</text>
+  </g>
+</svg>

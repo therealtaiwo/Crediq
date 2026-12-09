@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="125" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">PHYSICS · WAVES</text>
+  <line x1="40" y1="124" x2="366" y2="124" stroke="#0B4644" stroke-width="2"/>
+  <line x1="44" y1="54" x2="44" y2="194" stroke="#0B4644" stroke-width="2"/>
+  <polyline points="44,124.0 50,111.6 56,99.8 62,89.5 68,81.2 74,75.4 80,72.4 86,72.4 92,75.4 98,81.2 104,89.5 110,99.8 116,111.6 122,124.0 128,136.4 134,148.2 140,158.5 146,166.8 152,172.6 158,175.6 164,175.6 170,172.6 176,166.8 182,158.5 188,148.2 194,136.4 200,124.0 206,111.6 212,99.8 218,89.5 224,81.2 230,75.4 236,72.4 242,72.4 248,75.4 254,81.2 260,89.5 266,99.8 272,111.6 278,124.0 284,136.4 290,148.2 296,158.5 302,166.8 308,172.6 314,175.6 320,175.6 326,172.6 332,166.8 338,158.5 344,148.2 350,136.4 356,124.0" fill="none" stroke="#16684A" stroke-width="3.2"/>
+  <line x1="83" y1="72" x2="239" y2="72" stroke="#FAB008" stroke-width="2.4"/>
+  <circle cx="83" cy="72" r="4.5" fill="#FAB008"/><circle cx="239" cy="72" r="4.5" fill="#FAB008"/>
+  <text x="161" y="64" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#B47800">λ (Wavelength)</text>
+  <line x1="83" y1="124" x2="83" y2="74" stroke="#0B4644" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <text x="90" y="104" font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#0B4644">A</text>
+</svg>

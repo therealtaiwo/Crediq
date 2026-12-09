@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="14" y="12" width="167" height="22" rx="11" fill="#0B4644"/>
+  <text x="24" y="27" font-family="Onest,sans-serif" font-size="10.5" font-weight="800" fill="#FAB008">PHYSICS · CAPACITANCE</text>
+  <line x1="60" y1="118" x2="146" y2="118" stroke="#0B4644" stroke-width="2.6"/>
+  <line x1="146" y1="84" x2="146" y2="152" stroke="#16684A" stroke-width="4"/>
+  <line x1="166" y1="84" x2="166" y2="152" stroke="#16684A" stroke-width="4"/>
+  <line x1="166" y1="118" x2="234" y2="118" stroke="#0B4644" stroke-width="2.6"/>
+  <line x1="234" y1="84" x2="234" y2="152" stroke="#16684A" stroke-width="4"/>
+  <line x1="254" y1="84" x2="254" y2="152" stroke="#16684A" stroke-width="4"/>
+  <line x1="254" y1="118" x2="340" y2="118" stroke="#0B4644" stroke-width="2.6"/>
+  <circle cx="60" cy="118" r="5" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <circle cx="340" cy="118" r="5" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <text x="156" y="72" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#0B4644">C₁</text>
+  <text x="244" y="72" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#0B4644">C₂</text>
+  <text x="200" y="186" text-anchor="middle" font-family="Onest,sans-serif" font-size="12" font-weight="700" fill="#56645E">Series: 1/C = 1/C₁ + 1/C₂ · Parallel: C = C₁ + C₂</text>
+</svg>

@@ -1128,25 +1128,53 @@ export function PlanRevealCinema({
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.16, duration: 0.46, ease: CQ_EASE }}
-                style={{ position: "relative", width: "220px", height: "220px", marginBottom: "18px" }}
+                style={{ position: "relative", width: "224px", height: "224px", marginBottom: "18px" }}
               >
-                <svg viewBox="0 0 220 220" width="220" height="220" style={{ display: "block" }}>
-                  <circle cx="110" cy="110" r={R} fill="#FFFFFF" stroke={BORDER} strokeWidth="10" />
-                  {ticks}
-                  <motion.circle
-                    cx="110"
-                    cy="110"
-                    r={R}
-                    fill="none"
-                    stroke={GOLD}
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    transform="rotate(-90 110 110)"
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: sliver }}
-                    transition={{ delay: 0.65, duration: 0.88, ease: CQ_EASE }}
-                  />
-                </svg>
+                {(() => {
+                  const clockCirc = 2 * Math.PI * R;
+                  const visibleSliver = Math.max(dailyMins / 1440, 0.095);
+                  const targetOffset = clockCirc * (1 - visibleSliver);
+                  const sweepDeg = visibleSliver * 360;
+                  return (
+                    <svg viewBox="0 0 220 220" width="224" height="224" style={{ display: "block" }}>
+                      {/* Clock Face & Track */}
+                      <circle
+                        cx="110"
+                        cy="110"
+                        r={R}
+                        fill="var(--cq-surface, #FFFFFF)"
+                        stroke="var(--cq-border, #E4E8E3)"
+                        strokeWidth="11"
+                      />
+                      {ticks}
+                      {/* Animated Gold Daily Sliver Arc */}
+                      <g transform="rotate(-90 110 110)">
+                        <motion.circle
+                          cx="110"
+                          cy="110"
+                          r={R}
+                          fill="none"
+                          stroke={GOLD}
+                          strokeWidth="11"
+                          strokeLinecap="round"
+                          strokeDasharray={clockCirc}
+                          initial={{ strokeDashoffset: clockCirc }}
+                          animate={{ strokeDashoffset: targetOffset }}
+                          transition={{ delay: 0.45, duration: 0.95, ease: CQ_EASE }}
+                        />
+                      </g>
+                      {/* Sweeping Gold Clock Marker Dot */}
+                      <motion.g
+                        initial={{ rotate: 0 }}
+                        animate={{ rotate: sweepDeg }}
+                        transition={{ delay: 0.45, duration: 0.95, ease: CQ_EASE }}
+                        style={{ transformOrigin: "110px 110px" }}
+                      >
+                        <circle cx="110" cy={110 - R} r="6.5" fill={GOLD} stroke="var(--cq-surface, #FFFFFF)" strokeWidth="2.5" />
+                      </motion.g>
+                    </svg>
+                  );
+                })()}
                 <div
                   style={{
                     position: "absolute",
@@ -1163,17 +1191,17 @@ export function PlanRevealCinema({
                       fontWeight: 800,
                       letterSpacing: "-0.04em",
                       lineHeight: 1,
-                      color: PRIMARY,
+                      color: "var(--cq-text, #0B4644)",
                     }}
                   >
-                    <AnimatedNumber value={dailyMins} duration={850} delay={380} soundMuted={muted} />
+                    <AnimatedNumber value={dailyMins} duration={850} delay={340} soundMuted={muted} />
                   </div>
                   <div
                     style={{
                       fontSize: "11px",
                       fontWeight: 800,
                       letterSpacing: "0.14em",
-                      color: SLATE,
+                      color: "var(--cq-slate, #56645E)",
                       marginTop: "6px",
                     }}
                   >
@@ -1338,27 +1366,25 @@ export function PlanRevealCinema({
                 )}
               </motion.div>
 
-              {/* Upgraded 3D Tilt CrediQ Study Plan Card (Unmistakably CrediQ — Zero Certificate Vibe!) */}
+              {/* Upgraded CrediQ Study Plan Card (Zero preserve-3d hit-test bugs — 100% clickable!) */}
               <motion.div
                 onPointerMove={handleTilt}
                 onPointerLeave={resetTilt}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 40, rotateX: 22, scale: 0.92 }}
-                animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-                transition={{ type: "spring", stiffness: 155, damping: 18 }}
-                style={{ transformStyle: "preserve-3d", position: "relative", zIndex: 3 }}
+                initial={{ opacity: 0, y: 28, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 175, damping: 20 }}
+                style={{ position: "relative", zIndex: 3 }}
               >
-                <motion.div
+                <div
                   style={{
-                    rotateX,
-                    rotateY,
                     position: "relative",
                     overflow: "hidden",
                     borderRadius: "24px",
                     background: `linear-gradient(155deg, ${PRIMARY} 0%, ${PRIMARY_DARK} 100%)`,
                     color: "#FFFFFF",
                     padding: "24px 22px 22px",
-                    border: "1px solid rgba(255, 252, 243, 0.1)",
-                    boxShadow: "0 22px 48px rgba(11, 70, 68, 0.24)",
+                    border: "1px solid rgba(250, 176, 8, 0.24)",
+                    boxShadow: "0 22px 48px rgba(11, 70, 68, 0.28)",
                   }}
                 >
                   {/* Warm subtle Gold corner radiance (modern CrediQ depth — no passport rings!) */}
@@ -1519,14 +1545,9 @@ export function PlanRevealCinema({
                     </div>
 
                     {/* Signature CrediQ Gold CTA inside Card */}
-                    <motion.button
+                    <button
                       type="button"
                       disabled={saving}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.78, duration: 0.36, ease: CQ_EASE }}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onPointerUp={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         safeVibrate(14);
@@ -1550,9 +1571,9 @@ export function PlanRevealCinema({
                           strokeLinejoin="round"
                         />
                       </svg>
-                    </motion.button>
+                    </button>
                   </div>
-                </motion.div>
+                </div>
               </motion.div>
 
               {/* 1-Tap WhatsApp Status / Story Share Button */}

@@ -705,10 +705,10 @@ export default function OnboardingFlowScreen({
         },
       };
 
-      // If authenticated with a real Supabase user ID, persist to Supabase
+      // If authenticated with a real Supabase user ID, persist to Supabase (capped at 2.5s so button never hangs)
       if (user?.uid && user.uid !== "guest_preview" && !user.isGuest) {
         try {
-          const saved = await saveLearnerOnboardingAndPaths(user.uid, {
+          const savePromise = saveLearnerOnboardingAndPaths(user.uid, {
             name: cleanName,
             course: user.course || "Medicine & Surgery",
             group: user.group || "Sciences",
@@ -720,7 +720,11 @@ export default function OnboardingFlowScreen({
             targetUniversity: user.targetUniversity || "UNILAG",
             requiredPoints: user.requiredPoints || 13,
           });
-          pathResult = { ...pathResult, ...saved, name: cleanName };
+          const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve(null), 2500));
+          const saved = await Promise.race([savePromise, timeoutPromise]);
+          if (saved) {
+            pathResult = { ...pathResult, ...saved, name: cleanName };
+          }
         } catch (err) {
           console.warn("Supabase onboarding save fallback to local state:", err);
         }
@@ -1325,7 +1329,7 @@ export default function OnboardingFlowScreen({
             </div>
           )}
 
-          <div style={{ position: "sticky", bottom: "14px", paddingTop: "10px", background: "linear-gradient(180deg, rgba(255,252,243,0) 0%, #FFFCF3 28%)" }}>
+          <div style={{ position: "sticky", bottom: "14px", paddingTop: "12px", background: "linear-gradient(180deg, transparent 0%, var(--cq-cream) 32%)" }}>
             <button
               type="button"
               disabled={!isStep2Valid}

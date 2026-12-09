@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <line x1="64" y1="115" x2="148" y2="115" stroke="#0B4644" stroke-width="2.6"/>
+  <line x1="148" y1="84" x2="148" y2="146" stroke="#0B4644" stroke-width="3.5"/>
+  <line x1="166" y1="84" x2="166" y2="146" stroke="#0B4644" stroke-width="3.5"/>
+  <line x1="166" y1="115" x2="234" y2="115" stroke="#0B4644" stroke-width="2.6"/>
+  <line x1="234" y1="84" x2="234" y2="146" stroke="#0B4644" stroke-width="3.5"/>
+  <line x1="252" y1="84" x2="252" y2="146" stroke="#0B4644" stroke-width="3.5"/>
+  <line x1="252" y1="115" x2="336" y2="115" stroke="#0B4644" stroke-width="2.6"/>
+  <circle cx="64" cy="115" r="4.5" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <circle cx="336" cy="115" r="4.5" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <text x="157" y="68" text-anchor="middle" font-family="Onest,sans-serif" font-size="14" font-weight="800" fill="#16684A">2 μF</text>
+  <text x="243" y="68" text-anchor="middle" font-family="Onest,sans-serif" font-size="14" font-weight="800" fill="#16684A">2 μF</text>
+</svg>

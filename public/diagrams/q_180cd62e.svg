@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <circle cx="165" cy="115" r="76" fill="#E6F4EC" stroke="#0B4644" stroke-width="2.4"/>
+  <path d="M165,115 L165,39 A76,76 0 0,1 205,50 Z" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <line x1="165" y1="115" x2="240" y2="128" stroke="#0B4644" stroke-width="2"/>
+  <line x1="165" y1="115" x2="142" y2="188" stroke="#0B4644" stroke-width="2"/>
+  <line x1="165" y1="115" x2="96" y2="84" stroke="#0B4644" stroke-width="2"/>
+  <g font-family="Onest,sans-serif" font-size="12" font-weight="700" fill="#0B4644">
+    <text x="262" y="68">Maths: 108°</text>
+    <text x="262" y="92">English: 100°</text>
+    <text x="262" y="116">Biology: 72°</text>
+    <text x="262" y="140">Physics: 48°</text>
+    <text x="262" y="164" fill="#B47800">Economics: ?</text>
+  </g>
+</svg>

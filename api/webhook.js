@@ -63,7 +63,29 @@ export default async function handler(req, res) {
   }
 
   const event = req.body;
-  if (event.event !== "charge.success") {
+  const eventName = event?.event || "";
+
+  // Handle recurring Paystack subscription lifecycle events cleanly
+  if (eventName === "subscription.create") {
+    const sub = event.data || {};
+    console.info("[webhook] Paystack monthly subscription created:", {
+      subscription_code: sub.subscription_code,
+      plan: sub.plan?.plan_code,
+      email: sub.customer?.email,
+    });
+    return res.status(200).json({ received: true, event: "subscription.create" });
+  }
+
+  if (eventName === "subscription.disable" || eventName === "subscription.not_renew") {
+    const sub = event.data || {};
+    console.info("[webhook] Paystack subscription set to non-renewing (access continues until expires_at):", {
+      subscription_code: sub.subscription_code,
+      email: sub.customer?.email,
+    });
+    return res.status(200).json({ received: true, event: eventName });
+  }
+
+  if (eventName !== "charge.success") {
     return res.status(200).json({ received: true });
   }
 
@@ -73,10 +95,11 @@ export default async function handler(req, res) {
   const currency = String(tx.currency || "NGN").toUpperCase();
   const email = tx.customer?.email;
   const uid = tx.metadata?.uid || tx.metadata?.learner_id;
-  const purpose = tx.metadata?.purpose || (amount >= 70000 ? "premium_upgrade" : "profile_edit");
+  const isRecurringPlanCharge = Boolean(tx.plan || tx.plan_object?.plan_code);
+  const purpose = tx.metadata?.purpose || (amount >= 65000 ? "premium_upgrade" : "profile_edit");
   const examTrack = tx.metadata?.examTrack || "JUPEB";
 
-  const minRequired = purpose === "profile_edit" ? 50000 : 70000;
+  const minRequired = purpose === "profile_edit" ? 50000 : 65000;
   if (!reference || currency !== "NGN" || amount < minRequired) {
     console.warn("[webhook] Payment below minimum threshold or invalid:", { reference, amount, currency });
     return res.status(200).json({ received: true, skipped: "amount_below_threshold" });
@@ -91,7 +114,7 @@ export default async function handler(req, res) {
 
     const startsAt = new Date().toISOString();
     const entitlementType = purpose === "profile_edit" ? "profile_edit" : "premium";
-    const isMonthlyPass = amount >= 70000 && amount < 200000;
+    const isMonthlyPass = isRecurringPlanCharge || (amount >= 65000 && amount < 200000);
     const expiresAt =
       entitlementType === "premium"
         ? isMonthlyPass

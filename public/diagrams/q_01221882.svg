@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <circle cx="200" cy="115" r="82" fill="none" stroke="#0B4644" stroke-width="2.4"/>
+  <circle cx="200" cy="115" r="4" fill="#0B4644"/>
+  <text x="206" y="112" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#0B4644">O</text>
+  <polygon points="135,66 265,66 276,144 128,154" fill="none" stroke="#16684A" stroke-width="2.2"/>
+  <line x1="200" y1="115" x2="135" y2="66" stroke="#FAB008" stroke-width="2.2" stroke-dasharray="5 4"/>
+  <line x1="200" y1="115" x2="276" y2="144" stroke="#FAB008" stroke-width="2.2" stroke-dasharray="5 4"/>
+  <line x1="135" y1="66" x2="276" y2="144" stroke="#0B4644" stroke-width="2"/>
+  <text x="118" y="62" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#0B4644">P</text>
+  <text x="272" y="62" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#0B4644">Q</text>
+  <text x="283" y="152" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#0B4644">R</text>
+  <text x="114" y="162" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#0B4644">S</text>
+  <text x="228" y="84" font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#16684A">110°</text>
+  <text x="180" y="138" font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#B47800">140°</text>
+</svg>

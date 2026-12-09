@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="86" y="48" width="228" height="134" rx="10" fill="none" stroke="#0B4644" stroke-width="2.6"/>
+  <rect x="184" y="34" width="32" height="28" fill="#FBF8ED"/>
+  <line x1="192" y1="26" x2="192" y2="70" stroke="#16684A" stroke-width="4"/>
+  <line x1="208" y1="26" x2="208" y2="70" stroke="#16684A" stroke-width="4"/>
+  <text x="200" y="92" text-anchor="middle" font-family="Onest,sans-serif" font-size="14" font-weight="800" fill="#16684A">C = 2 μF</text>
+  <rect x="166" y="168" width="68" height="28" rx="6" fill="#0B4644"/>
+  <text x="200" y="187" text-anchor="middle" font-family="Onest,sans-serif" font-size="13.5" font-weight="800" fill="#FAB008">20 V</text>
+</svg>

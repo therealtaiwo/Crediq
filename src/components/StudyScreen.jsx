@@ -1289,21 +1289,62 @@ export default function StudyScreen({
           >
             <RichLessonBody text={currentSlide.body} />
 
-            {currentSlide.examTip && !explainSimply && (
+            {/* Subtle Q Coach Whisper — makes the Study session feel personally taught by Q */}
+            <div
+              style={{
+                marginTop: "16px",
+                padding: "11px 13px",
+                borderRadius: "14px",
+                background: currentSlide.examTip ? "#FDF3D7" : "#F4F6F3",
+                border: currentSlide.examTip ? "1px solid #F2D794" : "1px solid #E4E8E3",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "10px",
+              }}
+            >
               <div
                 style={{
-                  marginTop: "14px",
-                  paddingTop: "12px",
-                  borderTop: "1px solid #ECEEEB",
-                  fontSize: "13.5px",
-                  color: "#56645E",
-                  lineHeight: 1.45,
+                  width: "34px",
+                  height: "34px",
+                  borderRadius: "50%",
+                  overflow: "hidden",
+                  flexShrink: 0,
+                  background: "#0B4644",
+                  border: "1.5px solid #FAB008",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                <strong style={{ color: "#0B4644" }}>Watch out in the exam: </strong>
-                {currentSlide.examTip.replace(/^(JUPEB Exam Watch:|JAMB Trap Alert:)\s*/i, "")}
+                <QMascotImage
+                  mood={currentSlide.examTip ? "attentive" : isLastSlide ? "proud" : slideIdx === 0 ? "helpful" : "thinking"}
+                  size={32}
+                  alt="Q coaching note"
+                />
               </div>
-            )}
+              <div style={{ fontSize: "13px", lineHeight: 1.45, color: "#56645E" }}>
+                <div style={{ fontSize: "11px", fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "#0B4644", marginBottom: "2px" }}>
+                  {currentSlide.examTip
+                    ? "Q’s Exam Trap"
+                    : explainSimply
+                    ? "Q’s Plain-English Mode"
+                    : isLastSlide
+                    ? "Q’s Check-In"
+                    : "Q’s Coach Note"}
+                </div>
+                <div>
+                  {currentSlide.examTip
+                    ? currentSlide.examTip.replace(/^(JUPEB Exam Watch:|JAMB Trap Alert:)\s*/i, "")
+                    : explainSimply
+                    ? "I stripped out the heavy textbook jargon here — read this slowly once and it clicks."
+                    : isLastSlide
+                    ? "You’ve covered the core idea. Tap below for a 30-second check to lock it in."
+                    : slideIdx === 0
+                    ? "Focus on the core principle first — examiners love twisting this exact definition."
+                    : "Tip: tap Listen above anytime if you learn faster by hearing me talk through it."}
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Visual Diagram on Slide 1 */}

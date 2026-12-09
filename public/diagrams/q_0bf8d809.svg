@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="28" y="34" width="344" height="162" rx="12" fill="#FFFFFF" stroke="#0B4644" stroke-width="2"/>
+  <rect x="28" y="34" width="344" height="38" rx="12" fill="#0B4644"/>
+  <text x="112" y="58" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#FFFCF3">Class Interval</text>
+  <text x="284" y="58" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#FAB008">Frequency (f)</text>
+  <line x1="200" y1="34" x2="200" y2="196" stroke="#DCE3DD" stroke-width="1.5"/>
+  <g font-family="Onest,sans-serif" font-size="13" font-weight="700" fill="#0B4644" text-anchor="middle">
+    <text x="112" y="92">10 – 19</text><text x="284" y="92">4</text>
+    <text x="112" y="117">20 – 29</text><text x="284" y="117">7</text>
+    <rect x="30" y="124" width="340" height="24" fill="#FDF3D7"/>
+    <text x="112" y="141" fill="#0B4644">30 – 39</text><text x="284" y="141" fill="#16684A">12</text>
+    <text x="112" y="165">40 – 49</text><text x="284" y="165">7</text>
+    <text x="112" y="188">50 – 59</text><text x="284" y="188">3</text>
+  </g>
+</svg>

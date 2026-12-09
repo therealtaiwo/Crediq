@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <line x1="120" y1="30" x2="280" y2="30" stroke="#0B4644" stroke-width="3"/>
+  <line x1="200" y1="30" x2="112" y2="152" stroke="#56645E" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="200" y1="30" x2="288" y2="152" stroke="#56684A" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="200" y1="30" x2="200" y2="174" stroke="#0B4644" stroke-width="2.4"/>
+  <path d="M112,152 Q200,192 288,152" fill="none" stroke="#FAB008" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="112" cy="152" r="12" fill="#DCE5D0" stroke="#0B4644" stroke-width="2"/>
+  <circle cx="152" cy="168" r="12" fill="#DCE5D0" stroke="#0B4644" stroke-width="2"/>
+  <circle cx="200" cy="174" r="13" fill="#FAB008" stroke="#0B4644" stroke-width="2.2"/>
+  <circle cx="288" cy="152" r="12" fill="#DCE5D0" stroke="#0B4644" stroke-width="2"/>
+  <g font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#0B4644" text-anchor="middle">
+    <text x="112" y="156">P</text><text x="152" y="172">Q</text><text x="200" y="178">O</text><text x="288" y="156">S</text>
+  </g>
+</svg>

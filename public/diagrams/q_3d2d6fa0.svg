@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <line x1="60" y1="158" x2="340" y2="158" stroke="#0B4644" stroke-width="2.8"/>
+  <line x1="200" y1="158" x2="216" y2="48" stroke="#16684A" stroke-width="2.8"/>
+  <circle cx="200" cy="158" r="4.5" fill="#0B4644"/>
+  <path d="M206,122 A36,36 0 0,1 236,158" fill="none" stroke="#FAB008" stroke-width="2.4"/>
+  <g font-family="Onest,sans-serif" font-size="14" font-weight="800" fill="#0B4644">
+    <text x="58" y="178">P</text><text x="196" y="178">O</text><text x="334" y="178">Q</text>
+    <text x="224" y="54">R</text>
+    <text x="234" y="138" fill="#B47800">85°</text>
+    <text x="150" y="138" fill="#16684A">∠ROP = ?</text>
+  </g>
+</svg>

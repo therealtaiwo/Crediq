@@ -8328,11 +8328,26 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,resumeSession,onRe
 
         {revealed&&(
           <div className="fi1" style={{marginTop:16}}>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,marginBottom:10}}>
-              <div style={{display:"flex",alignItems:"center",gap:8}}>
-                {isCorrect
-                  ?<><CheckCircle size={18} color="#16684A"/><span style={{color:"#16684A",fontSize:14,fontWeight:800}}>Spot on — that’s correct!</span></>
-                  :<><AlertCircle size={18} color="#C93B2B"/><span style={{color:"#C93B2B",fontSize:14,fontWeight:800}}>Not quite — correct answer is {q.correctAnswer}</span></>}
+            {/* Reactive Q Companion Feedback Bar */}
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10,marginBottom:12}}>
+              <div style={{display:"flex",alignItems:"center",gap:10}}>
+                <div style={{width:38,height:38,borderRadius:"50%",overflow:"hidden",flexShrink:0,background:"#0B4644",border:isCorrect?"2px solid #16684A":"2px solid #FAB008",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                  <img
+                    src={isCorrect?(comboStreak>=3?"/images/q/256/q-celebration.webp":"/images/q/256/q-proud.webp"):"/images/q/256/q-supportive.webp"}
+                    alt="Q reaction"
+                    style={{width:34,height:34,objectFit:"contain"}}
+                  />
+                </div>
+                <div>
+                  <div style={{display:"flex",alignItems:"center",gap:6}}>
+                    {isCorrect
+                      ?<><CheckCircle size={16} color="#16684A"/><span style={{color:"#16684A",fontSize:14.5,fontWeight:800}}>Spot on — you nailed that!</span></>
+                      :<><AlertCircle size={16} color="#C93B2B"/><span style={{color:"#C93B2B",fontSize:14.5,fontWeight:800}}>Not quite — correct answer is {q.correctAnswer}</span></>}
+                  </div>
+                  <div style={{fontSize:12,color:"#56645E",marginTop:1}}>
+                    {isCorrect?"Q: Keep that exact pace going.":"Q: No stress — read my quick breakdown below so you never miss this again."}
+                  </div>
+                </div>
               </div>
               {isCorrect&&comboStreak>=3&&(
                 <motion.span
@@ -8346,7 +8361,11 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,resumeSession,onRe
               )}
             </div>
             {q.explanation&&(
-              <div style={{padding:16,borderRadius:18,background:"#FFFFFF",border:"1.5px solid #E4E8E3",fontSize:14.5,lineHeight:1.58,color:"#0B4644",whiteSpace:"pre-wrap",marginBottom:6}}>
+              <div style={{padding:"15px 16px",borderRadius:18,background:"#FFFFFF",border:"1.5px solid #E4E8E3",fontSize:14.5,lineHeight:1.6,color:"#0B4644",whiteSpace:"pre-wrap",marginBottom:6}}>
+                <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}>
+                  <span style={{width:7,height:7,borderRadius:"50%",background:"#FAB008",display:"inline-block"}}/>
+                  <span style={{fontSize:11,fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",color:"#16684A"}}>Q’s Breakdown</span>
+                </div>
                 {renderMathText(q.explanation,T)}
               </div>
             )}

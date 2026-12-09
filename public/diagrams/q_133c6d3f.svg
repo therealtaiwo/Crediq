@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="26" y="34" width="348" height="162" rx="12" fill="#FFFFFF" stroke="#0B4644" stroke-width="2"/>
+  <rect x="26" y="34" width="348" height="36" rx="12" fill="#0B4644"/>
+  <g font-family="Onest,sans-serif" font-size="12" font-weight="800" fill="#FFFCF3">
+    <text x="46" y="57">Instrument</text><text x="218" y="57">Power</text><text x="298" y="57">Voltage</text>
+  </g>
+  <g font-family="Onest,sans-serif" font-size="12.5" font-weight="700" fill="#0B4644">
+    <text x="46" y="96">I. Electric Iron</text><text x="218" y="96">1000 W</text><text x="298" y="96">240 V</text>
+    <text x="46" y="124">II. Television Set</text><text x="218" y="124">120 W</text><text x="298" y="124">240 V</text>
+    <rect x="28" y="132" width="344" height="26" fill="#FDF3D7"/>
+    <text x="46" y="150">III. Torchlight (3V)</text><text x="218" y="150" fill="#16684A">18 W</text><text x="298" y="150" fill="#16684A">3 V</text>
+    <text x="46" y="178">IV. Immersion Heater</text><text x="218" y="178">1200 W</text><text x="298" y="178">240 V</text>
+  </g>
+</svg>

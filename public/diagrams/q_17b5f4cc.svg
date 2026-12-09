@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <line x1="68" y1="118" x2="332" y2="118" stroke="#0B4644" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="68" cy="118" r="7" fill="#FAB008" stroke="#0B4644" stroke-width="2"/>
+  <line x1="196" y1="118" x2="288" y2="118" stroke="#16684A" stroke-width="4"/>
+  <polygon points="296,118 282,110 282,126" fill="#16684A"/>
+  <g font-family="Onest,sans-serif" font-size="13.5" font-weight="800" fill="#0B4644">
+    <text x="62" y="146">X (Pivot)</text><text x="192" y="146">Y</text><text x="326" y="146">Z</text>
+    <text x="234" y="98" fill="#16684A">F = 5 N (along rod)</text>
+    <text x="176" y="182" fill="#56645E">Total length XYZ = 2 m</text>
+  </g>
+</svg>

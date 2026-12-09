@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230" width="100%" height="auto">
+  <rect width="400" height="230" rx="14" fill="#FBF8ED"/>
+  <rect x="34" y="40" width="332" height="150" rx="12" fill="#FFFFFF" stroke="#0B4644" stroke-width="2"/>
+  <rect x="34" y="40" width="332" height="36" rx="12" fill="#0B4644"/>
+  <text x="118" y="63" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#FFFCF3">Weight (kg)</text>
+  <text x="282" y="63" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="800" fill="#FAB008">No. of Students</text>
+  <line x1="200" y1="40" x2="200" y2="190" stroke="#DCE3DD" stroke-width="1.5"/>
+  <g font-family="Onest,sans-serif" font-size="13.5" font-weight="700" fill="#0B4644" text-anchor="middle">
+    <text x="118" y="100">54</text><text x="282" y="100">2</text>
+    <rect x="36" y="108" width="328" height="26" fill="#FDF3D7"/>
+    <text x="118" y="126">58</text><text x="282" y="126" fill="#16684A">5</text>
+    <text x="118" y="152">60</text><text x="282" y="152">3</text>
+    <text x="118" y="178">62</text><text x="282" y="178">2</text>
+  </g>
+</svg>

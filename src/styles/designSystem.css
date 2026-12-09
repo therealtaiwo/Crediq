@@ -724,7 +724,10 @@ button, input, select, textarea {
 [data-theme="dark"] [style*="background: rgb(239, 236, 225)"],
 [data-theme="dark"] [style*="background: rgb(227, 234, 229)"],
 [data-theme="dark"] [style*="background: rgb(245, 242, 231)"],
-[data-theme="dark"] [style*="background: rgb(251, 248, 237)"] {
+[data-theme="dark"] [style*="background: rgb(251, 248, 237)"],
+[data-theme="dark"] [style*="background: rgb(213, 221, 216)"],
+[data-theme="dark"] [style*="background: rgb(232, 243, 236)"],
+[data-theme="dark"] [style*="background: rgb(249, 250, 248)"] {
   background: #123230 !important;
 }
 

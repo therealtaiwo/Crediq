@@ -47,18 +47,32 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/node_modules/");
   if (isLocalDev) return;
 
-  // Always network-first (bypassing browser HTTP cache) for HTML navigations & root shell files
-  if (request.mode === "navigate" || NEVER_CACHE_PATHS.has(url.pathname)) {
+  // Instant Stale-While-Revalidate for HTML navigations (0ms cached boot on mobile/3G,
+  // while silently refreshing in the background so updates still land automatically!)
+  if (request.mode === "navigate") {
     event.respondWith(
-      fetch(new Request(request, { cache: "no-store" }))
-        .then((response) => {
-          if (response && response.status === 200 && request.mode === "navigate") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
-          }
-          return response;
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match("/").then((cached) => {
+          const networkFetch = fetch(new Request(request, { cache: "no-store" }))
+            .then((response) => {
+              if (response && response.status === 200) {
+                cache.put("/", response.clone());
+              }
+              return response;
+            })
+            .catch(() => cached);
+          // Return cached app shell immediately if available; otherwise wait for network
+          return cached || networkFetch;
         })
-        .catch(() => caches.match("/").then((cached) => cached || caches.match(request)))
+      )
+    );
+    return;
+  }
+
+  // Always network-first for sw.js, manifest.json
+  if (NEVER_CACHE_PATHS.has(url.pathname)) {
+    event.respondWith(
+      fetch(new Request(request, { cache: "no-store" })).catch(() => caches.match(request))
     );
     return;
   }

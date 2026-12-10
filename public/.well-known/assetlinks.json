@@ -8,5 +8,15 @@
         "34:01:D1:CE:F6:F6:EE:A4:97:32:05:FA:25:E3:87:7B:03:6E:24:F7:2F:85:A6:E1:B9:7F:44:37:0B:4F:9A:3C"
       ]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.credi_q.twa",
+      "sha256_cert_fingerprints": [
+        "34:01:D1:CE:F6:F6:EE:A4:97:32:05:FA:25:E3:87:7B:03:6E:24:F7:2F:85:A6:E1:B9:7F:44:37:0B:4F:9A:3C"
+      ]
+    }
   }
 ]

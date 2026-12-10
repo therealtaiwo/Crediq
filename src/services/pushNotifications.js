@@ -68,7 +68,11 @@ export async function enableStudyNotifications(learnerId, prefs = {}) {
   let p256dh = "";
   let auth = "";
 
-  const vapidPublicKey = (typeof import.meta !== "undefined" && import.meta.env?.VITE_VAPID_PUBLIC_KEY) || "";
+  const DEFAULT_VAPID_PUBLIC_KEY =
+    "BM47a6N-0dioSkeVveJ5DWbpeZuQQxICxeMntu_PuIRKEDquXFEpgjJia5-qPJJtMTgwIyVu4bWqIwc82A9eZGg";
+  const vapidPublicKey =
+    (typeof import.meta !== "undefined" && import.meta.env?.VITE_VAPID_PUBLIC_KEY) ||
+    DEFAULT_VAPID_PUBLIC_KEY;
   try {
     const reg = await navigator.serviceWorker.ready;
     if (reg?.pushManager && vapidPublicKey) {

@@ -10,8 +10,11 @@ const NEVER_CACHE_PATHS = new Set([
   "/.well-known/assetlinks.json",
 ]);
 
-self.addEventListener("install", () => {
+self.addEventListener("install", (event) => {
   self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(["/", "/manifest.json", "/favicon.svg"])).catch(() => {})
+  );
 });
 
 self.addEventListener("activate", (event) => {

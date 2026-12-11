@@ -1,14 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs>
-    <radialGradient id="cq-emerald-bg" cx="50%" cy="44%" r="72%">
-      <stop offset="0%" stop-color="#219662"/>
-      <stop offset="58%" stop-color="#16784E"/>
-      <stop offset="100%" stop-color="#0E5438"/>
-    </radialGradient>
-  </defs>
-
-  <!-- Full-bleed Vibrant Scholar Emerald Canvas (matches Q's coat, distinct from WhatsApp) -->
-  <rect width="1024" height="1024" fill="url(#cq-emerald-bg)"/>
+  <!-- 100% Pure Flat CrediQ Scholar Emerald Canvas (Zero Vignette / Zero Shading) -->
+  <rect width="1024" height="1024" fill="#167D53"/>
 
   <!-- Three-Feather Crest (Bold, Plump, Playful Fan) -->
   <path d="M 480 340 C 420 314, 336 290, 294 252 C 254 218, 266 168, 322 164 C 386 160, 440 212, 480 340 Z" fill="#FFFCF3"/>

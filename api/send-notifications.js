@@ -18,18 +18,23 @@ function getCurrentWatHour() {
 
 const DAILY_COACH_MESSAGES = [
   {
+    title: "Class has started.",
+    body: "Q is already on the board with your next lesson. Grab your seat.",
+    url: "/?tab=study",
+  },
+  {
     title: "Your seat is waiting.",
     body: "15 focused minutes with Q beats 3 hours of passive reading. Your next topic is ready.",
     url: "/?tab=study",
   },
   {
-    title: "One topic closer to your target score.",
-    body: "Most candidates wait for exam week to panic. Build real mastery tonight — Q queued your next move.",
+    title: "Your rivals are revising tonight.",
+    body: "Most candidates wait for exam week to panic. Clear one topic right now and stay ahead.",
     url: "/?tab=study",
   },
   {
     title: "Fix one weak topic tonight.",
-    body: "Closing a single weak topic now is worth 8 to 12 marks on exam day. Ready for a quick session?",
+    body: "Closing a single weak topic now is worth 8 to 12 marks on exam day. Ready?",
     url: "/?tab=study",
   },
   {
@@ -38,13 +43,8 @@ const DAILY_COACH_MESSAGES = [
     url: "/?tab=tests",
   },
   {
-    title: "Exam day rewards who showed up.",
-    body: "10 focused minutes tonight keeps your readiness climbing. Pick up right where you paused.",
-    url: "/?tab=study",
-  },
-  {
-    title: "Your future self will thank you tonight.",
-    body: "One clean session on CrediQ before bed — no distractions, just the highest-impact move next.",
+    title: "10 minutes now = real exam marks.",
+    body: "Exam day rewards who showed up. Pick up right where you paused with Q.",
     url: "/?tab=study",
   },
 ];
@@ -67,6 +67,27 @@ const STREAK_SAVER_MESSAGES = [
   },
 ];
 
+function getExamDaysLeft(exam) {
+  const code = String(exam || "JAMB").toUpperCase();
+  const targetIso =
+    code === "JUPEB"
+      ? process.env.VITE_JUPEB_EXAM_START_DATE || "2027-08-02T08:00:00.000Z"
+      : process.env.VITE_JAMB_EXAM_START_DATE || "2027-04-17T08:00:00.000Z";
+  const diffMs = new Date(targetIso).getTime() - Date.now();
+  return Math.max(0, Math.ceil(diffMs / 86400000));
+}
+
+function extractEnrolledSubjects(rawSubjects, activeExam) {
+  if (!rawSubjects) return [];
+  if (Array.isArray(rawSubjects)) return rawSubjects.filter(Boolean);
+  if (typeof rawSubjects === "object") {
+    const track = String(activeExam || "JAMB").toUpperCase();
+    const list = rawSubjects[track] || rawSubjects.JAMB || rawSubjects.JUPEB || [];
+    return Array.isArray(list) ? list.filter(Boolean) : [];
+  }
+  return [];
+}
+
 function pickDeterministic(list, seed) {
   const dayOfYear = Math.floor(Date.now() / 86400000);
   let hash = dayOfYear;
@@ -78,48 +99,87 @@ function pickDeterministic(list, seed) {
 }
 
 function buildQNotificationPayload(sub, watHour, insight = null) {
+  const seed = sub.id || sub.learner_id;
+  const dayOfYear = Math.floor(Date.now() / 86400000);
+  const examLabel = insight?.exam || "exam";
+  const namePrefix = insight?.firstName ? `${insight.firstName}, ` : "";
+
+  // 1. 9 PM WAT Streak Saver
   const isStreakSaver = watHour === 21 && sub.streak_saver;
   if (isStreakSaver) {
     if (insight?.streak >= 2) {
       return {
         title: `Protect your ${insight.streak}-day streak tonight.`,
-        body: `3 hours left before midnight. One 4-minute ${insight.weakSubject || insight.exam || "CrediQ"} drill keeps your streak alive.`,
+        body: `Under 3 hours left before midnight. One 4-minute ${insight.weakSubject || examLabel} drill keeps it alive.`,
         url: "/?tab=tests",
         tag: "crediq-streak-saver",
       };
     }
-    const msg = pickDeterministic(STREAK_SAVER_MESSAGES, sub.id || sub.learner_id);
-    return {
-      ...msg,
-      tag: "crediq-streak-saver",
-    };
+    const msg = pickDeterministic(STREAK_SAVER_MESSAGES, seed);
+    return { ...msg, tag: "crediq-streak-saver" };
   }
 
-  // Live NBS-powered personalized nudge when Q detected a weak subject or active exam track
+  // 2. Build a prioritized pool of live NBS triggers for this student
+  const candidates = [];
+
+  // (a) Inactivity / Ghosting alert: "You haven't studied in X days"
+  if (insight?.daysInactive >= 2) {
+    const d = insight.daysInactive;
+    candidates.push({
+      title: `You haven't studied in ${d} days.`,
+      body: `${namePrefix}formulas fade fast when you pause. Come back for a 5-minute ${insight.weakSubject || examLabel} warm-up.`,
+      url: "/?tab=study",
+      tag: "crediq-inactivity",
+    });
+  }
+
+  // (b) Exam Countdown urgency: "JAMB in X days. No time."
+  if (insight?.daysToExam > 0 && insight.daysToExam <= 120) {
+    candidates.push({
+      title: `${examLabel} in ${insight.daysToExam} days. No time.`,
+      body: `15 focused minutes on ${insight.weakSubject || insight.untouchedSubject || "your next topic"} tonight beats exam-hall panic.`,
+      url: "/?tab=study",
+      tag: "crediq-countdown",
+    });
+  }
+
+  // (c) Untouched subject alert: "You haven't touched Chemistry yet."
+  if (insight?.untouchedSubject) {
+    candidates.push({
+      title: `You haven't touched ${insight.untouchedSubject}.`,
+      body: `Don't let one neglected subject drag your ${examLabel} score down. Start an 8-minute lesson with Q.`,
+      url: "/?tab=study",
+      tag: "crediq-untouched",
+    });
+  }
+
+  // (d) Weak subject alert: "You're weak in Physics (46%)."
   if (insight?.weakSubject && typeof insight.weakAccuracy === "number" && insight.weakAccuracy < 72) {
-    const firstName = insight.firstName ? `${insight.firstName}, your` : "Your";
-    return {
-      title: `${firstName} ${insight.weakSubject} is at ${Math.round(insight.weakAccuracy)}%.`,
-      body: `Q queued a 10-minute ${insight.exam ? `${insight.exam} ` : ""}fix that can lift your score fastest. Tap to jump straight in.`,
+    const acc = Math.round(insight.weakAccuracy);
+    candidates.push({
+      title: `You're weak in ${insight.weakSubject} (${acc}%).`,
+      body: `Q queued a 10-minute ${examLabel} fix that lifts your score fastest. Tap to jump straight in.`,
       url: "/?tab=study",
-      tag: "crediq-nbs-push",
-    };
+      tag: "crediq-weak-topic",
+    });
   }
 
-  if (insight?.weakSubject) {
-    return {
-      title: `Q spotted your next ${insight.exam || "exam"} win.`,
-      body: `Sharpen ${insight.weakSubject} tonight — 10 focused minutes now beats panic in exam week.`,
-      url: "/?tab=study",
-      tag: "crediq-nbs-push",
-    };
+  // (e) Class has started! (Live study-hour nudge)
+  candidates.push({
+    title: "Class has started.",
+    body: `Q is on the board with your next ${insight?.weakSubject || insight?.untouchedSubject || examLabel} lesson. Grab your seat.`,
+    url: "/?tab=study",
+    tag: "crediq-class-live",
+  });
+
+  // Rotate cleanly across the student's live NBS triggers by day so they never get the same text twice in a row
+  if (candidates.length > 0) {
+    const picked = candidates[dayOfYear % candidates.length];
+    return picked;
   }
 
-  const msg = pickDeterministic(DAILY_COACH_MESSAGES, sub.id || sub.learner_id);
-  return {
-    ...msg,
-    tag: "crediq-daily-study",
-  };
+  const msg = pickDeterministic(DAILY_COACH_MESSAGES, seed);
+  return { ...msg, tag: "crediq-daily-study" };
 }
 
 export default async function handler(req, res) {
@@ -195,14 +255,14 @@ export default async function handler(req, res) {
       return true;
     });
 
-    // Batch-fetch live learner NBS signals (weakest subject + streak + exam track)
+    // Batch-fetch live learner NBS signals (enrolled subjects, weakest/untouched subject, inactivity days, exam countdown, streak)
     const insightsByLearner = {};
     const learnerIds = [...new Set(eligible.map((s) => s.learner_id).filter(Boolean))];
     if (learnerIds.length > 0) {
       const idFilter = `in.(${learnerIds.map((id) => encodeURIComponent(id)).join(",")})`;
       const [profilesRes, masteryRes] = await Promise.all([
         fetch(
-          `${SUPABASE_URL}/rest/v1/learner_profiles?select=id,display_name,active_exam,streak_days&id=${idFilter}&limit=500`,
+          `${SUPABASE_URL}/rest/v1/learner_profiles?select=id,display_name,subjects,streak_days,updated_at,last_active_at,active_exam&id=${idFilter}&limit=500`,
           { headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` } }
         ).catch(() => null),
         fetch(
@@ -213,35 +273,62 @@ export default async function handler(req, res) {
 
       const profiles = profilesRes?.ok ? await profilesRes.json().catch(() => []) : [];
       const mastery = masteryRes?.ok ? await masteryRes.json().catch(() => []) : [];
+      const touchedByLearner = {};
 
       for (const p of Array.isArray(profiles) ? profiles : []) {
         const rawName = String(p.display_name || "").trim();
         const first = rawName && !/^(learner|student|guest)$/i.test(rawName) ? rawName.split(" ")[0] : "";
+        const exam = String(p.active_exam || "JAMB").toUpperCase();
+        const lastActiveRaw = p.last_active_at || p.updated_at;
+        const daysInactive = lastActiveRaw
+          ? Math.max(0, Math.floor((nowMs - new Date(lastActiveRaw).getTime()) / 86400000))
+          : 0;
         insightsByLearner[p.id] = {
           firstName: first,
-          exam: p.active_exam || "",
+          exam,
+          daysToExam: getExamDaysLeft(exam),
+          daysInactive,
           streak: Number(p.streak_days || 0),
+          enrolledSubjects: extractEnrolledSubjects(p.subjects, exam),
           weakSubject: null,
           weakAccuracy: null,
+          untouchedSubject: null,
         };
       }
 
       for (const m of Array.isArray(mastery) ? mastery : []) {
         if (!m.learner_id || !m.subject) continue;
+        if (!touchedByLearner[m.learner_id]) touchedByLearner[m.learner_id] = new Set();
+        touchedByLearner[m.learner_id].add(String(m.subject).toLowerCase());
+
         const acc = Number(m.accuracy);
         if (Number.isNaN(acc)) continue;
         const entry = insightsByLearner[m.learner_id] || {
           firstName: "",
-          exam: "",
+          exam: "JAMB",
+          daysToExam: getExamDaysLeft("JAMB"),
+          daysInactive: 0,
           streak: 0,
+          enrolledSubjects: [],
           weakSubject: null,
           weakAccuracy: null,
+          untouchedSubject: null,
         };
         if (entry.weakAccuracy === null || acc < entry.weakAccuracy) {
           entry.weakSubject = m.subject;
           entry.weakAccuracy = acc;
         }
         insightsByLearner[m.learner_id] = entry;
+      }
+
+      // Compute first untouched enrolled subject (e.g., "You haven't touched Chemistry.")
+      for (const id of Object.keys(insightsByLearner)) {
+        const entry = insightsByLearner[id];
+        const touched = touchedByLearner[id] || new Set();
+        const untouched = (entry.enrolledSubjects || []).find(
+          (subj) => !touched.has(String(subj).toLowerCase())
+        );
+        if (untouched) entry.untouchedSubject = untouched;
       }
     }
 

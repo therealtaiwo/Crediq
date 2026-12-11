@@ -51,60 +51,78 @@ function playCrediQSound(kind, muted = false) {
   if (!ctx || ctx.state !== "running") return;
   const now = ctx.currentTime;
 
+  // Shared warm felt-glass low-pass bus so tones feel organic, never harsh or beepy
+  const makeBus = (cutoff = 2600) => {
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(cutoff, now);
+    filter.Q.setValueAtTime(0.7, now);
+    filter.connect(ctx.destination);
+    return filter;
+  };
+
+  const playNote = (bus, freq, startOffset, duration, peakGain, type = "sine", pitchGlideTo = null) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t0 = now + startOffset;
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (pitchGlideTo) {
+      osc.frequency.exponentialRampToValueAtTime(pitchGlideTo, t0 + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(peakGain, t0 + Math.min(0.018, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain);
+    gain.connect(bus);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.03);
+  };
+
   try {
     if (kind === "tick") {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(980, now);
-      osc.frequency.exponentialRampToValueAtTime(380, now + 0.022);
-      gain.gain.setValueAtTime(0.032, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.026);
+      // Soft wooden marimba tap
+      const bus = makeBus(1800);
+      playNote(bus, 740, 0, 0.032, 0.024, "triangle", 340);
+    } else if (kind === "horizon") {
+      // Slide 0: Grounded, calm D4 + A4 warm lock-in when exam countdown lands
+      const bus = makeBus(2100);
+      playNote(bus, 293.66, 0, 0.55, 0.042, "triangle");
+      playNote(bus, 440.0, 0.05, 0.52, 0.032, "sine");
+      playNote(bus, 587.33, 0.1, 0.45, 0.018, "sine");
+    } else if (kind === "insight") {
+      // Slide 1: Curious, crisp rising interval (E4 -> A4) as exam reality appears
+      const bus = makeBus(2400);
+      playNote(bus, 329.63, 0, 0.34, 0.036, "triangle");
+      playNote(bus, 440.0, 0.08, 0.48, 0.042, "sine");
+    } else if (kind === "sweep") {
+      // Slide 2: Gentle rising clock-sliver shimmer (A4 -> D5 -> F#5) synced to gold arc
+      const bus = makeBus(2600);
+      playNote(bus, 440.0, 0, 0.42, 0.026, "sine");
+      playNote(bus, 587.33, 0.18, 0.48, 0.032, "sine");
+      playNote(bus, 739.99, 0.52, 0.62, 0.036, "sine");
     } else if (kind === "chime") {
-      [587.33, 880].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-        gain.gain.setValueAtTime(0.0001, now + idx * 0.06);
-        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.055 : 0.035, now + idx * 0.06 + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.42);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.06);
-        osc.stop(now + idx * 0.06 + 0.45);
-      });
+      // Slide 3: Warm ascending triad (D5 -> F#5 -> A5) synced to gold buffer bar filling
+      const bus = makeBus(2800);
+      playNote(bus, 587.33, 0, 0.36, 0.032, "triangle");
+      playNote(bus, 739.99, 0.09, 0.42, 0.034, "sine");
+      playNote(bus, 880.0, 0.19, 0.6, 0.038, "sine");
+    } else if (kind === "cardLand") {
+      // Slide 4a: Velvet low sub-thump right as the CrediQ Study Card lands
+      const bus = makeBus(420);
+      playNote(bus, 128, 0, 0.16, 0.095, "sine", 48);
     } else if (kind === "seal") {
-      const sub = ctx.createOscillator();
-      const subGain = ctx.createGain();
-      sub.type = "sine";
-      sub.frequency.setValueAtTime(118, now);
-      sub.frequency.exponentialRampToValueAtTime(42, now + 0.13);
-      subGain.gain.setValueAtTime(0.11, now);
-      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
-      sub.connect(subGain);
-      subGain.connect(ctx.destination);
-      sub.start(now);
-      sub.stop(now + 0.16);
-
-      [261.63, 392.0, 493.88, 587.33].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        const t0 = now + 0.04 + idx * 0.03;
-        osc.frequency.setValueAtTime(freq, t0);
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(0.028, t0 + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.68);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + 0.72);
-      });
+      // Slide 4b: Triumphant CrediQ D-major-9th signature chord as the Gold period drops
+      const bus = makeBus(3200);
+      const chord = [
+        [293.66, 0.0, 0.85, 0.034, "triangle"], // D4
+        [369.99, 0.03, 0.82, 0.028, "sine"],    // F#4
+        [440.0, 0.06, 0.82, 0.03, "sine"],      // A4
+        [554.37, 0.1, 0.78, 0.022, "sine"],     // C#5
+        [659.25, 0.14, 0.88, 0.024, "sine"],    // E5
+        [1174.66, 0.18, 0.72, 0.014, "sine"],   // D6 soft gold sparkle
+      ];
+      chord.forEach(([f, d, dur, g, t]) => playNote(bus, f, d, dur, g, t));
     }
   } catch {}
 }
@@ -590,7 +608,8 @@ export function PlanRevealCinema({
   const passSubjects = (isJupebOnly && jupebSubjects.length ? jupebSubjects : subjects).slice(0, 5);
 
   const TOTAL_SCENES = 5;
-  const SCENE_MS = [2650, 2950, 2950, 2850];
+  // Balanced cinematic pacing: enough time to comfortably read every word without feeling sluggish
+  const SCENE_MS = [3800, 4400, 4300, 4400];
 
   // Auto-advance timer (pauses cleanly when user holds screen)
   useEffect(() => {
@@ -602,23 +621,32 @@ export function PlanRevealCinema({
     return () => clearTimeout(t);
   }, [scene, paused]);
 
-  // Procedural Web Audio cues per scene
+  // Choreographed CrediQ D-major soundscape synced to each slide's exact visual beat
   useEffect(() => {
-    if (scene === 2) {
-      const t = setTimeout(() => playCrediQSound("chime", muted), 680);
-      return () => clearTimeout(t);
+    const timers = [];
+    if (scene === 0) {
+      // Warm lock-in bloom right as the exam day countdown finishes (1050ms)
+      timers.push(setTimeout(() => playCrediQSound("horizon", muted), 1020));
+    } else if (scene === 1) {
+      // Crisp rising interval right as the big exam stat & headline land
+      timers.push(setTimeout(() => playCrediQSound("insight", muted), 240));
+    } else if (scene === 2) {
+      // Gentle rising shimmer synced to the Gold 24h clock sliver sweep (450ms..1400ms)
+      timers.push(setTimeout(() => playCrediQSound("sweep", muted), 460));
+    } else if (scene === 3) {
+      // Ascending warm triad synced right as the Gold "PURE MOCKS" bar fills (950ms)
+      timers.push(setTimeout(() => playCrediQSound("chime", muted), 940));
+    } else if (scene === 4) {
+      // Velvet card landing impact (260ms) + signature Gold period chord (720ms)
+      timers.push(setTimeout(() => playCrediQSound("cardLand", muted), 260));
+      timers.push(
+        setTimeout(() => {
+          safeVibrate([16, 38, 22]);
+          playCrediQSound("seal", muted);
+        }, 720)
+      );
     }
-    if (scene === 3) {
-      const t = setTimeout(() => playCrediQSound("chime", muted), 540);
-      return () => clearTimeout(t);
-    }
-    if (scene === 4) {
-      const t = setTimeout(() => {
-        safeVibrate([16, 38, 22]);
-        playCrediQSound("seal", muted);
-      }, 640);
-      return () => clearTimeout(t);
-    }
+    return () => timers.forEach(clearTimeout);
   }, [scene, muted]);
 
   // Instagram-style tap-left (back), tap-right (forward), press-and-hold (pause)

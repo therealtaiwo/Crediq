@@ -13827,12 +13827,22 @@ export default function App() {
     },
   }), []);
   const cachedUser=useMemo(()=>UserCache.get(),[]);
+  const isOAuthCallback=useMemo(()=>{
+    try{
+      const h=window.location.hash||"";
+      const s=window.location.search||"";
+      return h.includes("access_token=")||s.includes("code=");
+    }catch{return false;}
+  },[]);
   const hasDoneOnboarding=useMemo(()=>{
     try{
       return Boolean(cachedUser?.onboarded||localStorage.getItem("cq_onboarding_done")==="1");
     }catch{return Boolean(cachedUser?.onboarded);}
   },[cachedUser]);
-  const [screen,setScreen]=useState(()=>hasDoneOnboarding?"dashboard":"onboard");
+  const [screen,setScreen]=useState(()=>{
+    if(isOAuthCallback)return "loading";
+    return hasDoneOnboarding?"dashboard":"onboard";
+  });
   const [user,setUser]=useState(()=>cachedUser||DEFAULT_GUEST_USER);
   const [history,setHistory]=useState([]);
   const [QB,setQB]=useState({});
@@ -13912,34 +13922,34 @@ export default function App() {
   },[]);
 
   // ── FORCE FRESH APP VERSION ──
-  // Fixes the stale-cache bug where a browser silently kept serving an old build
-  // for a full session after a real deploy. Actively asks the service worker to
-  // check for updates (instead of waiting on the browser's own lazy timing), and
-  // reloads once a new version actually takes control — but never mid-exam or
-  // mid-theory-practice, so an active session is never yanked out from under someone.
+  const screenRef=useRef(screen);
+  useEffect(()=>{screenRef.current=screen;},[screen]);
+
+  // ── SAFE APP UPDATE CHECK (Zero First-Install or Welcome-Screen Reload Loops!) ──
+  // Only reloads when a REAL update replaces an ALREADY-ACTIVE service worker controller,
+  // never on first install, never during Google OAuth callbacks, never mid-exam/onboarding,
+  // and at most once per browser session.
   useEffect(()=>{
     if(!("serviceWorker" in navigator))return;
+    const hadControllerOnMount=Boolean(navigator.serviceWorker.controller);
     let reloaded=false;
     const forceReloadOnNewVersion=()=>{
-      if(reloaded)return;
-      const inActiveSession=screen==="exam"||screen==="theory";
-      if(inActiveSession)return; // will still catch it on the next check
+      if(reloaded||!hadControllerOnMount)return;
+      try{
+        if(sessionStorage.getItem("cq_sw_reloaded_once")==="1")return;
+        const h=window.location.hash||"";
+        const s=window.location.search||"";
+        if(h.includes("access_token=")||s.includes("code=")||s.includes("trxref=")||s.includes("reference="))return;
+      }catch{}
+      const cur=screenRef.current;
+      if(["exam","theory","auth","onboard","loading"].includes(cur))return;
       reloaded=true;
+      try{sessionStorage.setItem("cq_sw_reloaded_once","1");}catch{}
       window.location.reload();
     };
     navigator.serviceWorker.getRegistration().then(reg=>{
       if(!reg)return;
       reg.update().catch(()=>{});
-      reg.addEventListener("updatefound",()=>{
-        const newWorker=reg.installing;
-        if(!newWorker)return;
-        newWorker.addEventListener("statechange",()=>{
-          if(newWorker.state==="installed"&&navigator.serviceWorker.controller){
-            // A previous controller already existed — this is a real update, not a first install.
-            forceReloadOnNewVersion();
-          }
-        });
-      });
     }).catch(()=>{});
     navigator.serviceWorker.addEventListener("controllerchange",forceReloadOnNewVersion);
     const onVisible=()=>{
@@ -13952,7 +13962,7 @@ export default function App() {
       navigator.serviceWorker.removeEventListener("controllerchange",forceReloadOnNewVersion);
       document.removeEventListener("visibilitychange",onVisible);
     };
-  },[screen]);
+  },[]);
 
   const [historyLoaded,setHistoryLoaded]=useState(true);
   const [streak,setStreak]=useState({count:0,studiedToday:false});
@@ -14158,6 +14168,7 @@ export default function App() {
               try{localStorage.setItem("cq_onboarding_done","1");}catch{}
               setScreen("dashboard");
             }
+            if(event==="SIGNED_IN")claimActiveDeviceSession();
             loadHistory(mergedUser.uid,mergedUser.examTrack);
             attachUserListener(mergedUser.uid);
           }else{

@@ -1,12 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Ultra-Bright CrediQ Warm White Canvas + Signature Visible Sage Clouds -->
+  <defs>
+    <!-- Soft, indefinite organic CrediQ sage cloud washes (zero hard edges!) -->
+    <radialGradient id="cqCloudTR" cx="86%" cy="14%" r="58%">
+      <stop offset="0%" stop-color="#1B9E5A" stop-opacity="0.22"/>
+      <stop offset="48%" stop-color="#1B9E5A" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#1B9E5A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cqCloudBL" cx="14%" cy="88%" r="58%">
+      <stop offset="0%" stop-color="#1B9E5A" stop-opacity="0.20"/>
+      <stop offset="48%" stop-color="#1B9E5A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1B9E5A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Ultra-Bright CrediQ Warm White Canvas + Soft Organic Sage Mist -->
   <rect width="1024" height="1024" fill="#FFFDF8"/>
-  <!-- Upper-Right Cloud Cluster -->
-  <circle cx="880" cy="140" r="290" fill="#D7EDE0"/>
-  <circle cx="660" cy="70" r="165" fill="#E3F3EA"/>
-  <!-- Lower-Left Cloud Cluster -->
-  <circle cx="135" cy="895" r="295" fill="#D7EDE0"/>
-  <circle cx="385" cy="965" r="170" fill="#E3F3EA"/>
+  <rect width="1024" height="1024" fill="url(#cqCloudTR)"/>
+  <rect width="1024" height="1024" fill="url(#cqCloudBL)"/>
 
   <!-- Bold 1.06x Q centered for flagship presence matching ChatGPT & DeepSeek -->
   <g transform="translate(512 518) scale(1.06) translate(-512 -512)">

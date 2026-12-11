@@ -1,10 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Scholar Emerald Canvas + Signature CrediQ Clouds -->
+  <defs>
+    <radialGradient id="emCloudTR" cx="86%" cy="14%" r="58%">
+      <stop offset="0%" stop-color="#8EF2B8" stop-opacity="0.28"/>
+      <stop offset="50%" stop-color="#4FD08B" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#167D53" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emCloudBL" cx="14%" cy="88%" r="58%">
+      <stop offset="0%" stop-color="#8EF2B8" stop-opacity="0.24"/>
+      <stop offset="50%" stop-color="#4FD08B" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#167D53" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Scholar Emerald Canvas + Soft Organic Mist Clouds -->
   <rect width="1024" height="1024" fill="#167D53"/>
-  <circle cx="880" cy="140" r="290" fill="#1E9664"/>
-  <circle cx="660" cy="70" r="165" fill="#1A8B5C"/>
-  <circle cx="135" cy="895" r="295" fill="#1E9664"/>
-  <circle cx="385" cy="965" r="170" fill="#1A8B5C"/>
+  <rect width="1024" height="1024" fill="url(#emCloudTR)"/>
+  <rect width="1024" height="1024" fill="url(#emCloudBL)"/>
 
   <!-- Three-Feather Crest -->
   <path d="M 480 340 C 420 314, 336 290, 294 252 C 254 218, 266 168, 322 164 C 386 160, 440 212, 480 340 Z" fill="#FFFCF3"/>

@@ -19,32 +19,32 @@ function getCurrentWatHour() {
 const DAILY_COACH_MESSAGES = [
   {
     title: "Class has started.",
-    body: "Q is already on the board with your next lesson. Grab your seat.",
+    body: "I'm already on the board with your next lesson. Grab your seat.",
     url: "/?tab=study",
   },
   {
     title: "Your seat is waiting.",
-    body: "15 focused minutes with Q beats 3 hours of passive reading. Your next topic is ready.",
+    body: "15 focused minutes with me beats 3 hours of passive reading. Your next topic is ready.",
     url: "/?tab=study",
   },
   {
     title: "Your rivals are revising tonight.",
-    body: "Most candidates wait for exam week to panic. Clear one topic right now and stay ahead.",
+    body: "Most candidates wait for exam week to panic. Clear one topic with me right now and stay ahead.",
     url: "/?tab=study",
   },
   {
     title: "Fix one weak topic tonight.",
-    body: "Closing a single weak topic now is worth 8 to 12 marks on exam day. Ready?",
+    body: "Closing one weak spot now is worth 8 to 12 marks on exam day. Ready?",
     url: "/?tab=study",
   },
   {
     title: "Lock in what you studied.",
-    body: "A sharp 5-question drill turns short-term reading into exam-day recall. Let's go.",
+    body: "Give me 5 sharp questions tonight so yesterday's reading sticks for exam day.",
     url: "/?tab=tests",
   },
   {
     title: "10 minutes now = real exam marks.",
-    body: "Exam day rewards who showed up. Pick up right where you paused with Q.",
+    body: "Exam day rewards who showed up. Pick up right where we paused.",
     url: "/?tab=study",
   },
 ];
@@ -52,17 +52,17 @@ const DAILY_COACH_MESSAGES = [
 const STREAK_SAVER_MESSAGES = [
   {
     title: "Your streak is on the line.",
-    body: "3 hours left before midnight. One 5-question drill keeps your study streak alive.",
+    body: "3 hours left before midnight. Give me one 5-question drill to keep your streak alive.",
     url: "/?tab=tests",
   },
   {
     title: "Don't reset to Day 0 tonight.",
-    body: "You worked for this momentum. Lock in today's session in under 4 minutes.",
+    body: "You worked for this momentum. Lock in today's session with me in under 4 minutes.",
     url: "/?tab=tests",
   },
   {
     title: "Quick check-in before bed.",
-    body: "One short drill protects your streak and keeps your exam readiness moving up.",
+    body: "One short drill protects your streak and keeps your exam readiness climbing.",
     url: "/?tab=tests",
   },
 ];
@@ -127,7 +127,7 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
     const d = insight.daysInactive;
     candidates.push({
       title: `You haven't studied in ${d} days.`,
-      body: `${namePrefix}formulas fade fast when you pause. Come back for a 5-minute ${insight.weakSubject || examLabel} warm-up.`,
+      body: `${namePrefix}formulas fade fast when you pause. Come back for a 5-minute ${insight.weakSubject || examLabel} warm-up with me.`,
       url: "/?tab=study",
       tag: "crediq-inactivity",
     });
@@ -137,17 +137,17 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
   if (insight?.daysToExam > 0 && insight.daysToExam <= 120) {
     candidates.push({
       title: `${examLabel} in ${insight.daysToExam} days. No time.`,
-      body: `15 focused minutes on ${insight.weakSubject || insight.untouchedSubject || "your next topic"} tonight beats exam-hall panic.`,
+      body: `Give me 15 focused minutes on ${insight.weakSubject || insight.untouchedSubject || "your next topic"} tonight — it beats panicking in the exam hall.`,
       url: "/?tab=study",
       tag: "crediq-countdown",
     });
   }
 
-  // (c) Untouched subject alert: "You haven't touched Chemistry yet."
+  // (c) Untouched subject alert: "You haven't touched Chemistry."
   if (insight?.untouchedSubject) {
     candidates.push({
       title: `You haven't touched ${insight.untouchedSubject}.`,
-      body: `Don't let one neglected subject drag your ${examLabel} score down. Start an 8-minute lesson with Q.`,
+      body: `Don't let one neglected subject drag your ${examLabel} score down. Come do an 8-minute lesson with me.`,
       url: "/?tab=study",
       tag: "crediq-untouched",
     });
@@ -158,7 +158,7 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
     const acc = Math.round(insight.weakAccuracy);
     candidates.push({
       title: `You're weak in ${insight.weakSubject} (${acc}%).`,
-      body: `Q queued a 10-minute ${examLabel} fix that lifts your score fastest. Tap to jump straight in.`,
+      body: `I queued a 10-minute ${examLabel} fix that lifts your score fastest. Tap to start with me.`,
       url: "/?tab=study",
       tag: "crediq-weak-topic",
     });
@@ -167,7 +167,7 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
   // (e) Class has started! (Live study-hour nudge)
   candidates.push({
     title: "Class has started.",
-    body: `Q is on the board with your next ${insight?.weakSubject || insight?.untouchedSubject || examLabel} lesson. Grab your seat.`,
+    body: `I'm on the board with your next ${insight?.weakSubject || insight?.untouchedSubject || examLabel} lesson. Grab your seat.`,
     url: "/?tab=study",
     tag: "crediq-class-live",
   });

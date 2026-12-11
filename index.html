@@ -92,9 +92,9 @@
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
     <script defer src="https://js.paystack.co/v1/inline.js"></script>
 
-    <!-- Zero-Millisecond Native Launch Splash Styles (WhatsApp-grade branded Light & Dark openers) -->
+    <!-- Zero-Millisecond Native Launch Splash Styles (Dark Midnight Forest + Exact Real In-App Sage Clouds) -->
     <style>
-      html, body { margin: 0; padding: 0; background: #FFFCF3; }
+      html, body { margin: 0; padding: 0; background: #061615; }
       .cq-boot-splash {
         position: fixed;
         inset: 0;
@@ -102,30 +102,53 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background:
-          radial-gradient(ellipse 68% 42% at 88% 12%, rgba(27, 158, 90, 0.14) 0%, rgba(27, 158, 90, 0.04) 46%, transparent 74%),
-          radial-gradient(ellipse 64% 40% at 10% 86%, rgba(22, 104, 74, 0.12) 0%, rgba(22, 104, 74, 0.03) 46%, transparent 74%),
-          radial-gradient(ellipse 46% 30% at 50% 46%, rgba(250, 176, 8, 0.06) 0%, transparent 70%),
-          #FFFCF3;
-        color: #0B4644;
+        background: #061615;
+        color: #FFFCF3;
         font-family: 'Onest', system-ui, -apple-system, sans-serif;
         z-index: 9999;
         overflow: hidden;
       }
+      .cq-boot-splash::before {
+        content: "";
+        position: fixed;
+        top: 110px;
+        right: -90px;
+        width: clamp(270px, 32vw, 440px);
+        height: clamp(270px, 32vw, 440px);
+        border-radius: 50%;
+        background: rgba(22, 104, 74, 0.22);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .cq-boot-splash::after {
+        content: "";
+        position: fixed;
+        bottom: 90px;
+        left: -110px;
+        width: clamp(250px, 30vw, 420px);
+        height: clamp(250px, 30vw, 420px);
+        border-radius: 50%;
+        background: rgba(22, 104, 74, 0.16);
+        pointer-events: none;
+        z-index: 0;
+      }
       .cq-boot-center {
+        position: relative;
+        z-index: 2;
         display: flex;
         flex-direction: column;
         align-items: center;
         transform: translateY(-28px);
       }
       .cq-boot-logo {
-        width: 108px;
-        height: 108px;
+        width: 112px;
+        height: 112px;
         border-radius: 28px;
         animation: cqBootPulse 2.2s ease-in-out infinite;
       }
       .cq-boot-footer {
         position: absolute;
+        z-index: 2;
         bottom: max(36px, env(safe-area-inset-bottom, 36px));
         left: 0;
         right: 0;
@@ -139,53 +162,22 @@
         font-weight: 700;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: #56645E;
+        color: rgba(255, 252, 243, 0.56);
       }
       .cq-boot-wordmark {
         margin: 0;
         font-size: 24px;
         font-weight: 800;
         letter-spacing: -0.03em;
-        color: #0B4644;
+        color: #FFFCF3;
         line-height: 1.1;
       }
       .cq-boot-dot { color: #FAB008; }
-      html.cq-boot-dark, html.cq-boot-dark body { background: #071A19; }
-      html.cq-boot-dark .cq-boot-splash {
-        background:
-          radial-gradient(ellipse 68% 42% at 88% 12%, rgba(27, 158, 90, 0.22) 0%, rgba(27, 158, 90, 0.06) 46%, transparent 74%),
-          radial-gradient(ellipse 64% 40% at 10% 86%, rgba(15, 92, 74, 0.24) 0%, rgba(15, 92, 74, 0.06) 46%, transparent 74%),
-          radial-gradient(ellipse 46% 30% at 50% 46%, rgba(250, 176, 8, 0.07) 0%, transparent 70%),
-          #071A19;
-        color: #FFFCF3;
-      }
-      html.cq-boot-dark .cq-boot-from { color: rgba(255, 252, 243, 0.56); }
-      html.cq-boot-dark .cq-boot-wordmark { color: #FFFCF3; }
-      @media (prefers-color-scheme: dark) {
-        html:not(.cq-boot-light), html:not(.cq-boot-light) body { background: #071A19; }
-        html:not(.cq-boot-light) .cq-boot-splash {
-          background:
-            radial-gradient(ellipse 68% 42% at 88% 12%, rgba(27, 158, 90, 0.22) 0%, rgba(27, 158, 90, 0.06) 46%, transparent 74%),
-            radial-gradient(ellipse 64% 40% at 10% 86%, rgba(15, 92, 74, 0.24) 0%, rgba(15, 92, 74, 0.06) 46%, transparent 74%),
-            radial-gradient(ellipse 46% 30% at 50% 46%, rgba(250, 176, 8, 0.07) 0%, transparent 70%),
-            #071A19;
-          color: #FFFCF3;
-        }
-        html:not(.cq-boot-light) .cq-boot-from { color: rgba(255, 252, 243, 0.56); }
-        html:not(.cq-boot-light) .cq-boot-wordmark { color: #FFFCF3; }
-      }
       @keyframes cqBootPulse {
         0%, 100% { transform: scale(1); }
         50% { transform: scale(1.035); }
       }
     </style>
-    <script>
-      try {
-        var m = localStorage.getItem("cq_theme_mode");
-        if (m === "dark") document.documentElement.classList.add("cq-boot-dark");
-        else if (m === "light") document.documentElement.classList.add("cq-boot-light");
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root">

@@ -2237,16 +2237,12 @@ function OfflineBanner() {
 
 // ─── WHATSAPP SUPPORT BUTTON ──────────────────────────────────────────────────
 // ─── LOADING SCREEN (rotating messages) ──────────────────────────────────────
-function LoadingScreen({ dark }) {
-  const isDark = Boolean(dark);
+function LoadingScreen() {
   return (
     <div
-      className="cq-cloud-bg"
       style={{
         minHeight: "100dvh",
-        background: isDark
-          ? "radial-gradient(ellipse 68% 42% at 88% 12%, rgba(27,158,90,0.22) 0%, rgba(27,158,90,0.06) 46%, transparent 74%), radial-gradient(ellipse 64% 40% at 10% 86%, rgba(15,92,74,0.24) 0%, rgba(15,92,74,0.06) 46%, transparent 74%), #071A19"
-          : "radial-gradient(ellipse 68% 42% at 88% 12%, rgba(27,158,90,0.14) 0%, rgba(27,158,90,0.04) 46%, transparent 74%), radial-gradient(ellipse 64% 40% at 10% 86%, rgba(22,104,74,0.12) 0%, rgba(22,104,74,0.03) 46%, transparent 74%), #FFFCF3",
+        background: "#061615",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -2256,12 +2252,42 @@ function LoadingScreen({ dark }) {
         fontFamily: "'Onest',sans-serif",
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", transform: "translateY(-28px)" }}>
-        <QMascotImage size={108} pose="neutral" alt="CrediQ" />
+      {/* Exact real CrediQ sage cloud circles scaled cleanly for phones & big screens */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          top: 110,
+          right: -90,
+          width: "clamp(270px, 32vw, 440px)",
+          height: "clamp(270px, 32vw, 440px)",
+          borderRadius: "50%",
+          background: "rgba(22, 104, 74, 0.22)",
+          pointerEvents: "none",
+          zIndex: 0,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          bottom: 90,
+          left: -110,
+          width: "clamp(250px, 30vw, 420px)",
+          height: "clamp(250px, 30vw, 420px)",
+          borderRadius: "50%",
+          background: "rgba(22, 104, 74, 0.16)",
+          pointerEvents: "none",
+          zIndex: 0,
+        }}
+      />
+      <div style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", transform: "translateY(-28px)" }}>
+        <QMascotImage size={112} pose="neutral" alt="CrediQ" />
       </div>
       <div
         style={{
           position: "absolute",
+          zIndex: 2,
           bottom: "max(36px, env(safe-area-inset-bottom, 36px))",
           left: 0,
           right: 0,
@@ -2277,7 +2303,7 @@ function LoadingScreen({ dark }) {
             fontWeight: 700,
             letterSpacing: "0.14em",
             textTransform: "uppercase",
-            color: isDark ? "rgba(255,252,243,0.56)" : "#56645E",
+            color: "rgba(255,252,243,0.56)",
           }}
         >
           JAMB &amp; JUPEB COACH
@@ -2287,7 +2313,7 @@ function LoadingScreen({ dark }) {
             fontSize: 24,
             fontWeight: 800,
             letterSpacing: "-0.03em",
-            color: isDark ? "#FFFCF3" : "#0B4644",
+            color: "#FFFCF3",
             lineHeight: 1.1,
           }}
         >

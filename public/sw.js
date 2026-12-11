@@ -126,8 +126,8 @@ self.addEventListener("fetch", (event) => {
 // to the native CrediQ Android shell (CrediQ's Q icon & name, zero browser bar).
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Your seat is waiting.",
-    body: "15 focused minutes with Q beats 3 hours of passive reading. Your next move is ready.",
+    title: "Class has started.",
+    body: "I'm already on the board with your next lesson. Grab your seat.",
     url: "/",
     tag: "crediq-study-reminder",
   };

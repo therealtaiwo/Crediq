@@ -119,7 +119,7 @@ export async function enableStudyNotifications(learnerId, prefs = {}) {
   try {
     const reg = await navigator.serviceWorker.ready;
     if (reg?.showNotification) {
-      reg.showNotification("Q reminders are active.", {
+      reg.showNotification("Reminders are active.", {
         body: `I'll check in at ${formatWatHour(merged.studyHourWat)} WAT — one sharp nudge a day, zero noise.`,
         icon: "/icons/icon-192.png",
         badge: "/q-notification.png",

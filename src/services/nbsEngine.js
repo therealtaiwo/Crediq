@@ -17,8 +17,11 @@
 //   8. START_STUDYING: First-time / insufficient history default
 
 import { filterHistoryForTrack } from "./supabaseBridge.js";
+import { getDaysUntilExam } from "../config/examConfig.js";
 
 const STALE_SESSION_MS = 48 * 60 * 60 * 1000; // 48 hours
+const STALE_SUBJECT_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const MOCK_REFRESH_MS = 5 * 24 * 60 * 60 * 1000; // 5 days in crunch mode
 
 // Sample starter topics per subject for step 4 / step 5 fallback
 const STARTER_TOPICS = {
@@ -212,7 +215,10 @@ export function getSubjectsForExam(user, examCode) {
  * Keeps JAMB and JUPEB academic evidence strictly separated while returning 1 winner.
  */
 export function computeNextBestSession({ user, history = [], resumeSession = null }) {
-  const configuredExams = getConfiguredExams(user);
+  // Order configured exams by nearest exam date first (for dual-track JAMB + JUPEB students)
+  const configuredExams = [...getConfiguredExams(user)].sort(
+    (a, b) => getDaysUntilExam(a) - getDaysUntilExam(b)
+  );
 
   // ── 1. Check for a valid, non-stale unfinished session ────────────────────
   if (resumeSession && resumeSession.subject) {
@@ -269,16 +275,51 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
 
   // ── Gather per-exam topic & subject evidence strictly separated by exam ───
   const weakCandidates = [];
+  const mockExamCandidates = [];
   const unitTestCandidates = [];
   const theoryCandidates = [];
+  const switchExamCandidates = [];
   const neglectedSubjectCandidates = [];
   const practiceCandidates = [];
   const nextTopicCandidates = [];
 
+  const examSessionCounts = {};
+  const examLastActivityMs = {};
+  const nowMs = Date.now();
+
   for (const examCode of configuredExams) {
-    const examHistory = filterHistoryForTrack(history, examCode);
+    const rawExamHistory = filterHistoryForTrack(history, examCode);
+    // Anti-manipulation: ignore 1-2 question quit-spam sessions when computing mastery/progression
+    const examHistory = rawExamHistory.filter(
+      (s) => s.mode === "theory" || Number(s.total || 0) >= 3
+    );
     const examSubjects = getSubjectsForExam(user, examCode);
+    const daysLeft = getDaysUntilExam(examCode);
+
+    examSessionCounts[examCode] = examHistory.length;
+    examLastActivityMs[examCode] = examHistory.reduce((latest, s) => {
+      const t = new Date(s.date || 0).getTime();
+      return !Number.isNaN(t) && t > latest ? t : latest;
+    }, 0);
+
     if (!examHistory.length) continue;
+
+    // Final-crunch Mock Exam Check (<= 21 days to exam & no full mock in last 5 days)
+    if (daysLeft <= 21 && examHistory.length >= 2) {
+      const lastMockMs = examHistory
+        .filter((s) => s.mode === "full")
+        .reduce((latest, s) => {
+          const t = new Date(s.date || 0).getTime();
+          return !Number.isNaN(t) && t > latest ? t : latest;
+        }, 0);
+      if (nowMs - lastMockMs >= MOCK_REFRESH_MS) {
+        mockExamCandidates.push({
+          exam: examCode,
+          subject: examSubjects[0] || examHistory[0]?.subject || "Physics",
+          daysLeft,
+        });
+      }
+    }
 
     const topicStats = {};
     const subjectStats = {};
@@ -294,6 +335,7 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
         correct: 0,
         total: 0,
         solidTopicsCount: 0,
+        lastActivityMs: 0,
       };
     }
 
@@ -311,9 +353,14 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
           correct: 0,
           total: 0,
           solidTopicsCount: 0,
+          lastActivityMs: 0,
         };
       }
       subjectStats[sub].sessions += 1;
+      const sessMs = new Date(sess.date || 0).getTime();
+      if (!Number.isNaN(sessMs) && sessMs > subjectStats[sub].lastActivityMs) {
+        subjectStats[sub].lastActivityMs = sessMs;
+      }
       if (sess.mode === "theory") {
         subjectStats[sub].theorySessions += 1;
       } else {
@@ -344,13 +391,24 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
       }
     }
 
+    // Track mastered topic names per subject so we never loop back to an already-mastered topic
+    const masteredTopicsBySubject = {};
     for (const stat of Object.values(topicStats)) {
       const acc = Math.round((stat.correct / stat.total) * 100);
-      if (stat.total >= 2 && acc < 55) {
+      if (stat.total >= 5 && acc >= 75) {
+        if (!masteredTopicsBySubject[stat.subject]) masteredTopicsBySubject[stat.subject] = new Set();
+        masteredTopicsBySubject[stat.subject].add(stat.topic.toLowerCase());
+      }
+    }
+
+    for (const stat of Object.values(topicStats)) {
+      const acc = Math.round((stat.correct / stat.total) * 100);
+      if (stat.total >= 3 && acc < 55) {
         weakCandidates.push({
           ...stat,
           accuracy: acc,
-          priorityScore: (55 - acc) * Math.log(stat.total + 1),
+          daysLeft,
+          priorityScore: (55 - acc) * Math.log(stat.total + 1) + (daysLeft <= 30 ? 15 : 0),
         });
       } else if (acc < 75 || stat.total < 5) {
         practiceCandidates.push({
@@ -363,13 +421,8 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
           subjectStats[stat.subject].solidTopicsCount += 1;
         }
         const starterList = STARTER_TOPICS[stat.subject] || [];
-        const idx = starterList.findIndex(
-          (t) => t.toLowerCase() === stat.topic.toLowerCase()
-        );
-        const nextTopic =
-          idx >= 0 && idx + 1 < starterList.length
-            ? starterList[idx + 1]
-            : starterList[0] || null;
+        const masteredSet = masteredTopicsBySubject[stat.subject] || new Set();
+        const nextTopic = starterList.find((t) => !masteredSet.has(t.toLowerCase())) || null;
         if (nextTopic && nextTopic.toLowerCase() !== stat.topic.toLowerCase()) {
           nextTopicCandidates.push({
             exam: examCode,
@@ -385,26 +438,33 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
     // Smart Orchestration Checks per Subject in this Exam
     const activeSubjectsWithWork = Object.values(subjectStats).filter((s) => s.sessions > 0);
     const untouchedSubjects = Object.values(subjectStats).filter((s) => s.sessions === 0);
+    const staleSubjects = activeSubjectsWithWork.filter(
+      (s) => s.lastActivityMs > 0 && nowMs - s.lastActivityMs >= STALE_SUBJECT_MS
+    );
 
     for (const sStat of activeSubjectsWithWork) {
       const subAcc =
         sStat.total > 0 ? Math.round((sStat.correct / sStat.total) * 100) : 0;
 
-      // Course Unit Test Trigger: >= 2 solid topics or >= 2 practice sessions with >= 68% accuracy & 0 standard tests
-      if (
-        (sStat.solidTopicsCount >= 2 || sStat.mcqSessions >= 2) &&
-        subAcc >= 68 &&
-        sStat.standardTestSessions === 0
-      ) {
+      // Course Unit / Timed Test Trigger (tightens automatically when <= 45 days to exam!)
+      const needsTimedTest =
+        daysLeft <= 45
+          ? sStat.mcqSessions >= 1 && subAcc >= 60 && sStat.standardTestSessions === 0
+          : (sStat.solidTopicsCount >= 2 || sStat.mcqSessions >= 2) &&
+            subAcc >= 68 &&
+            sStat.standardTestSessions === 0;
+
+      if (needsTimedTest) {
         const unitLabel =
           examCode === "JUPEB"
             ? JUPEB_LEAD_COURSE_CODE[sStat.subject] || `${sStat.subject} Unit 1`
-            : `${sStat.subject} Section 1`;
+            : `${sStat.subject} Timed Test`;
         unitTestCandidates.push({
           exam: examCode,
           subject: sStat.subject,
           unitLabel,
           accuracy: subAcc,
+          daysLeft,
         });
       }
 
@@ -423,18 +483,42 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
       }
     }
 
-    // Subject Rotation Balance Trigger: student has done >= 2 sessions in this exam, but left a configured subject untouched
-    if (examHistory.length >= 2 && untouchedSubjects.length > 0) {
-      const targetSub = untouchedSubjects[0].subject;
+    // Subject Rotation Balance Trigger: untouched subject OR stale (>= 7 days neglected)
+    if (examHistory.length >= 2 && (untouchedSubjects.length > 0 || staleSubjects.length > 0)) {
+      const targetObj = untouchedSubjects[0] || staleSubjects[0];
+      const targetSub = targetObj.subject;
       neglectedSubjectCandidates.push({
         exam: examCode,
         subject: targetSub,
+        isStale: untouchedSubjects.length === 0,
         topic: (STARTER_TOPICS[targetSub] || [])[0] || null,
       });
     }
   }
 
-  // ── 2. Review a weak topic (< 55% accuracy) ───────────────────────────────
+  // Dual-Track Exam Balance Trigger: if student has >= 3 sessions in one exam & 0 (or >= 7d stale) in the other
+  if (configuredExams.length > 1) {
+    const totalAll = configuredExams.reduce((sum, e) => sum + (examSessionCounts[e] || 0), 0);
+    if (totalAll >= 3) {
+      const neglectedExam = configuredExams.find(
+        (e) =>
+          (examSessionCounts[e] || 0) === 0 ||
+          (examLastActivityMs[e] > 0 && nowMs - examLastActivityMs[e] >= STALE_SUBJECT_MS)
+      );
+      if (neglectedExam) {
+        const subs = getSubjectsForExam(user, neglectedExam);
+        const sub = subs[0] || "Physics";
+        switchExamCandidates.push({
+          exam: neglectedExam,
+          subject: sub,
+          topic: (STARTER_TOPICS[sub] || [])[0] || null,
+          daysLeft: getDaysUntilExam(neglectedExam),
+        });
+      }
+    }
+  }
+
+  // ── 2. Review a critical weak topic (< 55% accuracy) ──────────────────────
   if (weakCandidates.length > 0) {
     weakCandidates.sort((a, b) => b.priorityScore - a.priorityScore);
     const w = weakCandidates[0];
@@ -452,7 +536,24 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
     };
   }
 
-  // ── 3. Certify a Course Unit with a Standard Test ─────────────────────────
+  // ── 2b. Final Crunch Timed Mock Exam (<= 21 days to exam) ─────────────────
+  if (mockExamCandidates.length > 0) {
+    const m = mockExamCandidates[0];
+    return {
+      action: "TEST_COURSE_UNIT",
+      exam: m.exam,
+      subject: m.subject,
+      topic: null,
+      title: `Run a Timed ${m.exam} Mock`,
+      reason: `${m.exam} is ${m.daysLeft} days away! Let's run a timed exam simulation in ${m.subject} to sharpen your speed under real clock pressure.`,
+      ctaLabel: "START TIMED MOCK",
+      speechText: "Exam day is close —\nlet's test your speed!",
+      qPose: "attentive",
+      targetId: `${m.exam}-${m.subject}-mock`,
+    };
+  }
+
+  // ── 3. Certify a Course Unit / Timed Test ─────────────────────────────────
   if (unitTestCandidates.length > 0) {
     const u = unitTestCandidates[0];
     return {
@@ -460,8 +561,8 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
       exam: u.exam,
       subject: u.subject,
       topic: null,
-      title: `Take ${u.unitLabel} Test`,
-      reason: `${u.exam} · ${u.subject} · You're averaging ${u.accuracy}% in practice! Let's run a timed Standard Test on ${u.unitLabel} to lock in your readiness.`,
+      title: `Take ${u.unitLabel}`,
+      reason: `${u.exam} · ${u.subject} · You're averaging ${u.accuracy}% in practice! Let's run a timed Standard Test to lock in your readiness.`,
       ctaLabel: "START UNIT TEST",
       speechText: "You're ready to\ntest this unit!",
       qPose: "proud",
@@ -486,7 +587,24 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
     };
   }
 
-  // ── 5. Rotate to an untouched configured subject ──────────────────────────
+  // ── 4b. Dual-Track Exam Switch (keep both JAMB & JUPEB balanced!) ─────────
+  if (switchExamCandidates.length > 0) {
+    const sw = switchExamCandidates[0];
+    return {
+      action: "SWITCH_SUBJECT",
+      exam: sw.exam,
+      subject: sw.subject,
+      topic: sw.topic,
+      title: `Switch to ${sw.exam} · ${sw.subject}`,
+      reason: `${sw.exam} is ${sw.daysLeft} days away and hasn't had a session recently. Let's run a quick ${sw.subject} session so both exams stay on track.`,
+      ctaLabel: `OPEN ${sw.exam}`,
+      speechText: `Time to balance\nyour ${sw.exam} prep.`,
+      qPose: "helpful",
+      targetId: `${sw.exam}-${sw.subject}-switch`,
+    };
+  }
+
+  // ── 5. Rotate to an untouched or 7-day stale configured subject ───────────
   if (neglectedSubjectCandidates.length > 0) {
     const neg = neglectedSubjectCandidates[0];
     return {
@@ -494,9 +612,11 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
       exam: neg.exam,
       subject: neg.subject,
       topic: neg.topic,
-      title: `Start ${neg.subject}`,
-      reason: `${neg.exam} · I noticed we haven't touched ${neg.subject} yet. Let's cover ${neg.topic || "the first topic"} today so all your subjects grow evenly.`,
-      ctaLabel: "START SUBJECT",
+      title: neg.isStale ? `Revisit ${neg.subject}` : `Start ${neg.subject}`,
+      reason: neg.isStale
+        ? `${neg.exam} · It's been over a week since your last ${neg.subject} session. Let's refresh ${neg.topic || "a key topic"} so you stay sharp.`
+        : `${neg.exam} · I noticed we haven't touched ${neg.subject} yet. Let's cover ${neg.topic || "the first topic"} today so all your subjects grow evenly.`,
+      ctaLabel: neg.isStale ? "REFRESH SUBJECT" : "START SUBJECT",
       speechText: `Let's give ${neg.subject}\nsome love today.`,
       qPose: "helpful",
       targetId: `${neg.exam}-${neg.subject}`,

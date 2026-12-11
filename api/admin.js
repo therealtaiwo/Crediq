@@ -141,7 +141,7 @@ export default async function handler(req, res) {
         const [profiles, ents] = await Promise.all([
           sbSelect(
             "learner_profiles",
-            `select=id,display_name,email,course,learner_group,subjects,target_university,whatsapp,created_at&order=created_at.desc&limit=80${filter}`
+            `select=id,display_name,email,course,learner_group,subjects,target_university,whatsapp,is_test_account,created_at&order=created_at.desc&limit=80${filter}`
           ),
           sbSelect(
             "entitlements",
@@ -251,6 +251,111 @@ export default async function handler(req, res) {
         }
         const created = await insRes.json();
         return res.status(200).json({ ok: true, entitlement: created?.[0] || created });
+      }
+
+      if (action === "toggle_test_account") {
+        const { learnerId, isTestAccount } = body;
+        if (!learnerId) return res.status(400).json({ error: "Missing learnerId" });
+        const patchRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/learner_profiles?id=eq.${encodeURIComponent(learnerId)}`,
+          {
+            method: "PATCH",
+            headers: sbHeaders(),
+            body: JSON.stringify({
+              is_test_account: Boolean(isTestAccount),
+              updated_at: new Date().toISOString(),
+            }),
+          }
+        );
+        if (!patchRes.ok) return res.status(500).json({ error: "Could not update test account flag" });
+        return res.status(200).json({ ok: true });
+      }
+
+      if (action === "create_test_account") {
+        const {
+          email,
+          password,
+          displayName = "CrediQ QA Scholar",
+          examTrack = "JUPEB",
+          withPremium = false,
+          days = 31,
+        } = body;
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        if (!cleanEmail || !cleanEmail.includes("@")) {
+          return res.status(400).json({ error: "Valid email is required" });
+        }
+        if (!password || String(password).length < 6) {
+          return res.status(400).json({ error: "Password must be at least 6 characters" });
+        }
+
+        // 1. Create confirmed Supabase Auth user directly (no email click needed!)
+        const authRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+          method: "POST",
+          headers: sbHeaders(),
+          body: JSON.stringify({
+            email: cleanEmail,
+            password: String(password),
+            email_confirm: true,
+            user_metadata: { display_name: displayName, is_test_account: true },
+          }),
+        });
+        const authJson = await authRes.json().catch(() => ({}));
+        if (!authRes.ok || !authJson?.id) {
+          return res.status(400).json({
+            error: authJson?.msg || authJson?.message || authJson?.error_description || "Could not create auth user",
+          });
+        }
+
+        const newId = authJson.id;
+        const nowIso = new Date().toISOString();
+        const defaultSubs =
+          examTrack === "JAMB"
+            ? ["Use of English", "Mathematics", "Physics", "Chemistry"]
+            : ["Physics", "Chemistry", "Biology"];
+
+        // 2. Upsert learner_profiles row marked as is_test_account = true
+        await fetch(`${SUPABASE_URL}/rest/v1/learner_profiles`, {
+          method: "POST",
+          headers: sbHeaders({ Prefer: "resolution=merge-duplicates" }),
+          body: JSON.stringify({
+            id: newId,
+            email: cleanEmail,
+            display_name: displayName,
+            learner_group: examTrack,
+            subjects: defaultSubs,
+            is_test_account: true,
+            created_at: nowIso,
+            updated_at: nowIso,
+          }),
+        });
+
+        // 3. Optionally grant instant CrediQ Pass
+        if (withPremium) {
+          const numDays = Number(days);
+          const expiresAt =
+            numDays > 0 ? new Date(Date.now() + numDays * 86400000).toISOString() : null;
+          await fetch(`${SUPABASE_URL}/rest/v1/entitlements`, {
+            method: "POST",
+            headers: sbHeaders(),
+            body: JSON.stringify({
+              learner_id: newId,
+              entitlement_type: "premium",
+              status: "active",
+              source: "founder",
+              starts_at: nowIso,
+              expires_at: expiresAt,
+              source_reference: `founder_test_acct:${Date.now()}`,
+              provenance: { granted_by: user.email, is_test_account: true },
+            }),
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          id: newId,
+          email: cleanEmail,
+          withPremium: Boolean(withPremium),
+        });
       }
 
       if (action === "revoke_premium") {

@@ -13,12 +13,19 @@ export default function FounderHQScreen({ onExit }) {
   const [loadingOverview, setLoadingOverview] = useState(false);
   const [paystackPing, setPaystackPing] = useState(null);
 
-  // Users state
+  // Users + Test Account state
   const [users, setUsers] = useState([]);
   const [userSearch, setUserSearch] = useState("");
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [grantEmail, setGrantEmail] = useState("");
   const [grantDays, setGrantDays] = useState(31);
+
+  // Test Account Creator form
+  const [testName, setTestName] = useState("QA Student");
+  const [testEmail, setTestEmail] = useState("");
+  const [testPassword, setTestPassword] = useState("CrediqTest2026!");
+  const [testTrack, setTestTrack] = useState("JUPEB");
+  const [testWithPro, setTestWithPro] = useState(false);
 
   // Payments state
   const [payments, setPayments] = useState([]);
@@ -38,7 +45,7 @@ export default function FounderHQScreen({ onExit }) {
 
   const notify = (msg, kind = "ok") => {
     setToast({ msg, kind });
-    setTimeout(() => setToast(null), 4200);
+    setTimeout(() => setToast(null), 4600);
   };
 
   useEffect(() => {
@@ -46,7 +53,6 @@ export default function FounderHQScreen({ onExit }) {
       const s = data?.session || null;
       setSession(s);
       setCheckingAuth(false);
-      // Immediately bounce non-founder signed-in users back to student app
       if (s?.user?.email && s.user.email.toLowerCase() !== FOUNDER_EMAIL) {
         if (onExit) onExit();
       }
@@ -187,6 +193,50 @@ export default function FounderHQScreen({ onExit }) {
     }
   };
 
+  const handleToggleTestAccount = async (learnerId, currentVal) => {
+    setBusy(true);
+    try {
+      await apiCall("POST", "/api/admin", {
+        action: "toggle_test_account",
+        learnerId,
+        isTestAccount: !currentVal,
+      });
+      setUsers((prev) =>
+        prev.map((u) => (u.id === learnerId ? { ...u, is_test_account: !currentVal } : u))
+      );
+      notify(!currentVal ? "Marked as Test Account." : "Removed Test Account tag.");
+    } catch (e) {
+      notify(e.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateTestAccount = async (e) => {
+    e.preventDefault();
+    if (!testEmail.trim() || !testPassword.trim()) return;
+    setBusy(true);
+    try {
+      const res = await apiCall("POST", "/api/admin", {
+        action: "create_test_account",
+        displayName: testName.trim() || "QA Student",
+        email: testEmail.trim(),
+        password: testPassword.trim(),
+        examTrack: testTrack,
+        withPremium: testWithPro,
+        days: 31,
+      });
+      notify(`Test account created (${res.email}) — ready to sign in immediately!`);
+      setTestEmail("");
+      loadUsers(userSearch);
+      loadOverview();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleVerifyRef = async (e) => {
     e.preventDefault();
     if (!verifyRef.trim()) return;
@@ -240,7 +290,6 @@ export default function FounderHQScreen({ onExit }) {
     }
   };
 
-  // Auth gate UI
   if (checkingAuth) {
     return (
       <div style={S.page}>
@@ -254,14 +303,14 @@ export default function FounderHQScreen({ onExit }) {
     return (
       <div style={S.page}>
         <div style={{ ...S.card, maxWidth: 420, margin: "80px auto", textAlign: "center" }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "#FAB008", letterSpacing: "0.1em" }}>
+          <div style={{ fontSize: 11.5, fontWeight: 800, color: "#1B9E5A", letterSpacing: "0.1em" }}>
             CREDIQ FOUNDER HQ
           </div>
           <h2 style={{ margin: "8px 0 10px", fontSize: 22, color: "#0B4644" }}>
             Restricted Access
           </h2>
           <p style={{ fontSize: 14, color: "#56645E", lineHeight: 1.5, marginBottom: 18 }}>
-            Sign in with your verified founder account inside the app first, then return to this private URL.
+            Sign in with your verified founder account inside CrediQ first, then open this private URL.
           </p>
           <button type="button" onClick={onExit} style={S.primaryBtn}>
             Return to CrediQ
@@ -277,21 +326,53 @@ export default function FounderHQScreen({ onExit }) {
   return (
     <div style={S.page}>
       <div style={S.wrap}>
-        {/* Top Bar */}
+        {/* Top Brand Bar */}
         <header style={S.header}>
-          <div>
-            <div style={S.eyebrow}>PRIVATE SERVER-GATED CONSOLE</div>
-            <h1 style={S.title}>
-              CrediQ Founder HQ<span style={{ color: "#FAB008" }}>.</span>
-            </h1>
-            <div style={{ fontSize: 12.5, color: "#56645E", marginTop: 2 }}>
-              Signed in as <strong>{session.user.email}</strong>
-            </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <img
+              src="/assets/brand/crediq-wordmark-400.png"
+              alt="CrediQ."
+              style={{ height: 32, width: "auto", display: "block" }}
+            />
+            <span style={S.hqPill}>FOUNDER HQ</span>
           </div>
           <button type="button" onClick={onExit} style={S.ghostBtn}>
-            ← Back to App
+            ← Student App
           </button>
         </header>
+
+        {/* Executive Hero Pulse Card (Signature CrediQ Deep Teal + Gold DNA!) */}
+        <section style={S.heroCard}>
+          <div style={S.heroGlow} />
+          <div style={{ position: "relative", zIndex: 2 }}>
+            <div style={S.heroEyebrow}>
+              <span>★ LIVE COMMAND CENTER</span>
+              <span style={{ opacity: 0.7 }}>· {session.user.email}</span>
+            </div>
+            <div style={S.heroMetrics}>
+              <div>
+                <div style={S.heroMetricVal}>
+                  ₦{Number(stats.totalRevenueNgn || 0).toLocaleString()}
+                </div>
+                <div style={S.heroMetricLabel}>Verified Revenue</div>
+              </div>
+              <div style={S.heroDivider} />
+              <div>
+                <div style={{ ...S.heroMetricVal, color: "#FFFDF8" }}>
+                  {stats.activePremiumCount ?? "—"}
+                </div>
+                <div style={S.heroMetricLabel}>Active Passes</div>
+              </div>
+              <div style={S.heroDivider} />
+              <div>
+                <div style={{ ...S.heroMetricVal, color: "#FFFDF8" }}>
+                  {stats.totalStudents ?? "—"}
+                </div>
+                <div style={S.heroMetricLabel}>Total Students</div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {toast && (
           <div
@@ -310,11 +391,11 @@ export default function FounderHQScreen({ onExit }) {
           </div>
         )}
 
-        {/* Navigation Tabs */}
+        {/* Segmented Pill Navigation */}
         <div style={S.tabRow}>
           {[
-            { id: "overview", label: "Overview" },
-            { id: "users", label: "Students" },
+            { id: "overview", label: "Pulse & Health" },
+            { id: "users", label: "Students & QA" },
             { id: "payments", label: "Payments" },
             { id: "issues", label: "Issues & Push" },
           ].map((t) => (
@@ -326,6 +407,7 @@ export default function FounderHQScreen({ onExit }) {
                 ...S.tabBtn,
                 background: tab === t.id ? "#0B4644" : "#FFFFFF",
                 color: tab === t.id ? "#FFFDF8" : "#0B4644",
+                borderColor: tab === t.id ? "#0B4644" : "#D5E0D7",
               }}
             >
               {t.label}
@@ -333,29 +415,23 @@ export default function FounderHQScreen({ onExit }) {
           ))}
         </div>
 
-        {/* ── TAB 1: OVERVIEW & SYSTEM HEALTH ─────────────────────────────── */}
+        {/* ── TAB 1: PULSE & SYSTEM HEALTH ────────────────────────────────── */}
         {tab === "overview" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={S.kpiGrid}>
-              <KpiCard label="Total Students" value={stats.totalStudents ?? "—"} />
-              <KpiCard label="Active Paid Passes" value={stats.activePremiumCount ?? "—"} accent />
-              <KpiCard
-                label="Verified Revenue"
-                value={`₦${Number(stats.totalRevenueNgn || 0).toLocaleString()}`}
-                accent
-              />
               <KpiCard label="Study Sessions" value={stats.totalSessions ?? "—"} />
               <KpiCard label="Question Bank" value={Number(stats.totalQuestions || 0).toLocaleString()} />
               <KpiCard label="Push Devices" value={stats.activePushDevices ?? "—"} />
               <KpiCard label="Cached Notes / AI" value={`${stats.cachedNotes ?? 0} / ${stats.cachedAiExplanations ?? 0}`} />
+              <KpiCard label="Payments Count" value={stats.totalPaymentsCount ?? 0} />
               <KpiCard label="Open Anomalies" value={stats.openAnomalies ?? "—"} warn={(stats.openAnomalies || 0) > 0} />
             </div>
 
             <div style={S.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
                 <div>
-                  <div style={S.cardTitle}>Live Backend & Payment Diagnostics</div>
-                  <div style={S.cardSub}>Real-time check of Vercel secrets & Paystack connectivity</div>
+                  <div style={S.cardTitle}>Live Backend &amp; Payment Diagnostics</div>
+                  <div style={S.cardSub}>Real-time check of Vercel secrets, AI fallback keys &amp; Paystack mode</div>
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
                   <button type="button" onClick={loadOverview} disabled={loadingOverview} style={S.ghostBtn}>
@@ -369,7 +445,7 @@ export default function FounderHQScreen({ onExit }) {
 
               <div style={S.healthGrid}>
                 <HealthPill label="Paystack Key" ok={health.paystackSecretKey} detail={health.paystackMode || "—"} />
-                <HealthPill label="Paid Mode" ok={!health.freeLaunchMode} detail={health.freeLaunchMode ? "FREE MODE" : "PAID LIVE"} />
+                <HealthPill label="Monetization" ok={!health.freeLaunchMode} detail={health.freeLaunchMode ? "FREE MODE" : "PAID LIVE"} />
                 <HealthPill label="Supabase Admin" ok={health.supabaseServiceRole} detail={health.supabaseServiceRole ? "Connected" : "Missing"} />
                 <HealthPill label="Groq AI (120B/70B)" ok={health.groqAi} detail={health.groqAi ? "Ready" : "Missing"} />
                 <HealthPill label="Gemini 2.5 AI" ok={health.geminiAi} detail={health.geminiAi ? "Ready" : "Missing"} />
@@ -377,20 +453,23 @@ export default function FounderHQScreen({ onExit }) {
               </div>
 
               {paystackPing && (
-                <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: "#F4F6F3", fontSize: 13, color: "#0B4644" }}>
-                  <strong>Paystack Ping ({paystackPing.mode}):</strong> {paystackPing.ok ? "Connected & responding cleanly" : paystackPing.error || paystackPing.message} · Recent transactions visible: {paystackPing.recentCount}
+                <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: "#F4F6F3", fontSize: 13, color: "#0B4644", border: "1px solid #D5E0D7" }}>
+                  <strong>Paystack Ping ({paystackPing.mode}):</strong>{" "}
+                  {paystackPing.ok ? "Connected & responding cleanly" : paystackPing.error || paystackPing.message} · Recent transactions visible: {paystackPing.recentCount}
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {/* ── TAB 2: STUDENTS & MANUAL PASS CONTROL ───────────────────────── */}
+        {/* ── TAB 2: STUDENTS, PREMIUM GRANTS & TEST ACCOUNTS ─────────────── */}
         {tab === "users" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Quick Grant Pass */}
             <div style={S.card}>
-              <div style={S.cardTitle}>Quick Grant CrediQ Pass (Bank Transfer / VIP / Giveaway)</div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+              <div style={S.cardTitle}>Grant CrediQ Pass (Bank Transfer / Giveaway / VIP)</div>
+              <div style={S.cardSub}>Instantly unlock any registered student by email — no Paystack charge needed.</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
                 <input
                   value={grantEmail}
                   onChange={(e) => setGrantEmail(e.target.value)}
@@ -400,7 +479,7 @@ export default function FounderHQScreen({ onExit }) {
                 <select
                   value={grantDays}
                   onChange={(e) => setGrantDays(Number(e.target.value))}
-                  style={{ ...S.input, width: 150 }}
+                  style={{ ...S.input, width: 155 }}
                 >
                   <option value={31}>31 Days (1 Mo)</option>
                   <option value={90}>90 Days (3 Mo)</option>
@@ -418,6 +497,57 @@ export default function FounderHQScreen({ onExit }) {
               </div>
             </div>
 
+            {/* Create Ready-to-Login Test Account */}
+            <form onSubmit={handleCreateTestAccount} style={S.card}>
+              <div style={S.cardTitle}>Create Instant Test Account (QA Sandbox)</div>
+              <div style={S.cardSub}>
+                Spins up a pre-confirmed Supabase account tagged as <code>TEST</code> so you can QA Free vs Pro, JAMB vs JUPEB without polluting real metrics.
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginTop: 12 }}>
+                <input
+                  value={testName}
+                  onChange={(e) => setTestName(e.target.value)}
+                  placeholder="Display name"
+                  style={S.input}
+                />
+                <input
+                  value={testEmail}
+                  onChange={(e) => setTestEmail(e.target.value)}
+                  placeholder="test1@crediq.test"
+                  style={S.input}
+                />
+                <input
+                  value={testPassword}
+                  onChange={(e) => setTestPassword(e.target.value)}
+                  placeholder="Password (6+ chars)"
+                  style={S.input}
+                />
+                <select
+                  value={testTrack}
+                  onChange={(e) => setTestTrack(e.target.value)}
+                  style={S.input}
+                >
+                  <option value="JUPEB">JUPEB Track</option>
+                  <option value="JAMB">JAMB Track</option>
+                  <option value="BOTH">Dual (JAMB + JUPEB)</option>
+                </select>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 700, color: "#0B4644" }}>
+                  <input
+                    type="checkbox"
+                    checked={testWithPro}
+                    onChange={(e) => setTestWithPro(e.target.checked)}
+                  />
+                  Start this test account with active CrediQ Pass (Pro)
+                </label>
+                <button type="submit" disabled={busy || !testEmail.trim()} style={S.primaryBtn}>
+                  + Create Test Account
+                </button>
+              </div>
+            </form>
+
+            {/* Student Directory */}
             <div style={S.card}>
               <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
                 <input
@@ -435,19 +565,28 @@ export default function FounderHQScreen({ onExit }) {
                 {users.map((u) => (
                   <div key={u.id} style={S.rowCard}>
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 800, color: "#0B4644", fontSize: 15 }}>
-                        {u.display_name || "Unnamed Scholar"}{" "}
+                      <div style={{ fontWeight: 800, color: "#0B4644", fontSize: 15, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                        <span>{u.display_name || "Unnamed Scholar"}</span>
+                        {u.is_test_account && <span style={S.badgeTest}>TEST</span>}
                         {u.activePass && (
                           <span style={S.badgeGold}>
                             PRO · {u.activePass.expires_at ? new Date(u.activePass.expires_at).toLocaleDateString() : "Lifetime"}
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: 13, color: "#56645E", wordBreak: "break-all" }}>
+                      <div style={{ fontSize: 12.5, color: "#56645E", wordBreak: "break-all", marginTop: 2 }}>
                         {u.email || "No email"} · {u.learner_group || u.course || "Student"}
                       </div>
                     </div>
-                    <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                    <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleToggleTestAccount(u.id, u.is_test_account)}
+                        style={S.smallGhostBtn}
+                      >
+                        {u.is_test_account ? "Unmark Test" : "Mark Test"}
+                      </button>
                       {!u.activePass ? (
                         <button
                           type="button"
@@ -610,21 +749,22 @@ export default function FounderHQScreen({ onExit }) {
   );
 }
 
-function KpiCard({ label, value, accent = false, warn = false }) {
+function KpiCard({ label, value, warn = false }) {
   return (
     <div
       style={{
-        background: accent ? "#0B4644" : "#FFFFFF",
-        color: accent ? "#FFFDF8" : "#0B4644",
+        background: "#FFFFFF",
+        color: "#0B4644",
         borderRadius: 18,
         padding: "16px 18px",
         border: warn ? "1.5px solid #F59E0B" : "1px solid #E4E8E3",
+        boxShadow: "0 2px 10px rgba(11, 70, 68, 0.04)",
       }}
     >
-      <div style={{ fontSize: 11.5, fontWeight: 700, opacity: accent ? 0.78 : 0.68, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+      <div style={{ fontSize: 11, fontWeight: 800, color: "#56645E", textTransform: "uppercase", letterSpacing: "0.06em" }}>
         {label}
       </div>
-      <div style={{ fontSize: 24, fontWeight: 800, marginTop: 6, color: accent ? "#FAB008" : "#0B4644" }}>
+      <div style={{ fontSize: 24, fontWeight: 800, marginTop: 6, color: warn ? "#B45309" : "#0B4644" }}>
         {value}
       </div>
     </div>
@@ -660,27 +800,54 @@ const S = {
     background: "#FFFCF3",
     color: "#0B4644",
     fontFamily: "'Onest', system-ui, sans-serif",
-    padding: "20px 16px 48px",
+    padding: "20px 16px 56px",
   },
-  wrap: { maxWidth: 860, margin: "0 auto" },
+  wrap: { maxWidth: 880, margin: "0 auto" },
   centerBox: { textAlign: "center", paddingTop: 120, fontWeight: 700, color: "#0B4644" },
-  header: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 18, flexWrap: "wrap" },
-  eyebrow: { fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "#1B9E5A" },
-  title: { margin: "2px 0 0", fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", color: "#0B4644" },
+  header: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16, flexWrap: "wrap" },
+  hqPill: { background: "#0B4644", color: "#FAB008", fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", padding: "5px 11px", borderRadius: 999 },
+  heroCard: {
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: 24,
+    padding: "22px 24px",
+    marginBottom: 18,
+    background: "linear-gradient(155deg, #0B4644 0%, #073331 100%)",
+    border: "1px solid rgba(250, 176, 8, 0.28)",
+    boxShadow: "0 18px 40px rgba(11, 70, 68, 0.22)",
+    color: "#FFFDF8",
+  },
+  heroGlow: {
+    position: "absolute",
+    top: -70,
+    right: -60,
+    width: 240,
+    height: 240,
+    borderRadius: "50%",
+    background: "radial-gradient(circle, rgba(250,176,8,0.22) 0%, rgba(250,176,8,0) 70%)",
+    pointerEvents: "none",
+  },
+  heroEyebrow: { fontSize: 11.5, fontWeight: 800, letterSpacing: "0.08em", color: "#FAB008", display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 },
+  heroMetrics: { display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap" },
+  heroMetricVal: { fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em", color: "#FAB008", lineHeight: 1.05 },
+  heroMetricLabel: { fontSize: 12, fontWeight: 600, color: "rgba(255, 253, 248, 0.72)", marginTop: 4 },
+  heroDivider: { width: 1, height: 38, background: "rgba(255, 253, 248, 0.16)" },
   tabRow: { display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" },
-  tabBtn: { padding: "10px 16px", borderRadius: 999, border: "1px solid #D5E0D7", fontWeight: 800, fontSize: 13.5, cursor: "pointer" },
-  kpiGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 },
+  tabBtn: { padding: "10px 16px", borderRadius: 999, border: "1.5px solid #D5E0D7", fontWeight: 800, fontSize: 13.5, cursor: "pointer" },
+  kpiGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: 12 },
   healthGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 },
   card: { background: "#FFFFFF", border: "1px solid #E4E8E3", borderRadius: 20, padding: 18, boxShadow: "0 2px 10px rgba(11,70,68,0.04)" },
   cardTitle: { fontSize: 16, fontWeight: 800, color: "#0B4644" },
   cardSub: { fontSize: 13, color: "#56645E", marginTop: 2 },
-  rowCard: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: "#F9FAF8", border: "1px solid #E4E8E3" },
+  rowCard: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: "#F9FAF8", border: "1px solid #E4E8E3", flexWrap: "wrap" },
   input: { height: 42, borderRadius: 12, border: "1px solid #D5E0D7", padding: "0 12px", fontSize: 14, color: "#0B4644", background: "#FFFFFF", outline: "none" },
   primaryBtn: { height: 42, padding: "0 16px", borderRadius: 12, border: "none", background: "#0B4644", color: "#FFFDF8", fontWeight: 800, fontSize: 13.5, cursor: "pointer" },
   goldBtn: { height: 42, padding: "0 16px", borderRadius: 12, border: "none", background: "#FAB008", color: "#0B4644", fontWeight: 800, fontSize: 13.5, cursor: "pointer" },
   ghostBtn: { height: 38, padding: "0 14px", borderRadius: 12, border: "1px solid #D5E0D7", background: "#FFFFFF", color: "#0B4644", fontWeight: 700, fontSize: 13, cursor: "pointer" },
   smallGreenBtn: { padding: "7px 12px", borderRadius: 10, border: "none", background: "#1B9E5A", color: "#FFFFFF", fontWeight: 800, fontSize: 12.5, cursor: "pointer" },
   smallDangerBtn: { padding: "7px 12px", borderRadius: 10, border: "none", background: "#FEE2E2", color: "#991B1B", fontWeight: 800, fontSize: 12.5, cursor: "pointer" },
-  badgeGold: { display: "inline-block", marginLeft: 6, padding: "2px 8px", borderRadius: 999, background: "#FDF3D7", color: "#0B4644", fontSize: 11, fontWeight: 800 },
+  smallGhostBtn: { padding: "7px 11px", borderRadius: 10, border: "1px solid #D5E0D7", background: "#FFFFFF", color: "#0B4644", fontWeight: 700, fontSize: 12, cursor: "pointer" },
+  badgeGold: { display: "inline-block", padding: "2px 8px", borderRadius: 999, background: "#FDF3D7", color: "#0B4644", fontSize: 11, fontWeight: 800 },
   badgeGreen: { display: "inline-block", padding: "4px 10px", borderRadius: 999, background: "#E6F4EC", color: "#16684A", fontSize: 12, fontWeight: 800 },
+  badgeTest: { display: "inline-block", padding: "2px 7px", borderRadius: 999, background: "#E0E7FF", color: "#3730A3", fontSize: 10.5, fontWeight: 800 },
 };

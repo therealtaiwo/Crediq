@@ -1,0 +1,25 @@
+User-agent: *
+Allow: /
+Disallow: /founder-hq
+Disallow: /api/
+
+# Explicitly welcome Google, Gemini, ChatGPT, Claude, and Perplexity crawlers
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+Sitemap: https://crediq.com.ng/sitemap.xml

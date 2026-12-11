@@ -1,13 +1,19 @@
-// ─── CREDIQ PAYSTACK MONTHLY SUBSCRIPTION INITIALIZER ────────────────────────
-// Supports both Paystack auto-recurring Monthly Plans (cards) AND 1-tap 30-day
-// Bank Transfer / OPay / USSD passes (hybrid Nigerian billing).
-//
-// Optional Vercel env vars when ready to turn off FREE_LAUNCH_MODE:
-//   PAYSTACK_SECRET_KEY
-//   PAYSTACK_PLAN_SINGLE  (e.g. PLN_xxxx — ₦990/mo Single Exam)
-//   PAYSTACK_PLAN_COMBO   (e.g. PLN_yyyy — ₦1,190/mo Dual Exam Combo)
+// ─── CREDIQ PAYSTACK CHECKOUT & MONTHLY SUBSCRIPTION INITIALIZER ─────────────
+// Works seamlessly from BOTH Cloudflare Worker & Vercel (zero frontend key needed!).
+// Supports Card, Bank Transfer (OPay / PalmPay / GTB / Zenith), and USSD,
+// plus optional auto-recurring Paystack Plans when PAYSTACK_PLAN_* env vars are set.
 
 import { verifySupabaseBearerToken } from "./_lib/supabaseAdmin.js";
+
+const VALID_PLANS = {
+  premium_standard_single: { amountKobo: 70100, isCombo: false }, // ₦690 + ₦11 fee
+  premium_standard_combo: { amountKobo: 90400, isCombo: true },   // ₦890 + ₦14 fee
+  premium_pro_single: { amountKobo: 100600, isCombo: false },     // ₦990 + ₦16 fee
+  premium_pro_combo: { amountKobo: 120900, isCombo: true },       // ₦1,190 + ₦19 fee
+  premium_single_monthly: { amountKobo: 70100, isCombo: false },
+  premium_combo_monthly: { amountKobo: 90400, isCombo: true },
+  premium_upgrade: { amountKobo: 70100, isCombo: false },
+};
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -24,27 +30,45 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Please sign in to subscribe." });
   }
 
-  const { planType = "single", examTrack = "JUPEB", callbackUrl } = req.body || {};
-  const isCombo = String(planType).toLowerCase() === "combo";
-  const planCode = isCombo
+  const {
+    purpose = "premium_standard_single",
+    planType,
+    examTrack = "JUPEB",
+    callbackUrl,
+  } = req.body || {};
+
+  const resolvedPurpose = VALID_PLANS[purpose]
+    ? purpose
+    : String(planType || "").toLowerCase() === "combo"
+    ? "premium_pro_combo"
+    : "premium_pro_single";
+
+  const spec = VALID_PLANS[resolvedPurpose];
+  const planCode = spec.isCombo
     ? process.env.PAYSTACK_PLAN_COMBO || ""
     : process.env.PAYSTACK_PLAN_SINGLE || "";
-  const amountKobo = isCombo ? 119000 : 99000; // ₦1,190 or ₦990
+
+  const reference = `crediq_${user.id}_${Date.now()}`;
+  const safeCallback =
+    typeof callbackUrl === "string" && /^https:\/\/[a-z0-9.-]+/i.test(callbackUrl)
+      ? callbackUrl
+      : "https://credi-q.vercel.app/";
 
   const payload = {
     email: user.email,
-    amount: amountKobo,
+    amount: spec.amountKobo,
     currency: "NGN",
-    channels: ["card", "bank", "ussd", "bank_transfer"],
-    callback_url: callbackUrl || "https://credi-q.vercel.app/",
+    reference,
+    channels: ["bank_transfer", "card", "ussd", "bank"],
+    callback_url: safeCallback,
     metadata: {
       uid: user.id,
-      purpose: "premium_upgrade",
-      planType: isCombo ? "combo" : "single",
+      purpose: resolvedPurpose,
+      planType: spec.isCombo ? "combo" : "single",
       examTrack,
     },
   };
-  // Attach Paystack recurring Plan code if configured (auto-renews monthly on cards)
+
   if (planCode) {
     payload.plan = planCode;
   }
@@ -64,7 +88,9 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({
       authorizationUrl: data.data.authorization_url,
-      reference: data.data.reference,
+      reference: data.data.reference || reference,
+      purpose: resolvedPurpose,
+      amountKobo: spec.amountKobo,
       recurring: Boolean(planCode),
     });
   } catch (err) {

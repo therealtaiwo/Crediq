@@ -1,7 +1,12 @@
-import { StrictMode } from 'react'
+import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+
+const FounderHQScreen = lazy(() => import('./components/FounderHQScreen.jsx'));
+const isFounderRoute =
+  typeof window !== 'undefined' &&
+  window.location.pathname.replace(/\/+$/, '') === '/founder-hq';
 
 // Apply saved theme immediately before first paint (zero white flash!)
 try {
@@ -16,7 +21,17 @@ try {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    {isFounderRoute ? (
+      <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', fontFamily: 'Onest, sans-serif', color: '#0B4644' }}>Loading…</div>}>
+        <FounderHQScreen
+          onExit={() => {
+            window.location.href = '/';
+          }}
+        />
+      </Suspense>
+    ) : (
+      <App />
+    )}
   </StrictMode>,
 )
 

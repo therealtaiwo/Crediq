@@ -14077,42 +14077,20 @@ export default function App() {
     }
   };
 
-  const handleUpgradeToPremium=async(planOpts={})=>{
-    if(!user)return;
-    if(user.isGuest||!user.email){
-      show("Please sign in or save your progress first so your CrediQ Pass links to your account.","info");
-      setScreen("auth");
-      return;
-    }
-    if(!window.PaystackPop){
-      show("Loading Paystack checkout…","info");
-      let ms=0;
-      await new Promise(res=>{const t=setInterval(()=>{ms+=200;if(window.PaystackPop||ms>=5000){clearInterval(t);res();}},200);});
-      if(!window.PaystackPop){show("Payment could not load. Check your internet and try again.","error");return;}
-    }
-    const key=import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
-    if(!key){show("Payment not configured. Contact support.","error");return;}
-    const isDual=(user?.examTracks||[]).length>1||user?.preparationMode==="BOTH";
-    const amountKobo=Number(planOpts?.amountKobo)||(isDual?90000:70000);
-    const purpose=planOpts?.purpose||(amountKobo>=90000?"premium_combo_monthly":"premium_single_monthly");
-    const ref=`crediq_${user.uid}_${Date.now()}`;
-    localStorage.setItem("cq_pending_ref",ref);
-    const handler=window.PaystackPop.setup({
-      key,
-      email:user.email,
-      amount:amountKobo,
-      currency:"NGN",
-      ref,
-      channels:["bank_transfer","card","ussd"],
-      metadata:{
-        uid:user.uid,
-        purpose,
-        examTrack:user.examTrack||"JUPEB",
-        custom_fields:[{display_name:"UID",variable_name:"uid",value:user.uid}]
-      },
-      onSuccess:async(transaction)=>{
-        show("Payment confirmed! Activating your CrediQ Pass…","info");
-        const result=await verifyAndActivatePremium(transaction.reference,purpose);
+  // Auto-verify Paystack redirect callback (?trxref=... or ?reference=...)
+  useEffect(()=>{
+    if(!user||user.isGuest)return;
+    try{
+      const params=new URLSearchParams(window.location.search);
+      const cbRef=params.get("trxref")||params.get("reference");
+      if(!cbRef)return;
+      const savedPurpose=localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
+      // Clean URL immediately so refresh doesn't re-trigger
+      const cleanUrl=window.location.pathname+(window.location.hash||"");
+      window.history.replaceState({},document.title,cleanUrl);
+      (async()=>{
+        show("Confirming your Paystack payment…","info");
+        const result=await verifyAndActivatePremium(cbRef,savedPurpose);
         if(result.success){
           try{
             const {data:{session}}=await supabase.auth.getSession();
@@ -14121,16 +14099,107 @@ export default function App() {
             setUser(nextUser);UserCache.set(nextUser);
           }catch{setUser(u=>({...u,isPremium:true}));}
           localStorage.removeItem("cq_pending_ref");
+          localStorage.removeItem("cq_pending_purpose");
           setShowPremiumGate(false);
           show("Welcome to CrediQ Pass! Full access unlocked.","success");
         }else{
-          localStorage.setItem("cq_pending_ref",transaction.reference);
-          show(`Payment received! Go to Profile → CrediQ Pass → tap "Verify Reference". Ref: ${transaction.reference}`,"error");
+          localStorage.setItem("cq_pending_ref",cbRef);
+          show(`Payment received! Go to Profile → CrediQ Pass → tap "Verify Reference". Ref: ${cbRef}`,"error");
         }
-      },
-      onCancel:()=>{}
-    });
-    handler.openIframe();
+      })();
+    }catch{}
+  },[user?.uid]);
+
+  const handleUpgradeToPremium=async(planOpts={})=>{
+    if(!user)return;
+    if(user.isGuest||!user.email){
+      show("Please sign in or save your progress first so your CrediQ Pass links to your account.","info");
+      setScreen("auth");
+      return;
+    }
+    const isDual=(user?.examTracks||[]).length>1||user?.preparationMode==="BOTH";
+    const amountKobo=Number(planOpts?.amountKobo)||(isDual?90400:70100);
+    const purpose=planOpts?.purpose||(amountKobo>=90000?"premium_standard_combo":"premium_standard_single");
+    localStorage.setItem("cq_pending_purpose",purpose);
+
+    // Path A: Instant Paystack Inline popup (when public key + script are available)
+    const key=import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
+    if(key){
+      if(!window.PaystackPop){
+        show("Loading Paystack checkout…","info");
+        let ms=0;
+        await new Promise(res=>{const t=setInterval(()=>{ms+=200;if(window.PaystackPop||ms>=3000){clearInterval(t);res();}},200);});
+      }
+      if(window.PaystackPop){
+        const ref=`crediq_${user.uid}_${Date.now()}`;
+        localStorage.setItem("cq_pending_ref",ref);
+        const handler=window.PaystackPop.setup({
+          key,
+          email:user.email,
+          amount:amountKobo,
+          currency:"NGN",
+          ref,
+          channels:["bank_transfer","card","ussd"],
+          metadata:{
+            uid:user.uid,
+            purpose,
+            examTrack:user.examTrack||"JUPEB",
+            custom_fields:[{display_name:"UID",variable_name:"uid",value:user.uid}]
+          },
+          onSuccess:async(transaction)=>{
+            show("Payment confirmed! Activating your CrediQ Pass…","info");
+            const result=await verifyAndActivatePremium(transaction.reference,purpose);
+            if(result.success){
+              try{
+                const {data:{session}}=await supabase.auth.getSession();
+                const freshUser=session?.user?await loadLearnerFullState(session.user):null;
+                const nextUser=freshUser||{...user,isPremium:true,premiumExpiry:result.premiumExpiry};
+                setUser(nextUser);UserCache.set(nextUser);
+              }catch{setUser(u=>({...u,isPremium:true}));}
+              localStorage.removeItem("cq_pending_ref");
+              localStorage.removeItem("cq_pending_purpose");
+              setShowPremiumGate(false);
+              show("Welcome to CrediQ Pass! Full access unlocked.","success");
+            }else{
+              localStorage.setItem("cq_pending_ref",transaction.reference);
+              show(`Payment received! Go to Profile → CrediQ Pass → tap "Verify Reference". Ref: ${transaction.reference}`,"error");
+            }
+          },
+          onCancel:()=>{}
+        });
+        handler.openIframe();
+        return;
+      }
+    }
+
+    // Path B: Server-initialized Paystack Hosted Checkout (100% Cloudflare + Vercel + TWA compatible!)
+    try{
+      show("Opening secure Paystack checkout…","info");
+      const {data:{session}}=await supabase.auth.getSession();
+      const token=session?.access_token;
+      if(!token){show("Please sign in again to continue.","error");return;}
+      const res=await fetch("/api/create-subscription",{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          Authorization:`Bearer ${token}`
+        },
+        body:JSON.stringify({
+          purpose,
+          examTrack:user.examTrack||"JUPEB",
+          callbackUrl:window.location.origin+"/"
+        })
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||!data?.authorizationUrl){
+        show(data?.error||"Could not start Paystack checkout. Please try again.","error");
+        return;
+      }
+      if(data.reference)localStorage.setItem("cq_pending_ref",data.reference);
+      window.location.href=data.authorizationUrl;
+    }catch{
+      show("Network error starting checkout. Please check your connection and try again.","error");
+    }
   };
 
   const handleLogout=async()=>{

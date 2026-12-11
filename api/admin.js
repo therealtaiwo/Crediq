@@ -1,0 +1,409 @@
+// ─── CREDIQ FOUNDER HQ ADMIN API (SERVER-SIDE ZERO-TRUST GATE) ───────────────
+// Strictly locked to taiwooloyedewrites@gmail.com via live Supabase JWT check.
+// Never exposed in public frontend navigation. Returns 403 to all other users.
+
+import webpush from "web-push";
+import {
+  SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY,
+  FREE_LAUNCH_MODE,
+  verifySupabaseBearerToken,
+  callSupabaseRpc,
+} from "./_lib/supabaseAdmin.js";
+
+const STRICT_FOUNDER_EMAIL = "taiwooloyedewrites@gmail.com";
+
+function sbHeaders(extra = {}) {
+  return {
+    apikey: SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+    "Content-Type": "application/json",
+    ...extra,
+  };
+}
+
+async function sbCount(table, filter = "") {
+  const url = `${SUPABASE_URL}/rest/v1/${table}?select=id${filter ? `&${filter}` : ""}`;
+  const res = await fetch(url, {
+    method: "HEAD",
+    headers: sbHeaders({ Prefer: "count=exact" }),
+  });
+  const cr = res.headers.get("content-range") || "";
+  const m = cr.match(/\/(\d+)$/);
+  return m ? Number(m[1]) : 0;
+}
+
+async function sbSelect(table, query = "") {
+  const url = `${SUPABASE_URL}/rest/v1/${table}?${query}`;
+  const res = await fetch(url, { headers: sbHeaders() });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    throw new Error(`Supabase ${table} query failed (${res.status}): ${txt.slice(0, 140)}`);
+  }
+  return res.json();
+}
+
+export default async function handler(req, res) {
+  // 1. Strict server-side Supabase JWT verification
+  const { user, error: authErr } = await verifySupabaseBearerToken(req);
+  if (authErr || !user?.id || !user?.email) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+
+  // 2. Strict single-owner email gate (never trusts client claims!)
+  if (String(user.email).trim().toLowerCase() !== STRICT_FOUNDER_EMAIL) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+
+  if (!SUPABASE_SERVICE_ROLE_KEY) {
+    return res.status(500).json({ error: "Missing SUPABASE_SERVICE_ROLE_KEY on server" });
+  }
+
+  try {
+    // ── GET: READ-ONLY TELEMETRY & TABLES ──────────────────────────────────
+    if (req.method === "GET") {
+      const view = String(req.query?.view || "overview");
+
+      if (view === "overview") {
+        const [
+          totalStudents,
+          totalSessions,
+          totalQuestions,
+          activePushDevices,
+          cachedNotes,
+          cachedAiExplanations,
+          openAnomalies,
+          entitlementRows,
+          paymentRows,
+        ] = await Promise.all([
+          sbCount("learner_profiles"),
+          sbCount("learning_sessions"),
+          sbCount("questions"),
+          sbCount("push_subscriptions", "enabled=eq.true"),
+          sbCount("topic_notes"),
+          sbCount("question_ai_cache"),
+          sbCount("content_anomalies", "status=neq.resolved"),
+          sbSelect("entitlements", "select=id,learner_id,status,expires_at,source&entitlement_type=eq.premium&status=eq.active&limit=1000"),
+          sbSelect("payments", "select=id,amount,currency,status,created_at&limit=1000"),
+        ]);
+
+        const nowMs = Date.now();
+        const activePremiumCount = (entitlementRows || []).filter((e) => {
+          if (!e.expires_at) return true;
+          return new Date(e.expires_at).getTime() > nowMs;
+        }).length;
+
+        const verifiedPayments = (paymentRows || []).filter(
+          (p) => !p.status || ["verified", "success", "paid", "completed"].includes(String(p.status).toLowerCase())
+        );
+        const totalRevenueNgn = verifiedPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+        // Live health flags (never exposes secret values — booleans only!)
+        const health = {
+          supabaseServiceRole: Boolean(SUPABASE_SERVICE_ROLE_KEY),
+          paystackSecretKey: Boolean(process.env.PAYSTACK_SECRET_KEY),
+          paystackMode: process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_live_")
+            ? "LIVE"
+            : process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_")
+            ? "TEST"
+            : "UNSET",
+          groqAi: Boolean(process.env.GROQ_API_KEY),
+          geminiAi: Boolean(process.env.GEMINI_API_KEY),
+          vapidPush: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
+          cronSecret: Boolean(process.env.CRON_SECRET),
+          freeLaunchMode: FREE_LAUNCH_MODE,
+        };
+
+        return res.status(200).json({
+          founder: user.email,
+          timestamp: new Date().toISOString(),
+          stats: {
+            totalStudents,
+            activePremiumCount,
+            totalRevenueNgn,
+            totalPaymentsCount: verifiedPayments.length,
+            totalSessions,
+            totalQuestions,
+            activePushDevices,
+            cachedNotes,
+            cachedAiExplanations,
+            openAnomalies,
+          },
+          health,
+        });
+      }
+
+      if (view === "users") {
+        const q = String(req.query?.q || "").trim();
+        const filter = q
+          ? `&or=(email.ilike.*${encodeURIComponent(q)}*,display_name.ilike.*${encodeURIComponent(q)}*)`
+          : "";
+        const [profiles, ents] = await Promise.all([
+          sbSelect(
+            "learner_profiles",
+            `select=id,display_name,email,course,learner_group,subjects,target_university,whatsapp,created_at&order=created_at.desc&limit=80${filter}`
+          ),
+          sbSelect(
+            "entitlements",
+            "select=id,learner_id,status,source,expires_at,created_at&entitlement_type=eq.premium&status=eq.active&limit=1000"
+          ),
+        ]);
+
+        const nowMs = Date.now();
+        const entByUser = {};
+        for (const e of ents || []) {
+          if (!e.expires_at || new Date(e.expires_at).getTime() > nowMs) {
+            if (!entByUser[e.learner_id]) entByUser[e.learner_id] = e;
+          }
+        }
+
+        const users = (profiles || []).map((p) => ({
+          ...p,
+          activePass: entByUser[p.id] || null,
+        }));
+        return res.status(200).json({ users });
+      }
+
+      if (view === "payments") {
+        const [payments, profiles] = await Promise.all([
+          sbSelect(
+            "payments",
+            "select=id,learner_id,provider,provider_transaction_id,amount,currency,status,provider_payload,verified_at,created_at&order=created_at.desc&limit=100"
+          ),
+          sbSelect("learner_profiles", "select=id,display_name,email&limit=1000"),
+        ]);
+        const pMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
+        return res.status(200).json({
+          payments: (payments || []).map((tx) => ({
+            ...tx,
+            learnerName: pMap[tx.learner_id]?.display_name || "Unknown",
+            learnerEmail: pMap[tx.learner_id]?.email || tx.provider_payload?.customer_email || "",
+          })),
+        });
+      }
+
+      if (view === "anomalies") {
+        const anomalies = await sbSelect(
+          "content_anomalies",
+          "select=id,category,status,summary,details,question_id,detected_at,resolved_at&order=detected_at.desc&limit=80"
+        );
+        return res.status(200).json({ anomalies: anomalies || [] });
+      }
+
+      return res.status(400).json({ error: `Unknown view: ${view}` });
+    }
+
+    // ── POST: FOUNDER CONTROL ACTIONS ──────────────────────────────────────
+    if (req.method === "POST") {
+      const { action, ...body } = req.body || {};
+
+      if (action === "test_paystack_live") {
+        const secret = process.env.PAYSTACK_SECRET_KEY;
+        if (!secret) return res.status(400).json({ ok: false, error: "PAYSTACK_SECRET_KEY not set" });
+        const psRes = await fetch("https://api.paystack.co/transaction?perPage=3", {
+          headers: { Authorization: `Bearer ${secret}` },
+        });
+        const psJson = await psRes.json().catch(() => ({}));
+        return res.status(200).json({
+          ok: psRes.ok && Boolean(psJson?.status),
+          mode: secret.startsWith("sk_live_") ? "LIVE" : "TEST",
+          message: psJson?.message || `HTTP ${psRes.status}`,
+          recentCount: Array.isArray(psJson?.data) ? psJson.data.length : 0,
+        });
+      }
+
+      if (action === "grant_premium") {
+        const { learnerId, email, days = 31, note = "Founder manual grant" } = body;
+        let targetId = learnerId;
+        if (!targetId && email) {
+          const rows = await sbSelect(
+            "learner_profiles",
+            `select=id&email=ilike.${encodeURIComponent(String(email).trim())}&limit=1`
+          );
+          targetId = rows?.[0]?.id;
+        }
+        if (!targetId) {
+          return res.status(404).json({ error: "Student not found in learner_profiles." });
+        }
+
+        const nowIso = new Date().toISOString();
+        const numDays = Number(days);
+        const expiresAt =
+          numDays > 0 ? new Date(Date.now() + numDays * 86400000).toISOString() : null;
+
+        const insRes = await fetch(`${SUPABASE_URL}/rest/v1/entitlements`, {
+          method: "POST",
+          headers: sbHeaders({ Prefer: "return=representation" }),
+          body: JSON.stringify({
+            learner_id: targetId,
+            entitlement_type: "premium",
+            status: "active",
+            source: "founder",
+            starts_at: nowIso,
+            expires_at: expiresAt,
+            source_reference: `founder_hq:${Date.now()}`,
+            provenance: { granted_by: user.email, note, days: numDays },
+          }),
+        });
+        if (!insRes.ok) {
+          const errTxt = await insRes.text().catch(() => "");
+          return res.status(500).json({ error: `Grant failed: ${errTxt.slice(0, 160)}` });
+        }
+        const created = await insRes.json();
+        return res.status(200).json({ ok: true, entitlement: created?.[0] || created });
+      }
+
+      if (action === "revoke_premium") {
+        const { learnerId } = body;
+        if (!learnerId) return res.status(400).json({ error: "Missing learnerId" });
+        const patchRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/entitlements?learner_id=eq.${encodeURIComponent(
+            learnerId
+          )}&entitlement_type=eq.premium&status=eq.active`,
+          {
+            method: "PATCH",
+            headers: sbHeaders(),
+            body: JSON.stringify({ status: "revoked", updated_at: new Date().toISOString() }),
+          }
+        );
+        if (!patchRes.ok) {
+          return res.status(500).json({ error: "Could not revoke entitlement" });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
+      if (action === "verify_paystack_ref") {
+        const { reference, email } = body;
+        if (!reference) return res.status(400).json({ error: "Missing Paystack reference" });
+        const secret = process.env.PAYSTACK_SECRET_KEY;
+        if (!secret) return res.status(500).json({ error: "PAYSTACK_SECRET_KEY not configured" });
+
+        const psRes = await fetch(
+          `https://api.paystack.co/transaction/verify/${encodeURIComponent(String(reference).trim())}`,
+          { headers: { Authorization: `Bearer ${secret}` } }
+        );
+        const psData = await psRes.json().catch(() => ({}));
+        const tx = psData?.data;
+        if (!psData?.status || !tx || tx.status !== "success") {
+          return res.status(400).json({
+            ok: false,
+            error: tx?.gateway_response || psData?.message || "Paystack says this reference was not successful",
+          });
+        }
+
+        const lookupEmail = String(email || tx.customer?.email || "").trim();
+        let targetId = tx.metadata?.uid || null;
+        if (!targetId && lookupEmail) {
+          const rows = await sbSelect(
+            "learner_profiles",
+            `select=id&email=ilike.${encodeURIComponent(lookupEmail)}&limit=1`
+          );
+          targetId = rows?.[0]?.id;
+        }
+        if (!targetId) {
+          return res.status(404).json({
+            ok: false,
+            error: `Payment ₦${(Number(tx.amount) || 0) / 100} succeeded on Paystack, but student "${lookupEmail}" was not found in Supabase.`,
+          });
+        }
+
+        const startsAt = new Date().toISOString();
+        const expiresAt = new Date(Date.now() + 31 * 86400000).toISOString();
+        const { error: rpcErr } = await callSupabaseRpc(
+          "record_verified_payment_and_grant_entitlement",
+          {
+            p_learner_id: targetId,
+            p_provider: "paystack",
+            p_provider_transaction_id: String(reference).trim(),
+            p_amount: (Number(tx.amount) || 0) / 100,
+            p_currency: String(tx.currency || "NGN").toUpperCase(),
+            p_provider_payload: {
+              source: "founder_hq_manual_verify",
+              paystack_id: tx.id,
+              paid_at: tx.paid_at,
+              customer_email: lookupEmail,
+            },
+            p_verified_at: startsAt,
+            p_entitlement_type: "premium",
+            p_starts_at: startsAt,
+            p_expires_at: expiresAt,
+            p_source_reference: `founder_verify:${String(reference).trim()}`,
+          }
+        );
+        if (rpcErr) {
+          return res.status(500).json({ ok: false, error: rpcErr.message || "RPC activation failed" });
+        }
+        return res.status(200).json({
+          ok: true,
+          amountNgn: (Number(tx.amount) || 0) / 100,
+          email: lookupEmail,
+          expiresAt,
+        });
+      }
+
+      if (action === "resolve_anomaly") {
+        const { id } = body;
+        if (!id) return res.status(400).json({ error: "Missing anomaly id" });
+        const patchRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/content_anomalies?id=eq.${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            headers: sbHeaders(),
+            body: JSON.stringify({
+              status: "resolved",
+              resolved_at: new Date().toISOString(),
+            }),
+          }
+        );
+        if (!patchRes.ok) return res.status(500).json({ error: "Could not resolve anomaly" });
+        return res.status(200).json({ ok: true });
+      }
+
+      if (action === "broadcast_push") {
+        const { title, body: msgBody, testOnly = true } = body;
+        if (!title || !msgBody) return res.status(400).json({ error: "Title and message are required" });
+        if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+          return res.status(500).json({ error: "VAPID keys are not configured" });
+        }
+
+        webpush.setVapidDetails(
+          process.env.VAPID_SUBJECT || "mailto:hello@crediq.org",
+          process.env.VAPID_PUBLIC_KEY,
+          process.env.VAPID_PRIVATE_KEY
+        );
+
+        const filter = testOnly
+          ? `enabled=eq.true&learner_id=eq.${encodeURIComponent(user.id)}`
+          : "enabled=eq.true";
+        const subs = await sbSelect("push_subscriptions", `select=*&${filter}&limit=500`);
+        let sent = 0;
+        let failed = 0;
+        const payload = JSON.stringify({
+          title: String(title).slice(0, 80),
+          body: String(msgBody).slice(0, 180),
+          url: "/",
+        });
+
+        for (const s of subs || []) {
+          try {
+            await webpush.sendNotification(
+              { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+              payload
+            );
+            sent++;
+          } catch {
+            failed++;
+          }
+        }
+        return res.status(200).json({ ok: true, sent, failed, total: (subs || []).length });
+      }
+
+      return res.status(400).json({ error: `Unknown action: ${action}` });
+    }
+
+    return res.status(405).json({ error: "Method not allowed" });
+  } catch (err) {
+    console.error("[api/admin] error:", err);
+    return res.status(500).json({ error: err?.message || "Internal server error" });
+  }
+}

@@ -14266,6 +14266,67 @@ export default function App() {
     Session.clear();UserCache.clear();setUser(null);setHistory([]);setQB({});setScreen("auth");
   };
 
+  // Native-feeling Android Back Button & Edge-Swipe Navigation Guard:
+  // Prevents accidental app exits — navigates back through CrediQ screens first,
+  // then requires a double-back press on Home ("Press back again to exit CrediQ").
+  const screenHistoryRef=useRef([]);
+  const lastBackPressRef=useRef(0);
+  const skipPushRef=useRef(false);
+
+  useEffect(()=>{
+    try{
+      if(!window.history.state||!window.history.state.cqGuard){
+        window.history.pushState({cqGuard:true,cqScreen:screen},"",window.location.href);
+      }
+    }catch{}
+  },[]);
+
+  useEffect(()=>{
+    if(skipPushRef.current){
+      skipPushRef.current=false;
+      return;
+    }
+    const stack=screenHistoryRef.current;
+    if(stack[stack.length-1]!==screen){
+      stack.push(screen);
+      if(stack.length>20)stack.shift();
+      try{
+        window.history.pushState({cqGuard:true,cqScreen:screen},"",window.location.href);
+      }catch{}
+    }
+  },[screen]);
+
+  useEffect(()=>{
+    const onPopState=()=>{
+      // 1. Close open paywall modal first if visible
+      if(showPremiumGate){
+        setShowPremiumGate(false);
+        try{window.history.pushState({cqGuard:true,cqScreen:screen},"",window.location.href);}catch{}
+        return;
+      }
+      // 2. If inside a sub-screen, pop back to the previous screen (or Home dashboard)
+      if(screen!=="dashboard"&&screen!=="onboard"){
+        const stack=screenHistoryRef.current;
+        if(stack.length>1)stack.pop(); // drop current
+        const prevScreen=stack[stack.length-1]||"dashboard";
+        skipPushRef.current=true;
+        setScreen(prevScreen===screen?"dashboard":prevScreen);
+        try{window.history.pushState({cqGuard:true,cqScreen:prevScreen},"",window.location.href);}catch{}
+        return;
+      }
+      // 3. On Home screen: native double-back guard so one accidental swipe doesn't close CrediQ
+      const now=Date.now();
+      if(now-lastBackPressRef.current<2500){
+        return; // allow second back press to exit cleanly
+      }
+      lastBackPressRef.current=now;
+      show("Press back again to exit CrediQ","info");
+      try{window.history.pushState({cqGuard:true,cqScreen:"dashboard"},"",window.location.href);}catch{}
+    };
+    window.addEventListener("popstate",onPopState);
+    return ()=>window.removeEventListener("popstate",onPopState);
+  },[screen,showPremiumGate]);
+
   const handleNav=s=>{
     // AI Tutor and Drill are both free to enter — their own internal logic
     // (weekly cap for Drill, per-tap check for AI Tutor) gates the actual action

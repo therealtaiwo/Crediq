@@ -1,31 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- 100% Pure Flat CrediQ Scholar Emerald Canvas (Zero Vignette / Zero Shading) -->
+  <!-- Scholar Emerald Canvas + Signature CrediQ Clouds -->
   <rect width="1024" height="1024" fill="#167D53"/>
+  <circle cx="880" cy="140" r="290" fill="#1E9664"/>
+  <circle cx="660" cy="70" r="165" fill="#1A8B5C"/>
+  <circle cx="135" cy="895" r="295" fill="#1E9664"/>
+  <circle cx="385" cy="965" r="170" fill="#1A8B5C"/>
 
-  <!-- Three-Feather Crest (Bold, Plump, Playful Fan) -->
+  <!-- Three-Feather Crest -->
   <path d="M 480 340 C 420 314, 336 290, 294 252 C 254 218, 266 168, 322 164 C 386 160, 440 212, 480 340 Z" fill="#FFFCF3"/>
   <path d="M 520 340 C 472 256, 444 186, 476 126 C 510 62, 622 50, 668 88 C 708 122, 686 192, 628 236 C 580 272, 544 302, 520 340 Z" fill="#FFFCF3"/>
   <path d="M 552 340 C 586 258, 646 202, 724 194 C 788 188, 814 234, 778 270 C 734 312, 632 316, 552 340 Z" fill="#FFFCF3"/>
 
-  <!-- Bold Expressive Arched Eyebrows -->
-  <path d="M 214 398 C 246 336, 330 314, 384 352 C 402 364, 392 392, 368 388 C 324 378, 272 384, 228 408 C 216 414, 208 408, 214 398 Z" fill="#FFFCF3"/>
-  <path d="M 810 398 C 778 336, 694 314, 640 352 C 622 364, 632 392, 656 388 C 700 378, 752 384, 796 408 C 808 414, 816 408, 810 398 Z" fill="#FFFCF3"/>
+  <!-- Expressive Arched Eyebrows -->
+  <path d="M 218 398 C 250 338, 332 316, 384 354 C 402 366, 392 392, 368 388 C 324 378, 274 384, 232 408 C 220 414, 212 408, 218 398 Z" fill="#FFFCF3"/>
+  <path d="M 806 398 C 774 338, 692 316, 640 354 C 622 366, 632 392, 656 388 C 700 378, 750 384, 792 408 C 804 414, 812 408, 806 398 Z" fill="#FFFCF3"/>
 
-  <!-- Thick Sculpted Glasses Bridge -->
-  <path d="M 432 566 Q 512 512 592 566" fill="none" stroke="#FFFCF3" stroke-width="46" stroke-linecap="round"/>
+  <!-- Bold Solid-Cream Round Glasses -->
+  <path d="M 432 560 Q 512 506 592 560" fill="none" stroke="#FFFCF3" stroke-width="52" stroke-linecap="round"/>
+  <circle cx="298" cy="586" r="178" fill="#FFFCF3"/>
+  <circle cx="726" cy="586" r="178" fill="#FFFCF3"/>
 
-  <!-- Bold Solid Warm-Cream Round Lenses (Zero busy bullseye rings at 58px!) -->
-  <circle cx="296" cy="586" r="174" fill="#FFFCF3"/>
-  <circle cx="728" cy="586" r="174" fill="#FFFCF3"/>
+  <!-- Big Magnetic Pupils + Upper-Right Catchlights -->
+  <circle cx="318" cy="576" r="88" fill="#0B4644"/>
+  <circle cx="348" cy="546" r="30" fill="#FFFCF3"/>
+  <circle cx="746" cy="576" r="88" fill="#0B4644"/>
+  <circle cx="776" cy="546" r="30" fill="#FFFCF3"/>
 
-  <!-- Big, Magnetic Deep-Forest Pupils + Bold Upper-Right Catchlights -->
-  <circle cx="316" cy="574" r="88" fill="#0B3E36"/>
-  <circle cx="348" cy="542" r="30" fill="#FFFCF3"/>
-
-  <circle cx="748" cy="574" r="88" fill="#0B3E36"/>
-  <circle cx="780" cy="542" r="30" fill="#FFFCF3"/>
-
-  <!-- Bold Joyful Signature Gold Beak + Crisp Deep-Forest Smile Cutout -->
+  <!-- Signature Gold Smiling Beak -->
   <path d="M 512 642 C 542 642, 604 698, 646 734 C 664 748, 662 768, 642 782 C 600 816, 546 858, 512 858 C 478 858, 424 816, 382 782 C 362 768, 360 748, 378 734 C 420 698, 482 642, 512 642 Z" fill="#FAB008"/>
-  <path d="M 432 742 C 478 750, 546 750, 592 742 C 602 740, 606 750, 598 760 C 572 794, 542 814, 512 814 C 482 814, 452 794, 426 760 C 418 750, 422 740, 432 742 Z" fill="#0B3E36"/>
+  <path d="M 432 742 C 478 750, 546 750, 592 742 C 602 740, 606 750, 598 760 C 572 794, 542 814, 512 814 C 482 814, 452 794, 426 760 C 418 750, 422 740, 432 742 Z" fill="#0B4644"/>
 </svg>

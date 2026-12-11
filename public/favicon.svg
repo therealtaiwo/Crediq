@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Ultra-Bright CrediQ Warm White Canvas + Airy Sage Clouds -->
+  <!-- Ultra-Bright CrediQ Warm White Canvas + Signature Visible Sage Clouds -->
   <rect width="1024" height="1024" fill="#FFFDF8"/>
-  <circle cx="885" cy="135" r="295" fill="#EAF5EE"/>
-  <circle cx="125" cy="895" r="285" fill="#EAF5EE"/>
+  <!-- Upper-Right Cloud Cluster -->
+  <circle cx="880" cy="140" r="290" fill="#D7EDE0"/>
+  <circle cx="660" cy="70" r="165" fill="#E3F3EA"/>
+  <!-- Lower-Left Cloud Cluster -->
+  <circle cx="135" cy="895" r="295" fill="#D7EDE0"/>
+  <circle cx="385" cy="965" r="170" fill="#E3F3EA"/>
 
-  <!-- Scaled 1.04 around center (512, 512) for bold, confident optical weight matching ChatGPT & DeepSeek -->
-  <g transform="translate(512 512) scale(1.04) translate(-512 -512)">
+  <!-- Bold 1.06x Q centered for flagship presence matching ChatGPT & DeepSeek -->
+  <g transform="translate(512 518) scale(1.06) translate(-512 -512)">
     <!-- Vibrant CrediQ Q Emerald Three-Feather Crest -->
     <path d="M 480 340 C 420 314, 336 290, 294 252 C 254 218, 266 168, 322 164 C 386 160, 440 212, 480 340 Z" fill="#1B9E5A"/>
     <path d="M 520 340 C 472 256, 444 186, 476 126 C 510 62, 622 50, 668 88 C 708 122, 686 192, 628 236 C 580 272, 544 302, 520 340 Z" fill="#1B9E5A"/>

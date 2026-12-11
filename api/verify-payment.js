@@ -41,8 +41,12 @@ const PURPOSE_CONFIG = {
     durationDays: 31,
   },
   profile_edit: {
-    minAmountKobo: 50000, // ₦500
+    minAmountKobo: 45000, // ₦450
     entitlementType: "profile_edit",
+  },
+  subject_change: {
+    minAmountKobo: 45000, // ₦450
+    entitlementType: "subject_change",
   },
 };
 

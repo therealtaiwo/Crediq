@@ -13614,6 +13614,110 @@ function StudyReminderPromptModal({ user, onClose, onEnabled, dark }) {
   );
 }
 
+function SubjectChangeFeeModal({ onPay, onClose, busy, dark }) {
+  const surface = dark ? "#0C211F" : "#FFFDF8";
+  const ink = dark ? "#FFFCF3" : "#0B4644";
+  const muted = dark ? "rgba(255,252,243,0.74)" : "#56645E";
+  const border = dark ? "rgba(255,252,243,0.14)" : "#E2EAE4";
+
+  return (
+    <div
+      className="modal-overlay"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 530,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+        background: "rgba(6, 22, 21, 0.62)",
+        fontFamily: "'Onest',sans-serif",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 400,
+          background: surface,
+          border: `1.5px solid ${border}`,
+          borderRadius: 24,
+          padding: "24px 20px 20px",
+          boxShadow: "0 24px 56px rgba(6, 22, 21, 0.36)",
+          textAlign: "center",
+        }}
+      >
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "5px 12px",
+            borderRadius: 999,
+            background: dark ? "rgba(250,176,8,0.14)" : "#FDF3D7",
+            color: dark ? "#FAB008" : "#8C5800",
+            fontSize: 11,
+            fontWeight: 800,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            marginBottom: 12,
+          }}
+        >
+          SUBJECT CHANGE · ₦450
+        </div>
+        <h3 style={{ margin: "0 0 8px", fontSize: 21, fontWeight: 800, color: ink }}>
+          Unlock Subject Change<span style={{ color: "#FAB008" }}>.</span>
+        </h3>
+        <p style={{ margin: "0 0 18px", fontSize: 13.5, lineHeight: 1.55, color: muted }}>
+          Your first subject change was free. Additional subject changes cost{" "}
+          <strong style={{ color: ink }}>₦450</strong> (one-time) to protect accounts from sharing and keep your study progress accurate.
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onPay}
+          className="btn-press"
+          style={{
+            width: "100%",
+            height: 48,
+            borderRadius: 14,
+            background: "#FAB008",
+            border: "1.5px solid #0B4644",
+            color: "#0B4644",
+            fontFamily: "'Onest',sans-serif",
+            fontSize: 14.5,
+            fontWeight: 800,
+            cursor: busy ? "wait" : "pointer",
+            marginBottom: 8,
+            opacity: busy ? 0.75 : 1,
+          }}
+        >
+          {busy ? "Opening Paystack..." : "Pay ₦450 & Change Subjects"}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onClose}
+          style={{
+            width: "100%",
+            height: 40,
+            borderRadius: 12,
+            background: "transparent",
+            border: "none",
+            color: muted,
+            fontFamily: "'Onest',sans-serif",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function PWABanner({ dark }){
   const[prompt,setPrompt]=useState(null);
   const[justInstalled,setJustInstalled]=useState(false);
@@ -13770,6 +13874,42 @@ export default function App() {
   const [showPremiumGate,setShowPremiumGate]=useState(false);
   const [showSessionMismatch,setShowSessionMismatch]=useState(false);
   const [showReminderPrompt,setShowReminderPrompt]=useState(false);
+  const [showSubjectFeeModal,setShowSubjectFeeModal]=useState(false);
+  const [subjectFeeBusy,setSubjectFeeBusy]=useState(false);
+  const isSubjectEditFlowRef=useRef(false);
+
+  // ── SINGLE-DEVICE ANTI-ACCOUNT-SHARING LOCK ──
+  // Claims the active session token in Supabase Auth user_metadata on login or device takeover.
+  // Any second device signed into the same account is immediately locked by SessionMismatchModal.
+  const claimActiveDeviceSession=useCallback(async()=>{
+    try{
+      const token=Session.generate();
+      await supabase.auth.updateUser({data:{active_session_token:token}});
+    }catch{}
+  },[]);
+
+  const verifyActiveDeviceSession=useCallback(async()=>{
+    try{
+      const localToken=Session.get();
+      const {data:{user:authUser}}=await supabase.auth.getUser();
+      if(!authUser)return;
+      const remoteToken=authUser.user_metadata?.active_session_token;
+      if(!remoteToken){
+        // First time enforcing single-device on this account: claim it cleanly
+        const token=localToken||Session.generate();
+        await supabase.auth.updateUser({data:{active_session_token:token}});
+        return;
+      }
+      if(!localToken){
+        // Existing signed-in browser before lock was deployed: adopt remote token once on cold boot
+        try{localStorage.setItem("cq_session_token",remoteToken);}catch{}
+        return;
+      }
+      if(remoteToken!==localToken){
+        setShowSessionMismatch(true);
+      }
+    }catch{}
+  },[]);
 
   // ── FORCE FRESH APP VERSION ──
   // Fixes the stale-cache bug where a browser silently kept serving an old build
@@ -13831,6 +13971,7 @@ export default function App() {
       try{
         const {data:{session}}=await supabase.auth.getSession();
         if(!session?.user||session.user.id!==uid)return;
+        verifyActiveDeviceSession();
         const fresh=await loadLearnerFullState(session.user);
         if(!fresh)return;
         setUser(prev=>{
@@ -14142,14 +14283,104 @@ export default function App() {
       setScreen("onboard");
     }
     requestNotifPermission(userData);
-    Session.generate();
+    claimActiveDeviceSession();
     if(userData.uid)loadHistory(userData.uid,userData.examTrack);
+  };
+
+  // Re-verify single-device lock immediately whenever the student switches back to the app
+  useEffect(()=>{
+    if(!user||isGuestAccount(user))return;
+    verifyActiveDeviceSession();
+    const onVisible=()=>{
+      if(document.visibilityState==="visible")verifyActiveDeviceSession();
+    };
+    document.addEventListener("visibilitychange",onVisible);
+    return ()=>document.removeEventListener("visibilitychange",onVisible);
+  },[user?.uid,verifyActiveDeviceSession]);
+
+  // ── SUBJECT CHANGE GATE (1st change FREE, 2nd+ change costs ₦450 via Paystack) ──
+  const handleRequestSubjectChange=async(withWelcome=false)=>{
+    if(isGuestAccount(user)||!user?.onboarded){
+      isSubjectEditFlowRef.current=false;
+      setOnboardStartWithWelcome(Boolean(withWelcome));
+      setScreen("onboard");
+      return;
+    }
+    try{
+      const {data:{user:authUser}}=await supabase.auth.getUser();
+      const meta=authUser?.user_metadata||{};
+      const changeCount=Number(meta.subject_change_count||0);
+      const hasPaidCredit=Boolean(meta.subject_change_credit);
+      if(changeCount===0||hasPaidCredit){
+        isSubjectEditFlowRef.current=true;
+        setOnboardStartWithWelcome(false);
+        setScreen("onboard");
+        if(changeCount===0){
+          show("First subject change is free. Future changes cost ₦450.","info");
+        }
+        return;
+      }
+      setShowSubjectFeeModal(true);
+    }catch{
+      setShowSubjectFeeModal(true);
+    }
+  };
+
+  const handlePaySubjectChangeFee=async()=>{
+    if(!user||isGuestAccount(user))return;
+    setSubjectFeeBusy(true);
+    try{
+      const {data:{session}}=await supabase.auth.getSession();
+      const accessToken=session?.access_token;
+      if(!accessToken){
+        show("Please sign in again to continue.","error");
+        setSubjectFeeBusy(false);
+        return;
+      }
+      const res=await fetch("/api/create-subscription",{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          Authorization:`Bearer ${accessToken}`,
+        },
+        body:JSON.stringify({
+          purpose:"subject_change",
+          examTrack:user.examTrack||"JUPEB",
+          callbackUrl:`${window.location.origin}/?purpose=subject_change`,
+        }),
+      });
+      const data=await res.json();
+      if(!res.ok||!data?.authorizationUrl){
+        show(data?.error||"Could not open Paystack checkout. Please try again.","error");
+        setSubjectFeeBusy(false);
+        return;
+      }
+      if(data.reference)localStorage.setItem("cq_pending_ref",data.reference);
+      localStorage.setItem("cq_pending_purpose","subject_change");
+      window.location.href=data.authorizationUrl;
+    }catch{
+      show("Network error opening Paystack. Check your connection and try again.","error");
+      setSubjectFeeBusy(false);
+    }
   };
 
   const handleOnboard=async updatedUser=>{
     setUser(updatedUser);
     UserCache.set(updatedUser);
     setOnboardStartWithWelcome(false);
+    if(isSubjectEditFlowRef.current&&!isGuestAccount(updatedUser)){
+      isSubjectEditFlowRef.current=false;
+      try{
+        const {data:{user:authUser}}=await supabase.auth.getUser();
+        const prevCount=Number(authUser?.user_metadata?.subject_change_count||0);
+        await supabase.auth.updateUser({
+          data:{
+            subject_change_count:prevCount+1,
+            subject_change_credit:false,
+          },
+        });
+      }catch{}
+    }
     if(isGuestAccount(updatedUser)){
       setShowSavePlanPrompt(true);
     }
@@ -14410,7 +14641,7 @@ export default function App() {
       const params=new URLSearchParams(window.location.search);
       const cbRef=params.get("trxref")||params.get("reference");
       if(!cbRef)return;
-      const savedPurpose=localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
+      const savedPurpose=params.get("purpose")||localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
       // Clean URL immediately so refresh doesn't re-trigger
       const cleanUrl=window.location.pathname+(window.location.hash||"");
       window.history.replaceState({},document.title,cleanUrl);
@@ -14418,14 +14649,23 @@ export default function App() {
         show("Confirming your Paystack payment…","info");
         const result=await verifyAndActivatePremium(cbRef,savedPurpose);
         if(result.success){
+          localStorage.removeItem("cq_pending_ref");
+          localStorage.removeItem("cq_pending_purpose");
+          if(savedPurpose==="subject_change"){
+            try{await supabase.auth.updateUser({data:{subject_change_credit:true}});}catch{}
+            setShowSubjectFeeModal(false);
+            isSubjectEditFlowRef.current=true;
+            setOnboardStartWithWelcome(false);
+            setScreen("onboard");
+            show("₦450 confirmed! Choose your new subjects now.","success");
+            return;
+          }
           try{
             const {data:{session}}=await supabase.auth.getSession();
             const freshUser=session?.user?await loadLearnerFullState(session.user):null;
             const nextUser=freshUser||{...user,isPremium:true,premiumExpiry:result.premiumExpiry};
             setUser(nextUser);UserCache.set(nextUser);
           }catch{setUser(u=>({...u,isPremium:true}));}
-          localStorage.removeItem("cq_pending_ref");
-          localStorage.removeItem("cq_pending_purpose");
           setShowPremiumGate(false);
           show("Welcome to CrediQ Pass! Full access unlocked.","success");
         }else{
@@ -14718,9 +14958,17 @@ export default function App() {
           </div>
         </div>
       )}
+      {showSubjectFeeModal&&user&&!isGuestAccount(user)&&(
+        <SubjectChangeFeeModal
+          dark={dark}
+          busy={subjectFeeBusy}
+          onPay={handlePaySubjectChangeFee}
+          onClose={()=>setShowSubjectFeeModal(false)}
+        />
+      )}
+
       {showSessionMismatch&&<SessionMismatchModal onContinue={()=>{
-        const token=Session.generate();
-        if(user?.uid)updateLearnerProfileFields(user.uid,{activeSession:token}).catch(()=>{});
+        claimActiveDeviceSession();
         setShowSessionMismatch(false);
       }} onLogout={handleLogout} T={T}/>}
 
@@ -14794,10 +15042,7 @@ export default function App() {
                 }
               }}
               onSwitchTrack={handleSwitchExamTrack}
-              onEditSetup={() => {
-                setOnboardStartWithWelcome(true);
-                setScreen("onboard");
-              }}
+              onEditSetup={() => handleRequestSubjectChange(false)}
               onSaveProgress={(preferredMode) => openAuthFlow(preferredMode || "signup", "Save your study plan so your subjects and scores stay synced.")}
               showSavePlanPrompt={showSavePlanPrompt}
               onDismissSavePlan={() => setShowSavePlanPrompt(false)}
@@ -14902,7 +15147,7 @@ export default function App() {
             <ProfileNewScreen
               user={user}
               streak={streak}
-              onEditExamSetup={()=>{setOnboardStartWithWelcome(false);setScreen("onboard");}}
+              onEditExamSetup={()=>handleRequestSubjectChange(false)}
               onPreviewWelcome={()=>{setOnboardStartWithWelcome(true);setScreen("onboard");}}
               onSignIn={()=>setScreen("auth")}
               onLogout={handleLogout}

@@ -77,6 +77,15 @@ function getExamDaysLeft(exam) {
   return Math.max(0, Math.ceil(diffMs / 86400000));
 }
 
+function isFormulaSubject(subject) {
+  const s = String(subject || "").toLowerCase();
+  return (
+    s.includes("physics") ||
+    s.includes("chemistry") ||
+    s.includes("math")
+  );
+}
+
 function extractEnrolledSubjects(rawSubjects, activeExam) {
   if (!rawSubjects) return [];
   if (Array.isArray(rawSubjects)) return rawSubjects.filter(Boolean);
@@ -125,9 +134,16 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
   // (a) Inactivity / Ghosting alert: "You haven't studied in X days"
   if (insight?.daysInactive >= 2) {
     const d = insight.daysInactive;
+    const focusSubject = insight.weakSubject || insight.untouchedSubject || "";
+    const hasScience =
+      isFormulaSubject(focusSubject) ||
+      (insight.enrolledSubjects || []).some((subj) => isFormulaSubject(subj));
+    const memoryHook = hasScience
+      ? "formulas fade fast when you pause"
+      : "key concepts fade fast when you pause";
     candidates.push({
       title: `You haven't studied in ${d} days.`,
-      body: `${namePrefix}formulas fade fast when you pause. Come back for a 5-minute ${insight.weakSubject || examLabel} warm-up with me.`,
+      body: `${namePrefix}${memoryHook}. Come back for a 5-minute ${focusSubject || examLabel} warm-up with me.`,
       url: "/?tab=study",
       tag: "crediq-inactivity",
     });

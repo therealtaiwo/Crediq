@@ -1,0 +1,18 @@
+{
+  "id": "/?icon=emerald",
+  "name": "CrediQ (Emerald) — JAMB & JUPEB Study Coach",
+  "short_name": "CrediQ Green",
+  "description": "Master JAMB UTME and JUPEB with interactive classrooms, past papers, theory grading, and daily coaching from Q.",
+  "start_url": "/?icon=emerald",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#167D53",
+  "theme_color": "#167D53",
+  "categories": ["education"],
+  "icons": [
+    { "src": "/icons/emerald/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/emerald/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/emerald/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

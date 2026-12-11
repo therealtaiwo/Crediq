@@ -27,8 +27,16 @@
     <meta name="twitter:image" content="https://credi-q.vercel.app/og-image.png" />
 
     <!-- PWA & TWA -->
-    <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#167D53" />
+    <link id="cq-manifest-link" rel="manifest" href="/manifest.json" />
+    <meta id="cq-theme-color" name="theme-color" content="#FFFDF8" />
+    <script>
+      if (window.location.search.indexOf("icon=emerald") !== -1) {
+        var ml = document.getElementById("cq-manifest-link");
+        var tc = document.getElementById("cq-theme-color");
+        if (ml) ml.setAttribute("href", "/manifest-emerald.json");
+        if (tc) tc.setAttribute("content", "#167D53");
+      }
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="CrediQ" />

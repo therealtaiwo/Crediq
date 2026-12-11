@@ -6,12 +6,22 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://crediq.com.ng/about.html</loc>
+    <loc>https://crediq.com.ng/about</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://crediq.com.ng/founder.html</loc>
+    <loc>https://crediq.com.ng/jupeb</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://crediq.com.ng/jamb</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://crediq.com.ng/founder</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>

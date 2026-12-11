@@ -14110,6 +14110,47 @@ export default function App() {
     }catch{}
   },[user?.uid]);
 
+  // Low-RAM Android / OPay Bank-Transfer Auto-Recovery + Bad-Network Reconnect Hook:
+  // If Android killed the app while the student switched to their bank app (OPay/PalmPay/GTWorld)
+  // OR if network dropped mid-checkout, silently check cq_pending_ref on boot, tab return, & reconnect!
+  useEffect(()=>{
+    if(!user||user.isGuest||user.isPremium)return;
+    let inFlight=false;
+    const checkPendingTransfer=async()=>{
+      if(inFlight||!navigator.onLine)return;
+      let pendingRef="";
+      try{pendingRef=localStorage.getItem("cq_pending_ref")||"";}catch{}
+      if(!pendingRef)return;
+      inFlight=true;
+      try{
+        const savedPurpose=localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
+        const result=await verifyAndActivatePremium(pendingRef,savedPurpose);
+        if(result.success){
+          const {data:{session}}=await supabase.auth.getSession();
+          const freshUser=session?.user?await loadLearnerFullState(session.user):null;
+          const nextUser=freshUser||{...user,isPremium:true,premiumExpiry:result.premiumExpiry};
+          setUser(nextUser);UserCache.set(nextUser);
+          localStorage.removeItem("cq_pending_ref");
+          localStorage.removeItem("cq_pending_purpose");
+          setShowPremiumGate(false);
+          show("Bank transfer confirmed! CrediQ Pass unlocked.","success");
+        }
+      }catch{}finally{inFlight=false;}
+    };
+
+    // Check once on cold boot (in case Android killed & restarted the PWA after OPay)
+    const bootTimer=setTimeout(checkPendingTransfer,1800);
+    const onVisible=()=>{if(document.visibilityState==="visible")checkPendingTransfer();};
+    const onOnline=()=>{checkPendingTransfer();};
+    document.addEventListener("visibilitychange",onVisible);
+    window.addEventListener("online",onOnline);
+    return ()=>{
+      clearTimeout(bootTimer);
+      document.removeEventListener("visibilitychange",onVisible);
+      window.removeEventListener("online",onOnline);
+    };
+  },[user?.uid,user?.isPremium]);
+
   const handleUpgradeToPremium=async(planOpts={})=>{
     if(!user)return;
     if(user.isGuest||!user.email){

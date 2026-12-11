@@ -570,11 +570,31 @@ export default function ProgressScreen({
       };
     }
 
+    // Anti-manipulation Readiness Math:
+    // 1. Bayesian confidence smoothing per subject (prevents 3/3 = 100% from inflating to 400/400)
+    // 2. Subject coverage weighting (must practice ALL configured subjects to reach top readiness)
+    // 3. Only count substantial sessions (>= 5 questions or theory) toward volume
+    const adjustedSubjects = withData.map((s) => {
+      const qCount = Number(s.questionsAnswered || s.total || 0);
+      const confidence = Math.min(1, qCount / 15);
+      const honestAcc = Math.round(s.accuracy * confidence + 45 * (1 - confidence));
+      return { ...s, honestAcc, qCount };
+    });
+
     const avgAcc = Math.round(
-      withData.reduce((sum, s) => sum + s.accuracy, 0) / withData.length
+      adjustedSubjects.reduce((sum, s) => sum + s.honestAcc, 0) / adjustedSubjects.length
     );
-    const volumeBonus = Math.min(100, examHistory.length * 14);
-    const readinessPct = Math.round(avgAcc * 0.78 + volumeBonus * 0.22);
+    const totalExpectedSubs = Math.max(1, trackSubjects.length);
+    const coverageRatio = Math.min(1, adjustedSubjects.length / totalExpectedSubs);
+    const substantialSessions = examHistory.filter(
+      (h) => h.mode === "theory" || Number(h.total || 0) >= 5
+    ).length;
+    const volumeScore = Math.min(100, substantialSessions * 12);
+    const coverageScore = Math.round(coverageRatio * 100);
+    const readinessPct = Math.min(
+      98,
+      Math.round(avgAcc * 0.65 + coverageScore * 0.20 + volumeScore * 0.15)
+    );
 
     const topBlocker =
       allWeakTopics.sort((a, b) => a.accuracy - b.accuracy)[0] || {
@@ -584,10 +604,12 @@ export default function ProgressScreen({
       };
 
     if (activeTrack === "JAMB") {
-      const projected400 = calcJambProjectedScore(
-        trackSubjects,
-        withData.map((s) => ({ subject: s.subject, accuracy: s.accuracy }))
-      );
+      // Untouched JAMB subjects count conservatively (35%) instead of duplicating 1 farmed subject across all 4
+      const jambSubStats = trackSubjects.slice(0, 4).map((sub) => {
+        const found = adjustedSubjects.find((x) => x.subject === sub);
+        return { subject: sub, accuracy: found ? found.honestAcc : 35 };
+      });
+      const projected400 = calcJambProjectedScore(trackSubjects, jambSubStats);
       const nextMilestoneScore =
         projected400 < 200
           ? 220
@@ -616,10 +638,10 @@ export default function ProgressScreen({
       };
     }
 
-    const worstAcc = Math.min(...withData.map((s) => s.accuracy));
+    // JUPEB: untouched subjects default to 35% (Grade F / 0 pts) so you MUST practise all 3 subjects to earn 16/16 pts
     const jupebGrades = trackSubjects.slice(0, 3).map((sub) => {
-      const found = subjectBreakdown.find((x) => x.subject === sub);
-      const acc = found?.accuracy !== null ? found.accuracy : worstAcc;
+      const found = adjustedSubjects.find((x) => x.subject === sub);
+      const acc = found ? found.honestAcc : 35;
       return computeJupebPointsFromAccuracy(acc);
     });
     const basePts = jupebGrades.reduce((sum, g) => sum + g.points, 0);

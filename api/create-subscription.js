@@ -52,7 +52,7 @@ export default async function handler(req, res) {
   const safeCallback =
     typeof callbackUrl === "string" && /^https:\/\/[a-z0-9.-]+/i.test(callbackUrl)
       ? callbackUrl
-      : "https://credi-q.vercel.app/";
+      : "https://crediq.com.ng/";
 
   const payload = {
     email: user.email,

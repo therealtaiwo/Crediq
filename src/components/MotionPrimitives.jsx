@@ -364,7 +364,7 @@ async function renderCrediQStatusPng({
   // 5. Bottom Link
   ctx.fillStyle = "#0B4644";
   ctx.font = "800 32px Onest, system-ui, sans-serif";
-  ctx.fillText("credi-q.vercel.app", W / 2, 1715);
+  ctx.fillText("crediq.com.ng", W / 2, 1715);
   ctx.fillStyle = "#56645E";
   ctx.font = "600 24px Onest, system-ui, sans-serif";
   ctx.fillText("JAMB UTME & JUPEB Study Coach", W / 2, 1762);

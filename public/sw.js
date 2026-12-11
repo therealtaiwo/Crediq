@@ -70,6 +70,18 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/node_modules/");
   if (isLocalDev) return;
 
+  // Never hijack standalone static pages (/about, /founder, /llms.txt, /sitemap.xml, /founder-hq) with the SPA "/" shell!
+  const isStandalonePage =
+    url.pathname === "/about" ||
+    url.pathname === "/about.html" ||
+    url.pathname === "/founder" ||
+    url.pathname === "/founder.html" ||
+    url.pathname === "/llms.txt" ||
+    url.pathname === "/robots.txt" ||
+    url.pathname === "/sitemap.xml" ||
+    url.pathname === "/founder-hq";
+  if (isStandalonePage) return;
+
   // Instant Stale-While-Revalidate for HTML navigations (0ms cached boot on mobile/3G,
   // while silently refreshing in the background so updates still land automatically!)
   if (request.mode === "navigate") {

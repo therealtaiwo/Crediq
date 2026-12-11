@@ -57,6 +57,12 @@ import {
   incrementAiTutorUsageInSupabase,
   getReferralStatsFromSupabase,
 } from "./services/supabaseBridge";
+import {
+  enableStudyNotifications,
+  isPushSupported,
+  readNotificationPrefs,
+  formatWatHour,
+} from "./services/pushNotifications";
 import "./styles/designSystem.css";
 import {
   NavHomeIcon,
@@ -13312,7 +13318,240 @@ function InstallButton({T}){
   );
 }
 
-function PWABanner(){
+const NOTIF_PROMPT_COOLDOWN_MS = 5 * 24 * 60 * 60 * 1000;
+const QUICK_STUDY_HOURS = [
+  { hour: 6, label: "6:00 AM" },
+  { hour: 16, label: "4:00 PM" },
+  { hour: 19, label: "7:00 PM" },
+  { hour: 21, label: "9:00 PM" },
+];
+
+function StudyReminderPromptModal({ user, onClose, onEnabled, dark }) {
+  const [selectedHour, setSelectedHour] = useState(19);
+  const [busy, setBusy] = useState(false);
+  const [errMsg, setErrMsg] = useState("");
+
+  const surface = dark ? "#0C211F" : "#FFFDF8";
+  const ink = dark ? "#FFFCF3" : "#0B4644";
+  const muted = dark ? "rgba(255,252,243,0.72)" : "#56645E";
+  const border = dark ? "rgba(255,252,243,0.14)" : "#E2EAE4";
+  const chipBg = dark ? "rgba(255,252,243,0.06)" : "#F4F7F4";
+
+  const handleEnable = async () => {
+    setBusy(true);
+    setErrMsg("");
+    try {
+      const res = await enableStudyNotifications(user?.uid, {
+        studyHourWat: selectedHour,
+        streakSaver: true,
+      });
+      if (res?.ok) {
+        onEnabled?.(selectedHour);
+      } else {
+        setErrMsg(res?.message || "Please allow notifications in your browser prompt.");
+      }
+    } catch {
+      setErrMsg("Could not enable reminders right now. You can turn them on anytime in Profile.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDismiss = () => {
+    try {
+      localStorage.setItem("cq_notif_prompt_dismissed_at", String(Date.now()));
+    } catch {}
+    onClose?.();
+  };
+
+  return (
+    <div
+      className="modal-overlay"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 520,
+        display: "flex",
+        alignItems: "flex-end",
+        justifyContent: "center",
+        padding: "16px 14px 24px",
+        background: "rgba(6, 22, 21, 0.56)",
+        fontFamily: "'Onest',sans-serif",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 430,
+          background: surface,
+          border: `1.5px solid ${border}`,
+          borderRadius: 24,
+          padding: "22px 20px 20px",
+          boxShadow: "0 22px 54px rgba(6, 22, 21, 0.34)",
+          position: "relative",
+        }}
+      >
+        <button
+          onClick={handleDismiss}
+          aria-label="Close"
+          style={{
+            position: "absolute",
+            top: 14,
+            right: 14,
+            width: 32,
+            height: 32,
+            borderRadius: "50%",
+            border: `1px solid ${border}`,
+            background: chipBg,
+            color: muted,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: 800,
+          }}
+        >
+          ✕
+        </button>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 18,
+              background: dark ? "rgba(27,158,90,0.16)" : "#E9F5EE",
+              border: `1.5px solid ${dark ? "rgba(27,158,90,0.34)" : "#C6E3D2"}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
+          >
+            <img
+              src="/images/q/256/q-helpful.webp"
+              alt="Q Study Coach"
+              width={46}
+              height={46}
+              style={{ objectFit: "contain" }}
+            />
+          </div>
+          <div style={{ paddingRight: 22 }}>
+            <div
+              style={{
+                fontSize: 10.5,
+                fontWeight: 800,
+                letterSpacing: "0.09em",
+                color: dark ? "#FAB008" : "#16684A",
+                marginBottom: 4,
+              }}
+            >
+              DAILY STUDY COACH
+            </div>
+            <div style={{ fontSize: 19, fontWeight: 800, color: ink, lineHeight: 1.2 }}>
+              Let Q keep you on track<span style={{ color: "#FAB008" }}>.</span>
+            </div>
+          </div>
+        </div>
+
+        <p style={{ margin: "0 0 14px", fontSize: 13.5, lineHeight: 1.55, color: muted }}>
+          Pick when you study best. You’ll get <strong style={{ color: ink }}>one sharp nudge a day</strong> to protect your streak — never spam, quiet after 10 PM.
+        </p>
+
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.07em", color: muted, marginBottom: 8 }}>
+            CHOOSE YOUR STUDY HOUR (WAT)
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+            {QUICK_STUDY_HOURS.map((opt) => {
+              const active = selectedHour === opt.hour;
+              return (
+                <button
+                  key={opt.hour}
+                  type="button"
+                  onClick={() => setSelectedHour(opt.hour)}
+                  style={{
+                    padding: "10px 6px",
+                    borderRadius: 12,
+                    border: active ? "1.5px solid #0B4644" : `1.5px solid ${border}`,
+                    background: active ? "#FAB008" : chipBg,
+                    color: active ? "#0B4644" : ink,
+                    fontFamily: "'Onest',sans-serif",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {errMsg && (
+          <div
+            style={{
+              marginBottom: 12,
+              padding: "9px 12px",
+              borderRadius: 12,
+              background: "rgba(220, 38, 38, 0.1)",
+              color: dark ? "#FCA5A5" : "#B91C1C",
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            {errMsg}
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={handleEnable}
+          className="btn-press"
+          style={{
+            width: "100%",
+            height: 48,
+            borderRadius: 14,
+            background: "#FAB008",
+            border: "1.5px solid #0B4644",
+            color: "#0B4644",
+            fontFamily: "'Onest',sans-serif",
+            fontSize: 14.5,
+            fontWeight: 800,
+            cursor: busy ? "wait" : "pointer",
+            marginBottom: 8,
+            opacity: busy ? 0.75 : 1,
+          }}
+        >
+          {busy ? "Activating Q Reminders..." : `Turn On ${formatWatHour(selectedHour)} Reminders`}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDismiss}
+          style={{
+            width: "100%",
+            height: 40,
+            borderRadius: 12,
+            background: "transparent",
+            border: "none",
+            color: muted,
+            fontFamily: "'Onest',sans-serif",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          Not right now
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PWABanner({ dark }){
   const[prompt,setPrompt]=useState(null);
   const[justInstalled,setJustInstalled]=useState(false);
   const[isInstalled,setIsInstalled]=useState(()=>isStandaloneInstalled());
@@ -13353,17 +13592,22 @@ function PWABanner(){
 
   const handleDismiss=()=>{setVisible(false);localStorage.setItem("cq_pwa_last_dismissed",String(Date.now()));};
 
+  const cardBg = dark ? "#0C211F" : "#FFFFFF";
+  const cardBorder = dark ? "rgba(255,252,243,0.14)" : "#E4E8E3";
+  const cardInk = dark ? "#FFFCF3" : "#0B4644";
+  const cardMuted = dark ? "rgba(255,252,243,0.72)" : "#56645E";
+
   if(isIOS){
     return(
-      <div style={{position:"fixed",bottom:84,left:14,right:14,maxWidth:460,margin:"0 auto",zIndex:490,background:"#FFFFFF",border:"1.5px solid #E4E8E3",borderRadius:18,padding:"14px 16px",display:"flex",alignItems:"center",gap:12,boxShadow:"0 12px 32px rgba(11,70,68,0.14)",fontFamily:"'Onest',sans-serif"}}>
-        <div style={{width:38,height:38,borderRadius:12,background:"#E8F3EC",border:"1px solid #C8DFD1",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B4644" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="18" r="1"/></svg>
+      <div style={{position:"fixed",bottom:84,left:14,right:14,maxWidth:460,margin:"0 auto",zIndex:490,background:cardBg,border:`1.5px solid ${cardBorder}`,borderRadius:18,padding:"14px 16px",display:"flex",alignItems:"center",gap:12,boxShadow:"0 12px 32px rgba(11,70,68,0.18)",fontFamily:"'Onest',sans-serif"}}>
+        <div style={{width:38,height:38,borderRadius:12,background:dark?"rgba(27,158,90,0.16)":"#E8F3EC",border:`1px solid ${dark?"rgba(27,158,90,0.34)":"#C8DFD1"}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={cardInk} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="18" r="1"/></svg>
         </div>
         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:14.5,fontWeight:800,color:"#0B4644"}}>Add CrediQ to Home Screen</div>
-          <div style={{fontSize:12,color:"#56645E",marginTop:2}}>Tap Share below, then "Add to Home Screen"</div>
+          <div style={{fontSize:14.5,fontWeight:800,color:cardInk}}>Add CrediQ to Home Screen</div>
+          <div style={{fontSize:12,color:cardMuted,marginTop:2}}>Tap Share below, then "Add to Home Screen"</div>
         </div>
-        <button onClick={handleDismiss} style={{flexShrink:0,background:"none",border:"none",cursor:"pointer",color:"#56645E",padding:4,lineHeight:1,fontWeight:800}}>✕</button>
+        <button onClick={handleDismiss} style={{flexShrink:0,background:"none",border:"none",cursor:"pointer",color:cardMuted,padding:4,lineHeight:1,fontWeight:800}}>✕</button>
       </div>
     );
   }
@@ -13383,16 +13627,16 @@ function PWABanner(){
   };
 
   return(
-    <div style={{position:"fixed",bottom:84,left:14,right:14,maxWidth:460,margin:"0 auto",zIndex:490,background:"#FFFFFF",border:"1.5px solid #E4E8E3",borderRadius:18,padding:"14px 16px",display:"flex",alignItems:"center",gap:12,boxShadow:"0 12px 32px rgba(11,70,68,0.14)",fontFamily:"'Onest',sans-serif"}}>
-      <div style={{width:38,height:38,borderRadius:12,background:"#E8F3EC",border:"1px solid #C8DFD1",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B4644" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="18" r="1"/></svg>
+    <div style={{position:"fixed",bottom:84,left:14,right:14,maxWidth:460,margin:"0 auto",zIndex:490,background:cardBg,border:`1.5px solid ${cardBorder}`,borderRadius:18,padding:"14px 16px",display:"flex",alignItems:"center",gap:12,boxShadow:"0 12px 32px rgba(11,70,68,0.18)",fontFamily:"'Onest',sans-serif"}}>
+      <div style={{width:38,height:38,borderRadius:12,background:dark?"rgba(27,158,90,0.16)":"#E8F3EC",border:`1px solid ${dark?"rgba(27,158,90,0.34)":"#C8DFD1"}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={cardInk} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="18" r="1"/></svg>
       </div>
       <div style={{flex:1,minWidth:0}}>
-        <div style={{fontSize:14.5,fontWeight:800,color:"#0B4644"}}>Install CrediQ App</div>
-        <div style={{fontSize:12,color:"#56645E",marginTop:2}}>Faster access & offline study readiness</div>
+        <div style={{fontSize:14.5,fontWeight:800,color:cardInk}}>Install CrediQ App</div>
+        <div style={{fontSize:12,color:cardMuted,marginTop:2}}>Faster access & offline study readiness</div>
       </div>
       <button onClick={handleInstall} className="btn-press" style={{flexShrink:0,padding:"9px 16px",background:"#FAB008",border:"1.5px solid #0B4644",borderRadius:11,color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:800,cursor:"pointer"}}>Install</button>
-      <button onClick={handleDismiss} style={{flexShrink:0,background:"none",border:"none",cursor:"pointer",color:"#56645E",padding:4,lineHeight:1,fontWeight:800}}>✕</button>
+      <button onClick={handleDismiss} style={{flexShrink:0,background:"none",border:"none",cursor:"pointer",color:cardMuted,padding:4,lineHeight:1,fontWeight:800}}>✕</button>
     </div>
   );
 }
@@ -13462,6 +13706,7 @@ export default function App() {
   const [examResult,setExamResult]=useState(null);
   const [showPremiumGate,setShowPremiumGate]=useState(false);
   const [showSessionMismatch,setShowSessionMismatch]=useState(false);
+  const [showReminderPrompt,setShowReminderPrompt]=useState(false);
 
   // ── FORCE FRESH APP VERSION ──
   // Fixes the stale-cache bug where a browser silently kept serving an old build
@@ -14296,8 +14541,37 @@ export default function App() {
     }
   },[screen]);
 
+  // ── SMART STUDY REMINDER POPUP (high-conversion, zero-spam) ──
+  // Triggers cleanly on Home for signed-in students who haven't enabled notifications yet,
+  // prioritizing post-first-session momentum (1.5s) or post-signup arrival (5.5s).
+  // Respects a 5-day snooze and never overlaps with Paywall, SessionMismatch, or Onboarding.
+  useEffect(()=>{
+    if(screen!=="dashboard"||!user||isGuestAccount(user))return;
+    if(showPremiumGate||showSessionMismatch||onboardComplete||showSavePlanPrompt)return;
+    if(!isPushSupported())return;
+    try{
+      if(Notification.permission!=="default")return;
+      if(readNotificationPrefs().enabled)return;
+      const lastDismissed=Number(localStorage.getItem("cq_notif_prompt_dismissed_at")||0);
+      if(Date.now()-lastDismissed<NOTIF_PROMPT_COOLDOWN_MS)return;
+    }catch{return;}
+
+    const delayMs=history.length>0?1500:5500;
+    const timer=setTimeout(()=>{
+      setShowReminderPrompt(true);
+    },delayMs);
+    return ()=>clearTimeout(timer);
+  },[screen,user?.uid,history.length,showPremiumGate,showSessionMismatch,onboardComplete,showSavePlanPrompt]);
+
   useEffect(()=>{
     const onPopState=()=>{
+      // 0. Close open Study Reminder modal first if visible
+      if(showReminderPrompt){
+        setShowReminderPrompt(false);
+        try{localStorage.setItem("cq_notif_prompt_dismissed_at",String(Date.now()));}catch{}
+        try{window.history.pushState({cqGuard:true,cqScreen:screen},"",window.location.href);}catch{}
+        return;
+      }
       // 1. Close open paywall modal first if visible
       if(showPremiumGate){
         setShowPremiumGate(false);
@@ -14325,7 +14599,7 @@ export default function App() {
     };
     window.addEventListener("popstate",onPopState);
     return ()=>window.removeEventListener("popstate",onPopState);
-  },[screen,showPremiumGate]);
+  },[screen,showPremiumGate,showReminderPrompt]);
 
   const handleNav=s=>{
     // AI Tutor and Drill are both free to enter — their own internal logic
@@ -14354,8 +14628,20 @@ export default function App() {
       <style>{css}</style>
       <OfflineBanner/>
       <ToastContainer toasts={toasts}/>
-      {user&&isMain&&<PWABanner T={T}/>}
+      {user&&isMain&&!showReminderPrompt&&<PWABanner dark={dark}/>}
       <div id="paystack-container" style={{position:"fixed",zIndex:99999,top:0,left:0,width:"100%",height:"100%",pointerEvents:"none"}}/>
+
+      {showReminderPrompt&&user&&!isGuestAccount(user)&&(
+        <StudyReminderPromptModal
+          user={user}
+          dark={dark}
+          onClose={()=>setShowReminderPrompt(false)}
+          onEnabled={(hour)=>{
+            setShowReminderPrompt(false);
+            show(`Q reminders active for ${formatWatHour(hour)} WAT`,"success");
+          }}
+        />
+      )}
 
       {showPremiumGate&&user&&<PremiumGate user={user} reason={showPremiumGate} onClose={()=>setShowPremiumGate(false)} onGoToWhyPremium={()=>{setShowPremiumGate(false);setScreen("whypremium");}} onUpgrade={handleUpgradeToPremium} onRestore={()=>handleManualVerify(localStorage.getItem("cq_pending_ref"))} T={T}/>}
 

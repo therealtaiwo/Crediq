@@ -21,6 +21,7 @@ self.addEventListener("install", (event) => {
           "/manifest.json",
           "/favicon.svg",
           "/icons/icon-192.png",
+          "/q-notification.png",
           "/images/q/256/q-neutral.webp",
           "/images/q/256/q-helpful.webp",
           "/images/q/256/q-thinking.webp",
@@ -125,8 +126,8 @@ self.addEventListener("fetch", (event) => {
 // to the native CrediQ Android shell (CrediQ's Q icon & name, zero browser bar).
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "CrediQ — Time to lock in",
-    body: "Q has your next study session queued. Ready for 15 minutes?",
+    title: "Your seat is waiting.",
+    body: "15 focused minutes with Q beats 3 hours of passive reading. Your next move is ready.",
     url: "/",
     tag: "crediq-study-reminder",
   };
@@ -146,10 +147,9 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      badge: "/q-notification.png",
       tag: payload.tag || "crediq-reminder",
       renotify: false,
-      vibrate: [120, 60, 120],
       data: { url: payload.url || "/" },
     })
   );

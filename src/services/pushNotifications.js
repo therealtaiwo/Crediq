@@ -115,14 +115,14 @@ export async function enableStudyNotifications(learnerId, prefs = {}) {
       .catch(() => {});
   }
 
-  // Send an instant welcome test notification via the active Service Worker so the student feels it immediately
+  // Send an instant confirmation via the active Service Worker using the monochrome Q status badge
   try {
     const reg = await navigator.serviceWorker.ready;
     if (reg?.showNotification) {
-      reg.showNotification("CrediQ reminders are live!", {
-        body: `Q will nudge you at ${formatWatHour(merged.studyHourWat)} WAT — no spam, max 1 reminder a day.`,
+      reg.showNotification("Q reminders are active.", {
+        body: `I'll check in at ${formatWatHour(merged.studyHourWat)} WAT — one sharp nudge a day, zero noise.`,
         icon: "/icons/icon-192.png",
-        badge: "/icons/icon-192.png",
+        badge: "/q-notification.png",
         tag: "crediq-welcome-push",
       });
     }

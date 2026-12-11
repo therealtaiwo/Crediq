@@ -16,20 +16,79 @@ function getCurrentWatHour() {
   return (now.getUTCHours() + 1) % 24;
 }
 
+const DAILY_COACH_MESSAGES = [
+  {
+    title: "Your seat is waiting.",
+    body: "15 focused minutes with Q beats 3 hours of passive reading. Your next topic is ready.",
+    url: "/?tab=study",
+  },
+  {
+    title: "One topic closer to your target score.",
+    body: "Most candidates wait for exam week to panic. Build real mastery tonight — Q queued your next move.",
+    url: "/?tab=study",
+  },
+  {
+    title: "Fix one weak topic tonight.",
+    body: "Closing a single weak topic now is worth 8 to 12 marks on exam day. Ready for a quick session?",
+    url: "/?tab=study",
+  },
+  {
+    title: "Lock in what you studied.",
+    body: "A sharp 5-question drill turns short-term reading into exam-day recall. Let's go.",
+    url: "/?tab=tests",
+  },
+  {
+    title: "Exam day rewards who showed up.",
+    body: "10 focused minutes tonight keeps your readiness climbing. Pick up right where you paused.",
+    url: "/?tab=study",
+  },
+  {
+    title: "Your future self will thank you tonight.",
+    body: "One clean session on CrediQ before bed — no distractions, just the highest-impact move next.",
+    url: "/?tab=study",
+  },
+];
+
+const STREAK_SAVER_MESSAGES = [
+  {
+    title: "Your streak is on the line.",
+    body: "3 hours left before midnight. One 5-question drill keeps your study streak alive.",
+    url: "/?tab=tests",
+  },
+  {
+    title: "Don't reset to Day 0 tonight.",
+    body: "You worked for this momentum. Lock in today's session in under 4 minutes.",
+    url: "/?tab=tests",
+  },
+  {
+    title: "Quick check-in before bed.",
+    body: "One short drill protects your streak and keeps your exam readiness moving up.",
+    url: "/?tab=tests",
+  },
+];
+
+function pickDeterministic(list, seed) {
+  const dayOfYear = Math.floor(Date.now() / 86400000);
+  let hash = dayOfYear;
+  const s = String(seed || "");
+  for (let i = 0; i < s.length; i += 1) {
+    hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return list[hash % list.length];
+}
+
 function buildQNotificationPayload(sub, watHour) {
   const isStreakSaver = watHour === 21 && sub.streak_saver;
   if (isStreakSaver) {
+    const msg = pickDeterministic(STREAK_SAVER_MESSAGES, sub.id || sub.learner_id);
     return {
-      title: "Q: Don't break your streak tonight",
-      body: "One quick 5-question drill locks in today's study progress.",
-      url: "/?tab=tests",
+      ...msg,
       tag: "crediq-streak-saver",
     };
   }
+  const msg = pickDeterministic(DAILY_COACH_MESSAGES, sub.id || sub.learner_id);
   return {
-    title: "CrediQ — Time to lock in",
-    body: "Q has your next study session queued. Ready for 15 focused minutes?",
-    url: "/?tab=study",
+    ...msg,
     tag: "crediq-daily-study",
   };
 }
@@ -52,7 +111,7 @@ export default async function handler(req, res) {
 
   const vapidPublic = process.env.VAPID_PUBLIC_KEY || process.env.VITE_VAPID_PUBLIC_KEY || "";
   const vapidPrivate = process.env.VAPID_PRIVATE_KEY || "";
-  const vapidSubject = process.env.VAPID_SUBJECT || "mailto:hello@crediq.org";
+  const vapidSubject = process.env.VAPID_SUBJECT || "mailto:hello@crediq.com.ng";
 
   if (!vapidPublic || !vapidPrivate) {
     res.status(500).json({ error: "Missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY" });

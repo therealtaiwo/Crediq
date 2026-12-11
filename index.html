@@ -39,7 +39,7 @@
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="CrediQ" />
+    <meta name="apple-mobile-web-app-title" content="CredIQ Exams" />
 
     <!-- Non-blocking Onest Typeface & KaTeX (never blocks first paint on 3G/4G!) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -51,9 +51,9 @@
     <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
-    <!-- Zero-Millisecond Native Launch Splash Styles (eliminates black screen on cold start) -->
+    <!-- Zero-Millisecond Native Launch Splash Styles (matches Bright Warm White + Organic Mist Q Icon) -->
     <style>
-      html, body { margin: 0; padding: 0; background: #0B4644; }
+      html, body { margin: 0; padding: 0; background: #FFFDF8; }
       .cq-boot-splash {
         position: fixed;
         inset: 0;
@@ -62,60 +62,82 @@
         align-items: center;
         justify-content: center;
         gap: 18px;
-        background: radial-gradient(circle at 50% 44%, #105E5B 0%, #0B4644 56%, #062928 100%);
-        color: #FFFCF3;
+        background:
+          radial-gradient(circle at 86% 14%, rgba(27, 158, 90, 0.16) 0%, rgba(27, 158, 90, 0.05) 38%, rgba(255, 253, 248, 0) 68%),
+          radial-gradient(circle at 14% 88%, rgba(27, 158, 90, 0.14) 0%, rgba(27, 158, 90, 0.04) 38%, rgba(255, 253, 248, 0) 68%),
+          #FFFDF8;
+        color: #0B4644;
         font-family: 'Onest', system-ui, -apple-system, sans-serif;
         z-index: 9999;
       }
       .cq-boot-logo {
-        width: 92px;
-        height: 92px;
+        width: 96px;
+        height: 96px;
         border-radius: 24px;
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+        box-shadow: 0 14px 32px rgba(11, 70, 68, 0.14);
         animation: cqBootPulse 1.6s ease-in-out infinite;
       }
       .cq-boot-wordmark {
-        font-size: 26px;
+        font-size: 27px;
         font-weight: 800;
         letter-spacing: -0.03em;
-        color: #FFFCF3;
+        color: #0B4644;
       }
       .cq-boot-dot { color: #FAB008; }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #061615; }
+        .cq-boot-splash {
+          background:
+            radial-gradient(circle at 86% 14%, rgba(27, 158, 90, 0.22) 0%, rgba(6, 22, 21, 0) 62%),
+            radial-gradient(circle at 14% 88%, rgba(27, 158, 90, 0.16) 0%, rgba(6, 22, 21, 0) 62%),
+            #061615;
+          color: #FFFCF3;
+        }
+        .cq-boot-wordmark { color: #FFFCF3; }
+        .cq-boot-logo { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42); }
+      }
       @keyframes cqBootPulse {
         0%, 100% { transform: scale(1); opacity: 1; }
-        50% { transform: scale(1.045); opacity: 0.94; }
+        50% { transform: scale(1.04); opacity: 0.95; }
       }
     </style>
   </head>
   <body>
     <div id="root">
-      <!-- Instant 0ms Branded Splash — replaced seamlessly the millisecond React mounts -->
+      <!-- Instant 0ms Branded Splash — seamlessly matches new flagship Q icon -->
       <div class="cq-boot-splash" aria-label="Loading CrediQ">
         <svg class="cq-boot-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
           <defs>
-            <radialGradient id="cq-boot-bg" cx="50%" cy="48%" r="68%">
-              <stop offset="0%" stop-color="#105E5B"/>
-              <stop offset="55%" stop-color="#0B4644"/>
-              <stop offset="100%" stop-color="#062928"/>
+            <radialGradient id="cqBootTR" cx="86%" cy="14%" r="58%">
+              <stop offset="0%" stop-color="#1B9E5A" stop-opacity="0.22"/>
+              <stop offset="48%" stop-color="#1B9E5A" stop-opacity="0.09"/>
+              <stop offset="100%" stop-color="#1B9E5A" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="cqBootBL" cx="14%" cy="88%" r="58%">
+              <stop offset="0%" stop-color="#1B9E5A" stop-opacity="0.20"/>
+              <stop offset="48%" stop-color="#1B9E5A" stop-opacity="0.08"/>
+              <stop offset="100%" stop-color="#1B9E5A" stop-opacity="0"/>
             </radialGradient>
           </defs>
-          <rect width="1024" height="1024" rx="220" fill="url(#cq-boot-bg)"/>
-          <path d="M 484 352 C 432 328, 356 306, 316 272 C 280 242, 288 196, 338 192 C 396 188, 444 234, 484 352 Z" fill="#FFFCF3"/>
-          <path d="M 520 352 C 476 276, 448 212, 476 156 C 506 96, 608 82, 650 116 C 686 146, 668 210, 616 250 C 574 282, 542 314, 520 352 Z" fill="#FFFCF3"/>
-          <path d="M 548 352 C 578 276, 634 224, 706 216 C 764 210, 788 252, 756 284 C 716 322, 622 326, 548 352 Z" fill="#FFFCF3"/>
-          <path d="M 244 418 C 272 364, 344 344, 390 376 C 406 387, 398 410, 378 406 C 340 398, 294 404, 256 426 C 246 432, 238 426, 244 418 Z" fill="#FFFCF3"/>
-          <path d="M 780 418 C 752 364, 680 344, 634 376 C 618 387, 626 410, 646 406 C 684 398, 730 404, 768 426 C 778 432, 786 426, 780 418 Z" fill="#FFFCF3"/>
-          <path d="M 454 574 Q 512 532 570 574" fill="none" stroke="#FFFCF3" stroke-width="34" stroke-linecap="round"/>
-          <circle cx="316" cy="586" r="132" fill="none" stroke="#FFFCF3" stroke-width="46"/>
-          <circle cx="708" cy="586" r="132" fill="none" stroke="#FFFCF3" stroke-width="46"/>
-          <circle cx="320" cy="586" r="84" fill="#FFFCF3"/>
-          <circle cx="330" cy="578" r="54" fill="#0B4644"/>
-          <circle cx="352" cy="556" r="19" fill="#FFFCF3"/>
-          <circle cx="704" cy="586" r="84" fill="#FFFCF3"/>
-          <circle cx="714" cy="578" r="54" fill="#0B4644"/>
-          <circle cx="736" cy="556" r="19" fill="#FFFCF3"/>
-          <path d="M 512 638 C 536 638, 588 686, 624 716 C 638 728, 636 744, 620 756 C 584 784, 540 820, 512 820 C 484 820, 440 784, 404 756 C 388 744, 386 728, 400 716 C 436 686, 488 638, 512 638 Z" fill="#FAB008"/>
-          <path d="M 444 724 C 484 730, 540 730, 580 724 C 588 723, 592 730, 586 738 C 564 766, 538 782, 512 782 C 486 782, 460 766, 438 738 C 432 730, 436 723, 444 724 Z" fill="#0B4644"/>
+          <rect width="1024" height="1024" rx="220" fill="#FFFDF8"/>
+          <rect width="1024" height="1024" rx="220" fill="url(#cqBootTR)"/>
+          <rect width="1024" height="1024" rx="220" fill="url(#cqBootBL)"/>
+          <g transform="translate(512 518) scale(1.06) translate(-512 -512)">
+            <path d="M 480 340 C 420 314, 336 290, 294 252 C 254 218, 266 168, 322 164 C 386 160, 440 212, 480 340 Z" fill="#1B9E5A"/>
+            <path d="M 520 340 C 472 256, 444 186, 476 126 C 510 62, 622 50, 668 88 C 708 122, 686 192, 628 236 C 580 272, 544 302, 520 340 Z" fill="#1B9E5A"/>
+            <path d="M 552 340 C 586 258, 646 202, 724 194 C 788 188, 814 234, 778 270 C 734 312, 632 316, 552 340 Z" fill="#1B9E5A"/>
+            <path d="M 218 398 C 250 338, 332 316, 384 354 C 402 366, 392 392, 368 388 C 324 378, 274 384, 232 408 C 220 414, 212 408, 218 398 Z" fill="#1B9E5A"/>
+            <path d="M 806 398 C 774 338, 692 316, 640 354 C 622 366, 632 392, 656 388 C 700 378, 750 384, 792 408 C 804 414, 812 408, 806 398 Z" fill="#1B9E5A"/>
+            <path d="M 442 566 Q 512 516 582 566" fill="none" stroke="#0B4644" stroke-width="40" stroke-linecap="round"/>
+            <circle cx="298" cy="586" r="154" fill="#FFFFFF" stroke="#0B4644" stroke-width="44"/>
+            <circle cx="726" cy="586" r="154" fill="#FFFFFF" stroke="#0B4644" stroke-width="44"/>
+            <circle cx="318" cy="574" r="76" fill="#0B4644"/>
+            <circle cx="344" cy="548" r="26" fill="#FFFFFF"/>
+            <circle cx="746" cy="574" r="76" fill="#0B4644"/>
+            <circle cx="772" cy="548" r="26" fill="#FFFFFF"/>
+            <path d="M 512 642 C 542 642, 604 698, 646 734 C 664 748, 662 768, 642 782 C 600 816, 546 858, 512 858 C 478 858, 424 816, 382 782 C 362 768, 360 748, 378 734 C 420 698, 482 642, 512 642 Z" fill="#FAB008"/>
+            <path d="M 432 742 C 478 750, 546 750, 592 742 C 602 740, 606 750, 598 760 C 572 794, 542 814, 512 814 C 482 814, 452 794, 426 760 C 418 750, 422 740, 432 742 Z" fill="#0B4644"/>
+          </g>
         </svg>
         <div class="cq-boot-wordmark">CrediQ<span class="cq-boot-dot">.</span></div>
       </div>

@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
+    <clipPath id="cqTabSquircle">
+      <rect width="1024" height="1024" rx="230" ry="230"/>
+    </clipPath>
     <!-- Soft, indefinite organic CrediQ sage cloud washes (zero hard edges!) -->
     <radialGradient id="cqCloudTR" cx="86%" cy="14%" r="58%">
       <stop offset="0%" stop-color="#1B9E5A" stop-opacity="0.22"/>
@@ -13,6 +16,7 @@
     </radialGradient>
   </defs>
 
+  <g clip-path="url(#cqTabSquircle)">
   <!-- Ultra-Bright CrediQ Warm White Canvas + Soft Organic Sage Mist -->
   <rect width="1024" height="1024" fill="#FFFDF8"/>
   <rect width="1024" height="1024" fill="url(#cqCloudTR)"/>
@@ -44,5 +48,6 @@
     <!-- Bold Joyful Signature Gold Beak + Crisp Deep-Teal Smile -->
     <path d="M 512 642 C 542 642, 604 698, 646 734 C 664 748, 662 768, 642 782 C 600 816, 546 858, 512 858 C 478 858, 424 816, 382 782 C 362 768, 360 748, 378 734 C 420 698, 482 642, 512 642 Z" fill="#FAB008"/>
     <path d="M 432 742 C 478 750, 546 750, 592 742 C 602 740, 606 750, 598 760 C 572 794, 542 814, 512 814 C 482 814, 452 794, 426 760 C 418 750, 422 740, 432 742 Z" fill="#0B4644"/>
+  </g>
   </g>
 </svg>

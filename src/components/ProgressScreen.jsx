@@ -851,61 +851,6 @@ export default function ProgressScreen({
           </div>
         </div>
 
-        {unfinishedLessons.length > 0 && (
-          <section
-            style={{
-              background: "#FFFFFF",
-              border: "1.5px solid #F2D794",
-              borderRadius: "20px",
-              padding: "16px",
-              marginBottom: "18px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-              <span style={{ fontSize: "11.5px", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#16684A" }}>
-                Unfinished Lessons · Pick Up Anytime
-              </span>
-              <span style={{ fontSize: "12px", fontWeight: 700, color: "#56645E" }}>
-                {unfinishedLessons.length} saved
-              </span>
-            </div>
-            <div style={{ display: "grid", gap: "8px" }}>
-              {unfinishedLessons.slice(0, 4).map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => onOpenStudyTopic && onOpenStudyTopic(item.subject, item.topicTitle || item.topicId)}
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "12px",
-                    padding: "11px 13px",
-                    borderRadius: "14px",
-                    border: "1px solid #E4E8E3",
-                    background: "#FBF8ED",
-                    cursor: "pointer",
-                    textAlign: "left",
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#0B4644", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {item.topicTitle || item.subject}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#56645E", marginTop: "2px" }}>
-                      {item.subject} · {typeof item.slideIdx === "number" && item.slideIdx > 0 ? `Slide ${item.slideIdx + 1}` : "Started"}
-                    </div>
-                  </div>
-                  <span style={{ fontSize: "12.5px", fontWeight: 800, color: "#0B4644", background: "#FAB008", padding: "6px 11px", borderRadius: "999px", flexShrink: 0 }}>
-                    Resume →
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* 3. Crisp Scoreboard Hero Card (Zero imprinted explainer paragraphs!) */}
         <section
           className="cq-nbs-stage"
@@ -1697,6 +1642,123 @@ export default function ProgressScreen({
             })}
           </div>
         </section>
+
+        {/* 4b. Unfinished Lessons — cleanly tucked below Subject Breakdown, zero horizontal overflow */}
+        {unfinishedLessons.length > 0 && (
+          <section
+            style={{
+              background: "var(--cq-surface, #FFFFFF)",
+              border: "1.5px solid var(--cq-border, #E4E8E3)",
+              borderRadius: "22px",
+              padding: "18px 16px",
+              marginBottom: "22px",
+              width: "100%",
+              boxSizing: "border-box",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "10px",
+                marginBottom: "12px",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  color: "var(--cq-emerald, #16684A)",
+                  minWidth: 0,
+                }}
+              >
+                Pick Up Where You Paused
+              </span>
+              <span
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  color: "var(--cq-muted, #56645E)",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {unfinishedLessons.length} saved
+              </span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "100%" }}>
+              {unfinishedLessons.slice(0, 4).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => onOpenStudyTopic && onOpenStudyTopic(item.subject, item.topicTitle || item.topicId)}
+                  style={{
+                    width: "100%",
+                    maxWidth: "100%",
+                    boxSizing: "border-box",
+                    display: "grid",
+                    gridTemplateColumns: "minmax(0, 1fr) auto",
+                    alignItems: "center",
+                    gap: "10px",
+                    padding: "11px 12px",
+                    borderRadius: "14px",
+                    border: "1px solid var(--cq-border, #E4E8E3)",
+                    background: "var(--cq-surface-soft, #FBF8ED)",
+                    cursor: "pointer",
+                    textAlign: "left",
+                    overflow: "hidden",
+                    fontFamily: "var(--cq-font, 'Onest', sans-serif)",
+                  }}
+                >
+                  <div style={{ minWidth: 0, overflow: "hidden" }}>
+                    <div
+                      style={{
+                        fontSize: "14px",
+                        fontWeight: 800,
+                        color: "var(--cq-ink, #0B4644)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {item.topicTitle || item.subject}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: "var(--cq-muted, #56645E)",
+                        marginTop: "2px",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {item.subject} · {typeof item.slideIdx === "number" && item.slideIdx > 0 ? `Slide ${item.slideIdx + 1}` : "Started"}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: 800,
+                      color: "#0B4644",
+                      background: "#FAB008",
+                      padding: "6px 11px",
+                      borderRadius: "999px",
+                      whiteSpace: "nowrap",
+                      flexShrink: 0,
+                    }}
+                  >
+                    Resume →
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* 5. Recent Sessions History */}
         {examHistory.length > 0 && (

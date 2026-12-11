@@ -1683,155 +1683,150 @@ export function ClassroomSketchLoader({
   topicTitle = "Your Topic",
   mascot = null,
 }) {
+  const [stepIdx, setStepIdx] = useState(0);
+  const steps = [
+    "Structuring core concepts…",
+    "Preparing worked examples…",
+    "Setting up your quick check…",
+  ];
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setStepIdx((prev) => (prev + 1) % steps.length);
+    }, 850);
+    return () => clearInterval(id);
+  }, []);
+
   return (
     <div
       className="cq-cloud-bg"
       style={{
         minHeight: "86dvh",
         display: "flex",
+        flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        padding: "24px 20px",
-        background: "#FFFCF3",
+        padding: "28px 24px",
+        background: "var(--cq-bg, #FFFCF3)",
         fontFamily: "var(--cq-font, 'Onest', sans-serif)",
+        position: "relative",
       }}
     >
       <motion.div
-        initial={{ opacity: 0, y: 14 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.34, ease: CQ_EASE }}
-        style={{ width: "100%", maxWidth: "400px", position: "relative", zIndex: 2 }}
+        transition={{ duration: 0.32, ease: CQ_EASE }}
+        style={{
+          width: "100%",
+          maxWidth: "360px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          textAlign: "center",
+          position: "relative",
+          zIndex: 2,
+        }}
       >
-        <div
+        {/* Single clean floating Q emblem */}
+        <motion.div
+          animate={{ y: [0, -5, 0] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
           style={{
+            width: "84px",
+            height: "84px",
+            borderRadius: "24px",
+            background: "var(--cq-surface, #FFFFFF)",
+            border: "1.5px solid var(--cq-border, #E2EAE4)",
+            boxShadow: "0 12px 32px rgba(11, 70, 68, 0.08)",
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: "12px",
-            padding: "0 2px",
+            justifyContent: "center",
+            padding: "8px",
+            marginBottom: "22px",
           }}
         >
-          <span
-            style={{
-              fontSize: "11px",
-              fontWeight: 800,
-              letterSpacing: "0.1em",
-              color: "#56645E",
-              textTransform: "uppercase",
-            }}
-          >
-            {courseLabel}
-          </span>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              fontSize: "11px",
-              fontWeight: 800,
-              letterSpacing: "0.06em",
-              color: "#0B4644",
-            }}
-          >
-            <span style={{ width: "6px", height: "6px", borderRadius: "999px", background: "#FAB008" }} />
-            PREPARING LESSON
-          </span>
-        </div>
+          {mascot || (
+            <img
+              src="/images/q/256/q-thinking.webp"
+              alt="Q preparing lesson"
+              width={66}
+              height={66}
+              style={{ objectFit: "contain" }}
+            />
+          )}
+        </motion.div>
 
+        {/* Course eyebrow */}
         <div
           style={{
-            background: "#FFFFFF",
-            border: "1px solid #E4E8E3",
-            borderRadius: "24px",
-            padding: "22px 20px 20px",
-            boxShadow: "0 14px 36px rgba(11, 70, 68, 0.06)",
-            marginBottom: "16px",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "5px 12px",
+            borderRadius: "999px",
+            background: "var(--cq-surface, #FFFFFF)",
+            border: "1px solid var(--cq-border, #E2EAE4)",
+            fontSize: "11px",
+            fontWeight: 800,
+            letterSpacing: "0.09em",
+            textTransform: "uppercase",
+            color: "var(--cq-emerald, #16684A)",
+            marginBottom: "14px",
           }}
         >
-          <div
-            style={{
-              background: "linear-gradient(155deg, #0E4D4A 0%, #073331 100%)",
-              borderRadius: "18px",
-              padding: "20px 18px",
-              marginBottom: "18px",
-              position: "relative",
-              overflow: "hidden",
-              border: "1px solid rgba(250, 176, 8, 0.24)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "16px" }}>
-              {mascot && (
-                <div style={{ width: "54px", height: "54px", flexShrink: 0, borderRadius: "16px", background: "rgba(255,252,243,0.1)", padding: "4px" }}>
-                  {mascot}
-                </div>
-              )}
-              <div>
-                <div style={{ fontSize: "11px", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "#FAB008", marginBottom: "4px" }}>
-                  Q IS PREPARING YOUR NOTES
-                </div>
-                <div style={{ fontSize: "17px", fontWeight: 800, color: "#FFFCF3", lineHeight: 1.25 }}>
-                  {topicTitle}
-                </div>
-              </div>
-            </div>
-            <div style={{ height: "6px", borderRadius: "999px", background: "rgba(255,252,243,0.14)", overflow: "hidden" }}>
-              <motion.div
-                initial={{ x: "-100%" }}
-                animate={{ x: "100%" }}
-                transition={{ duration: 1.35, repeat: Infinity, ease: "easeInOut" }}
-                style={{ width: "58%", height: "100%", borderRadius: "999px", background: "linear-gradient(90deg, transparent, #FAB008, transparent)" }}
-              />
-            </div>
-          </div>
-
-          <h2
-            style={{
-              fontSize: "21px",
-              fontWeight: 800,
-              color: "#0B4644",
-              letterSpacing: "-0.02em",
-              lineHeight: 1.24,
-              margin: "0 0 8px",
-            }}
-          >
-            {topicTitle}
-            <span style={{ color: "#FAB008" }}>.</span>
-          </h2>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              paddingTop: "12px",
-              borderTop: "1px solid #E4E8E3",
-            }}
-          >
-            {mascot && (
-              <div style={{ width: "44px", height: "44px", flexShrink: 0 }}>
-                {mascot}
-              </div>
-            )}
-            <div style={{ fontSize: "13.5px", lineHeight: 1.46, color: "#56645E", fontWeight: 500 }}>
-              Q is laying out the core rules and worked steps.
-            </div>
-          </div>
+          <span style={{ width: "6px", height: "6px", borderRadius: "999px", background: "#FAB008" }} />
+          {courseLabel}
         </div>
 
+        {/* Single bold topic headline */}
+        <h2
+          style={{
+            fontSize: "24px",
+            fontWeight: 800,
+            color: "var(--cq-ink, #0B4644)",
+            letterSpacing: "-0.025em",
+            lineHeight: 1.2,
+            margin: "0 0 10px",
+          }}
+        >
+          {topicTitle}
+          <span style={{ color: "#FAB008" }}>.</span>
+        </h2>
+
+        {/* Calm rotating single-line status */}
+        <div
+          key={stepIdx}
+          style={{
+            fontSize: "14px",
+            fontWeight: 500,
+            color: "var(--cq-muted, #56645E)",
+            marginBottom: "24px",
+            minHeight: "20px",
+          }}
+        >
+          {steps[stepIdx]}
+        </div>
+
+        {/* Single sleek progress bar */}
         <div
           style={{
             width: "100%",
-            height: "3.5px",
+            maxWidth: "240px",
+            height: "4px",
             borderRadius: "999px",
-            background: "#E4E8E3",
+            background: "var(--cq-border, #E4E8E3)",
             overflow: "hidden",
           }}
         >
           <motion.div
-            initial={{ width: "8%" }}
-            animate={{ width: "100%" }}
-            transition={{ duration: 2.5, ease: "easeInOut" }}
-            style={{ height: "100%", borderRadius: "999px", background: "#0B4644" }}
+            initial={{ width: "10%" }}
+            animate={{ width: "96%" }}
+            transition={{ duration: 2.4, ease: [0.22, 1, 0.36, 1] }}
+            style={{
+              height: "100%",
+              borderRadius: "999px",
+              background: "linear-gradient(90deg, #16684A, #FAB008)",
+            }}
           />
         </div>
       </motion.div>

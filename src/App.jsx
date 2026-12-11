@@ -2237,24 +2237,61 @@ function OfflineBanner() {
 
 // ─── WHATSAPP SUPPORT BUTTON ──────────────────────────────────────────────────
 // ─── LOADING SCREEN (rotating messages) ──────────────────────────────────────
-function LoadingScreen() {
-  const [msgIdx,setMsgIdx]=useState(0);
-  useEffect(()=>{const t=setInterval(()=>setMsgIdx(i=>(i+1)%SPLASH_MESSAGES.length),1800);return()=>clearInterval(t);},[]);
+function LoadingScreen({ dark }) {
+  const isDark = Boolean(dark);
   return (
-    <div style={{minHeight:"100dvh",background:"#FFFCF3",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",position:"relative",overflow:"hidden"}}>
-      <div style={{display:"flex",flexDirection:"column",alignItems:"center",marginTop:"-6vh"}}>
-        <div className="splash-logo" style={{textAlign:"center",marginBottom:12}}>
-          <div style={{display:"flex",alignItems:"baseline",justifyContent:"center"}}>
-            <span style={{fontFamily:"'Onest',sans-serif",fontSize:48,fontWeight:800,color:"#0B4644",letterSpacing:"-0.03em"}}>CrediQ</span>
-            <span style={{fontFamily:"'Onest',sans-serif",fontSize:48,fontWeight:800,color:"#FAB008",letterSpacing:"-0.03em"}}>.</span>
-          </div>
-        </div>
-        <div style={{fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:700,color:"#16684A",marginBottom:22}}>Study smarter. Know what to fix.</div>
-        <div style={{fontFamily:"'Onest',sans-serif",fontSize:13,color:"#56645E",marginBottom:18,height:18,textAlign:"center"}} key={msgIdx}>
-          {SPLASH_MESSAGES[msgIdx]}
-        </div>
-        <div style={{display:"flex",gap:7}}>
-          {[0,1,2].map(i=><div key={i} style={{width:7,height:7,borderRadius:"50%",background:"#FAB008",animation:`blink 1.2s ${i*0.22}s ease-in-out infinite`}}/>)}
+    <div
+      className="cq-cloud-bg"
+      style={{
+        minHeight: "100dvh",
+        background: isDark
+          ? "radial-gradient(ellipse 68% 42% at 88% 12%, rgba(27,158,90,0.22) 0%, rgba(27,158,90,0.06) 46%, transparent 74%), radial-gradient(ellipse 64% 40% at 10% 86%, rgba(15,92,74,0.24) 0%, rgba(15,92,74,0.06) 46%, transparent 74%), #071A19"
+          : "radial-gradient(ellipse 68% 42% at 88% 12%, rgba(27,158,90,0.14) 0%, rgba(27,158,90,0.04) 46%, transparent 74%), radial-gradient(ellipse 64% 40% at 10% 86%, rgba(22,104,74,0.12) 0%, rgba(22,104,74,0.03) 46%, transparent 74%), #FFFCF3",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+        overflow: "hidden",
+        fontFamily: "'Onest',sans-serif",
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", transform: "translateY(-28px)" }}>
+        <QMascotImage size={108} pose="neutral" alt="CrediQ" />
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          bottom: "max(36px, env(safe-area-inset-bottom, 36px))",
+          left: 0,
+          right: 0,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 3,
+        }}
+      >
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+            color: isDark ? "rgba(255,252,243,0.56)" : "#56645E",
+          }}
+        >
+          JAMB &amp; JUPEB COACH
+        </span>
+        <div
+          style={{
+            fontSize: 24,
+            fontWeight: 800,
+            letterSpacing: "-0.03em",
+            color: isDark ? "#FFFCF3" : "#0B4644",
+            lineHeight: 1.1,
+          }}
+        >
+          CrediQ<span style={{ color: "#FAB008" }}>.</span>
         </div>
       </div>
     </div>
@@ -14621,7 +14658,7 @@ export default function App() {
   const isMain=["dashboard","notes","setup","analytics","profile"].includes(screen)&&!inActiveClass;
   const navChange=s=>{if(s==="setup")handleNav("setup");else handleNav(s);};
 
-  if(screen==="loading")return <><style>{css}</style><LoadingScreen/></>;
+  if(screen==="loading")return <><style>{css}</style><LoadingScreen dark={dark}/></>;
 
   return (
     <>
@@ -14740,7 +14777,7 @@ export default function App() {
               onDismissSavePlan={() => setShowSavePlanPrompt(false)}
               dark={dark}
               onToggleDark={() => setThemeMode(dark ? "light" : "dark")}
-              onOpenNotifications={() => show("You're all caught up on notifications.", "info")}
+              onOpenNotifications={() => show("Q daily study reminders are active on this device.", "success")}
             />
           )}
 

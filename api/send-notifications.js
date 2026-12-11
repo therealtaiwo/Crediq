@@ -77,15 +77,44 @@ function pickDeterministic(list, seed) {
   return list[hash % list.length];
 }
 
-function buildQNotificationPayload(sub, watHour) {
+function buildQNotificationPayload(sub, watHour, insight = null) {
   const isStreakSaver = watHour === 21 && sub.streak_saver;
   if (isStreakSaver) {
+    if (insight?.streak >= 2) {
+      return {
+        title: `Protect your ${insight.streak}-day streak tonight.`,
+        body: `3 hours left before midnight. One 4-minute ${insight.weakSubject || insight.exam || "CrediQ"} drill keeps your streak alive.`,
+        url: "/?tab=tests",
+        tag: "crediq-streak-saver",
+      };
+    }
     const msg = pickDeterministic(STREAK_SAVER_MESSAGES, sub.id || sub.learner_id);
     return {
       ...msg,
       tag: "crediq-streak-saver",
     };
   }
+
+  // Live NBS-powered personalized nudge when Q detected a weak subject or active exam track
+  if (insight?.weakSubject && typeof insight.weakAccuracy === "number" && insight.weakAccuracy < 72) {
+    const firstName = insight.firstName ? `${insight.firstName}, your` : "Your";
+    return {
+      title: `${firstName} ${insight.weakSubject} is at ${Math.round(insight.weakAccuracy)}%.`,
+      body: `Q queued a 10-minute ${insight.exam ? `${insight.exam} ` : ""}fix that can lift your score fastest. Tap to jump straight in.`,
+      url: "/?tab=study",
+      tag: "crediq-nbs-push",
+    };
+  }
+
+  if (insight?.weakSubject) {
+    return {
+      title: `Q spotted your next ${insight.exam || "exam"} win.`,
+      body: `Sharpen ${insight.weakSubject} tonight — 10 focused minutes now beats panic in exam week.`,
+      url: "/?tab=study",
+      tag: "crediq-nbs-push",
+    };
+  }
+
   const msg = pickDeterministic(DAILY_COACH_MESSAGES, sub.id || sub.learner_id);
   return {
     ...msg,
@@ -166,6 +195,56 @@ export default async function handler(req, res) {
       return true;
     });
 
+    // Batch-fetch live learner NBS signals (weakest subject + streak + exam track)
+    const insightsByLearner = {};
+    const learnerIds = [...new Set(eligible.map((s) => s.learner_id).filter(Boolean))];
+    if (learnerIds.length > 0) {
+      const idFilter = `in.(${learnerIds.map((id) => encodeURIComponent(id)).join(",")})`;
+      const [profilesRes, masteryRes] = await Promise.all([
+        fetch(
+          `${SUPABASE_URL}/rest/v1/learner_profiles?select=id,display_name,active_exam,streak_days&id=${idFilter}&limit=500`,
+          { headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` } }
+        ).catch(() => null),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/subject_mastery?select=learner_id,subject,accuracy,questions_attempted&learner_id=${idFilter}&limit=1000`,
+          { headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` } }
+        ).catch(() => null),
+      ]);
+
+      const profiles = profilesRes?.ok ? await profilesRes.json().catch(() => []) : [];
+      const mastery = masteryRes?.ok ? await masteryRes.json().catch(() => []) : [];
+
+      for (const p of Array.isArray(profiles) ? profiles : []) {
+        const rawName = String(p.display_name || "").trim();
+        const first = rawName && !/^(learner|student|guest)$/i.test(rawName) ? rawName.split(" ")[0] : "";
+        insightsByLearner[p.id] = {
+          firstName: first,
+          exam: p.active_exam || "",
+          streak: Number(p.streak_days || 0),
+          weakSubject: null,
+          weakAccuracy: null,
+        };
+      }
+
+      for (const m of Array.isArray(mastery) ? mastery : []) {
+        if (!m.learner_id || !m.subject) continue;
+        const acc = Number(m.accuracy);
+        if (Number.isNaN(acc)) continue;
+        const entry = insightsByLearner[m.learner_id] || {
+          firstName: "",
+          exam: "",
+          streak: 0,
+          weakSubject: null,
+          weakAccuracy: null,
+        };
+        if (entry.weakAccuracy === null || acc < entry.weakAccuracy) {
+          entry.weakSubject = m.subject;
+          entry.weakAccuracy = acc;
+        }
+        insightsByLearner[m.learner_id] = entry;
+      }
+    }
+
     let sent = 0;
     let failed = 0;
     let removedExpired = 0;
@@ -173,7 +252,8 @@ export default async function handler(req, res) {
 
     await Promise.allSettled(
       eligible.map(async (sub) => {
-        const payload = JSON.stringify(buildQNotificationPayload(sub, watHour));
+        const insight = sub.learner_id ? insightsByLearner[sub.learner_id] || null : null;
+        const payload = JSON.stringify(buildQNotificationPayload(sub, watHour, insight));
         try {
           await webpush.sendNotification(
             {

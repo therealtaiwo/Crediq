@@ -15,6 +15,7 @@ import {
   getUniqueConfiguredSubjects,
   buildQNotifications,
 } from "../services/nbsEngine";
+import { enableStudyNotifications } from "../services/pushNotifications";
 
 function getTimeGreetingWord() {
   const h = new Date().getHours();
@@ -91,9 +92,9 @@ export default function HomeScreen({
   const handleEnableBrowserReminders = async () => {
     if (typeof Notification === "undefined") return;
     try {
-      const perm = await Notification.requestPermission();
-      setPushPerm(perm);
-      if (perm === "granted") {
+      const res = await enableStudyNotifications(user?.uid, { studyHourWat: 19, streakSaver: true });
+      setPushPerm(Notification.permission);
+      if (res?.ok) {
         localStorage.setItem("cq_notif_scheduled", String(Date.now()));
         if (onOpenNotifications) onOpenNotifications();
       }

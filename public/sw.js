@@ -13,7 +13,27 @@ const NEVER_CACHE_PATHS = new Set([
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(["/", "/manifest.json", "/favicon.svg"])).catch(() => {})
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache.addAll([
+          "/",
+          "/manifest.json",
+          "/favicon.svg",
+          "/icons/icon-192.png",
+          "/images/q/256/q-neutral.webp",
+          "/images/q/256/q-helpful.webp",
+          "/images/q/256/q-thinking.webp",
+          "/images/q/256/q-attentive.webp",
+          "/images/q/256/q-proud.webp",
+          "/images/q/256/q-supportive.webp",
+          "/images/q/256/q-celebration.webp",
+          "/images/q/384/q-neutral.webp",
+          "/images/q/384/q-helpful.webp",
+          "/images/q/384/q-proud.webp",
+        ])
+      )
+      .catch(() => {})
   );
 });
 

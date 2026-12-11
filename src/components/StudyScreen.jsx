@@ -88,14 +88,19 @@ function prepareTextForQVoice(raw = "") {
     [/=/g, " equals "],
   ];
   for (const [re, rep] of symMap) s = s.replace(re, rep);
-  // Clean remaining LaTeX commands, braces, and markdown
+  // Clean remaining LaTeX commands, braces, tables, hashes, and markdown completely (never say "hash hash")
   s = s
+    .replace(/\$\$/g, " ")
+    .replace(/\$/g, " ")
     .replace(/\\[a-zA-Z]+/g, " ")
-    .replace(/[{}]/g, "")
+    .replace(/[{}|`~]/g, " ")
+    .replace(/#+/g, " ")
+    .replace(/-{2,}/g, " ")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/^#{1,4}\s+/gm, "")
-    .replace(/[•▪▸]/g, "")
+    .replace(/\*/g, " ")
+    .replace(/_([^_]+)_/g, "$1")
+    .replace(/[•▪▸★◆◇]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   return s;
@@ -105,16 +110,18 @@ function pickBestQVoice() {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices() || [];
   const en = voices.filter((v) => /^en/i.test(v.lang));
-  // Strictly prefer youthful, energetic male peer voices (19-year-old past student vibe — never female/auntie)
-  const excludeFemale = /Female|Zira|Samantha|Victoria|Jenny|Aria|Sonia|Libby|Karen|Moira|Tessa|Fiona|Hazel|Susan|Catherine|Linda|Heera/i;
+  // Strictly exclude known female voices (including Android's default female en-us-x-sfg / en-gb-x-gba / Google US English)
+  const excludeFemale =
+    /Female|Zira|Samantha|Victoria|Jenny|Aria|Sonia|Libby|Karen|Moira|Tessa|Fiona|Hazel|Susan|Catherine|Linda|Heera|Google US English$|en-us-x-sfg|en-us-x-iob|en-us-x-tpc|en-gb-x-gba|en-gb-x-gbc|en-au-x-aua/i;
   const malePool = en.filter((v) => !excludeFemale.test(v.name));
-  const preferredYoungMale = [
-    /Ryan.*Natural|Guy.*Natural|Christopher.*Natural|Andrew.*Natural|Brian.*Natural/i,
+  const preferredMale = [
     /Google UK English Male/i,
-    /Ryan|Guy|Christopher|Andrew|Liam|Aaron|Alex|Daniel|David|Mark|George/i,
+    /en-gb-x-gbb|en-gb-x-rjs|en-us-x-tpd|en-us-x-iom|en-us-x-iol/i,
+    /Ryan.*Natural|Guy.*Natural|Christopher.*Natural|Andrew.*Natural|Brian.*Natural|George.*Natural/i,
+    /Ryan|George|Daniel|David|Guy|Christopher|Andrew|Liam|Aaron|Alex|Mark|Arthur|Oliver/i,
     /Male/i,
   ];
-  for (const pat of preferredYoungMale) {
+  for (const pat of preferredMale) {
     const match = malePool.find((v) => pat.test(v.name));
     if (match) return match;
   }
@@ -129,6 +136,10 @@ function QVoiceStudyPill({ textToRead = "", topicTitle = "" }) {
   const supported = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
+    if (supported) {
+      // Warm voices list on Android Chrome where getVoices() loads asynchronously
+      window.speechSynthesis.getVoices();
+    }
     return () => {
       if (supported) window.speechSynthesis.cancel();
     };
@@ -142,9 +153,9 @@ function QVoiceStudyPill({ textToRead = "", topicTitle = "" }) {
       setSpeaking(false);
       return;
     }
-    let rate = 1.04;
+    let rate = 1.0;
     try {
-      rate = Number(localStorage.getItem("cq_voice_rate")) || 1.04;
+      rate = Number(localStorage.getItem("cq_voice_rate")) || 1.0;
     } catch {}
     window.speechSynthesis.cancel();
     const spokenText = prepareTextForQVoice(textToRead);
@@ -152,7 +163,7 @@ function QVoiceStudyPill({ textToRead = "", topicTitle = "" }) {
     const bestVoice = pickBestQVoice();
     if (bestVoice) u.voice = bestVoice;
     u.rate = rate;
-    u.pitch = 1.08;
+    u.pitch = 0.9; // Calm, warm male mentor tone (never high-pitched/feminine)
     u.onend = () => setSpeaking(false);
     u.onerror = () => setSpeaking(false);
     utterRef.current = u;
@@ -674,13 +685,28 @@ export default function StudyScreen({
   const [showHint, setShowHint] = useState(false);
   const [selectedPrediction, setSelectedPrediction] = useState(null);
 
+  const getNotesCacheKey = (track, sub, topicId, style) =>
+    `cq_notes_cache_v1_${track}_${sub}_${topicId}_${style}`;
+
   const handleToggleExplainSimply = async () => {
     if (explainSimply) {
       setExplainSimply(false);
       return;
     }
     setExplainSimply(true);
-    if (activeTopicFlow && !activeTopicFlow.simpleAiNotes && fetchTopicNotes) {
+    if (!activeTopicFlow) return;
+    const cacheKey = getNotesCacheKey(activeTrack, selectedSubject, activeTopicFlow.topic.id, "understanding");
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached && cached.length > 120) {
+        setActiveTopicFlow((prev) =>
+          prev ? { ...prev, simpleAiNotes: cached, slideIdx: 0 } : prev
+        );
+        return;
+      }
+    } catch {}
+
+    if (!activeTopicFlow.simpleAiNotes && fetchTopicNotes) {
       setSimpleLoading(true);
       try {
         const res = await Promise.race([
@@ -696,6 +722,9 @@ export default function StudyScreen({
           new Promise((resolve) => setTimeout(() => resolve({ text: null }), 22000)),
         ]);
         if (res?.text) {
+          try {
+            localStorage.setItem(cacheKey, res.text);
+          } catch {}
           setActiveTopicFlow((prev) =>
             prev ? { ...prev, simpleAiNotes: res.text, slideIdx: 0 } : prev
           );
@@ -757,7 +786,7 @@ export default function StudyScreen({
     }
   };
 
-  const openTopicFlow = async (topic, courseCode) => {
+  const openTopicFlow = async (topic, courseCode, overrideSlideIdx = null) => {
     const isGuestUser = !user || user.isGuest || !user.uid || user.uid === "guest_preview";
     if (isGuestUser && onRequireAuth) {
       onRequireAuth("Create a free account or log in to open your study lesson and save your progress.");
@@ -766,12 +795,50 @@ export default function StudyScreen({
     setSelectedPrediction(null);
     setShowHint(false);
     setExplainSimply(false);
-    const savedSlide = loadSavedSlideIdx(activeTrack, selectedSubject, topic.id);
+    const savedSlide =
+      typeof overrideSlideIdx === "number" && overrideSlideIdx >= 0
+        ? overrideSlideIdx
+        : loadSavedSlideIdx(activeTrack, selectedSubject, topic.id);
+
+    // Record unfinished study task immediately so NBS & Progress always remember where they stopped
+    try {
+      const { recordUnfinishedTask } = await import("../services/nbsEngine");
+      recordUnfinishedTask({
+        type: "study",
+        exam: activeTrack,
+        subject: selectedSubject,
+        topicId: topic.id,
+        topicTitle: topic.title,
+        courseCode,
+        slideIdx: savedSlide,
+      });
+    } catch {}
+
+    // Instant 0ms open if notes are already cached locally!
+    const cacheKey = getNotesCacheKey(activeTrack, selectedSubject, topic.id, "textbook");
+    let cachedNotes = null;
+    try {
+      const rawCached = localStorage.getItem(cacheKey);
+      if (rawCached && rawCached.length > 120) cachedNotes = rawCached;
+    } catch {}
+
+    if (cachedNotes) {
+      setActiveTopicFlow({
+        topic,
+        courseCode,
+        step: savedSlide > 0 || overrideSlideIdx !== null ? "lesson" : "entry",
+        aiNotes: cachedNotes,
+        slideIdx: savedSlide,
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
     setActiveTopicFlow({ topic, courseCode, step: "preparing", aiNotes: null, slideIdx: savedSlide });
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     let loadedNotes = null;
-    const minDelay = new Promise((r) => setTimeout(r, 2650));
+    const minDelay = new Promise((r) => setTimeout(r, 1100));
     if (fetchTopicNotes) {
       try {
         const [res] = await Promise.all([
@@ -789,7 +856,12 @@ export default function StudyScreen({
           ]),
           minDelay,
         ]);
-        if (res?.text) loadedNotes = res.text;
+        if (res?.text) {
+          loadedNotes = res.text;
+          try {
+            localStorage.setItem(cacheKey, res.text);
+          } catch {}
+        }
       } catch {}
     } else {
       await minDelay;
@@ -797,10 +869,39 @@ export default function StudyScreen({
 
     setActiveTopicFlow((prev) =>
       prev && prev.topic?.id === topic.id
-        ? { ...prev, step: savedSlide > 0 ? "lesson" : "entry", aiNotes: loadedNotes, slideIdx: savedSlide }
+        ? { ...prev, step: savedSlide > 0 || overrideSlideIdx !== null ? "lesson" : "entry", aiNotes: loadedNotes, slideIdx: savedSlide }
         : prev
     );
   };
+
+  // Auto-open exact topic when deep-linked from Home NBS or Practice "Open Notes"
+  const lastAutoOpenedRef = useRef("");
+  useEffect(() => {
+    if (!initialTopic || !curriculumCourses.length) return;
+    const key = `${activeTrack}::${selectedSubject}::${initialTopic}`;
+    if (lastAutoOpenedRef.current === key) return;
+    const needle = String(initialTopic).toLowerCase().trim();
+    let found = null;
+    for (const c of curriculumCourses) {
+      const exact = c.topics.find(
+        (t) =>
+          t.title.toLowerCase() === needle ||
+          t.title.toLowerCase().includes(needle) ||
+          needle.includes(t.title.toLowerCase().split(" ")[0])
+      );
+      if (exact) {
+        found = { topic: exact, courseCode: c.courseCode };
+        break;
+      }
+    }
+    if (!found && curriculumCourses[0]?.topics?.[0]) {
+      found = { topic: curriculumCourses[0].topics[0], courseCode: curriculumCourses[0].courseCode };
+    }
+    if (found) {
+      lastAutoOpenedRef.current = key;
+      openTopicFlow(found.topic, found.courseCode, 0);
+    }
+  }, [initialTopic, selectedSubject, activeTrack, curriculumCourses]);
 
   // ── Q LIVE CHALKBOARD SKETCH LOADER (~2.65s Readable Pace) ────────────────
   if (activeTopicFlow && activeTopicFlow.step === "preparing") {

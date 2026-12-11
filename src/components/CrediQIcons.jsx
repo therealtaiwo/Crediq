@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 
 // ─── BOTTOM NAVIGATION ICONS (Exact Visual Match to Reference Screenshots) ───
@@ -1085,47 +1086,49 @@ export function InfoTip({ title, body, bullets = [], onDark = false, size = 16 }
         </svg>
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setOpen(false);
-            }}
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 9998,
-              background: "rgba(11, 70, 68, 0.56)",
-              backdropFilter: "blur(3px)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "20px",
-              textAlign: "left",
-            }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 10 }}
-              transition={{ duration: 0.18 }}
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                width: "100%",
-                maxWidth: "360px",
-                background: "#FFFCF3",
-                border: "1.5px solid #E4E8E3",
-                borderRadius: "22px",
-                padding: "20px 20px 18px",
-                boxShadow: "0 20px 44px rgba(11, 70, 68, 0.28)",
-                fontFamily: "'Onest', sans-serif",
-                color: "#0B4644",
-              }}
-            >
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                }}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  zIndex: 99999,
+                  background: "rgba(6, 22, 21, 0.72)",
+                  backdropFilter: "blur(5px)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "20px",
+                  textAlign: "left",
+                }}
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                  transition={{ duration: 0.18 }}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    width: "100%",
+                    maxWidth: "360px",
+                    background: "var(--cq-surface, #FFFCF3)",
+                    border: "1.5px solid var(--cq-border, #E4E8E3)",
+                    borderRadius: "22px",
+                    padding: "20px 20px 18px",
+                    boxShadow: "0 24px 56px rgba(0, 0, 0, 0.36)",
+                    fontFamily: "'Onest', sans-serif",
+                    color: "var(--cq-text, #0B4644)",
+                  }}
+                >
               <div
                 style={{
                   display: "flex",
@@ -1223,7 +1226,9 @@ export function InfoTip({ title, body, bullets = [], onDark = false, size = 16 }
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body
+        )}
     </>
   );
 }

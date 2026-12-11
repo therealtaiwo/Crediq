@@ -154,11 +154,24 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
     const key = (opt.key && letterKeys.includes(String(opt.key).toUpperCase()))
       ? String(opt.key).toUpperCase()
       : letterKeys[idx] || String.fromCharCode(65 + idx);
-    optionsObj[key] = stripHtmlTags(opt.content || "");
+    const cleanedOpt = stripHtmlTags(opt.content || "").trim();
+    if (cleanedOpt) {
+      optionsObj[key] = cleanedOpt;
+    }
     if (opt.id) {
       optionIdToLetter[opt.id] = key;
     }
   });
+
+  // Guard against malformed/corrupted database options (e.g. "A", ":", "C", ",")
+  const optEntries = Object.entries(optionsObj);
+  const garbageCount = optEntries.filter(([k, v]) => {
+    const t = String(v || "").trim();
+    return !t || t === k || /^[:;.,\-_]+$/.test(t);
+  }).length;
+  if (optEntries.length < 3 || garbageCount >= 2) {
+    return null;
+  }
 
   // Resolve canonical answer letter ("A" | "B" | "C" | "D")
   let answerLetter = "A";
@@ -336,9 +349,8 @@ export async function loadLearnerFullState(authUser) {
   });
 
   const founderFlag = isFounderEmail(email) || profile.user_role === "founder";
-  // 1-Switch Free Launch Mode: defaults to true so everyone gets full Founding Scholar access
-  // at launch. Set VITE_FREE_LAUNCH_MODE=false in Vercel env vars to enable paywalls later.
-  const freeLaunchMode = (typeof import.meta !== "undefined" && import.meta.env?.VITE_FREE_LAUNCH_MODE) !== "false";
+  // Paid Mode LIVE by default (set VITE_FREE_LAUNCH_MODE=true only for free promo events).
+  const freeLaunchMode = (typeof import.meta !== "undefined" && import.meta.env?.VITE_FREE_LAUNCH_MODE) === "true";
   const isPremium = Boolean(freeLaunchMode || founderFlag || activePremiumEnt);
   const isLaunchFree = Boolean(freeLaunchMode && !founderFlag && !activePremiumEnt);
   const premiumExpiry = activePremiumEnt?.expires_at || null;

@@ -1722,59 +1722,38 @@ export function ClassroomSketchLoader({
         >
           <div
             style={{
-              background: "#0B4644",
-              borderRadius: "16px",
-              padding: "16px 14px",
+              background: "linear-gradient(155deg, #0E4D4A 0%, #073331 100%)",
+              borderRadius: "18px",
+              padding: "20px 18px",
               marginBottom: "18px",
               position: "relative",
               overflow: "hidden",
+              border: "1px solid rgba(250, 176, 8, 0.24)",
             }}
           >
-            <svg viewBox="0 0 340 132" width="100%" height="auto" style={{ display: "block" }}>
-              <line x1="28" y1="18" x2="28" y2="112" stroke="rgba(255,252,243,0.22)" strokeWidth="1.25" />
-              <line x1="28" y1="112" x2="312" y2="112" stroke="rgba(255,252,243,0.22)" strokeWidth="1.25" />
-              <line x1="28" y1="64" x2="312" y2="64" stroke="rgba(255,252,243,0.08)" strokeWidth="1" strokeDasharray="3 4" />
-              <motion.path
-                d="M 34 104 C 98 20, 174 92, 232 48 S 292 26, 308 32"
-                fill="none"
-                stroke="#FAB008"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                initial={{ pathLength: 0, opacity: 0.45 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 1.9, ease: "easeInOut" }}
+            <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "16px" }}>
+              {mascot && (
+                <div style={{ width: "54px", height: "54px", flexShrink: 0, borderRadius: "16px", background: "rgba(255,252,243,0.1)", padding: "4px" }}>
+                  {mascot}
+                </div>
+              )}
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "#FAB008", marginBottom: "4px" }}>
+                  Q IS PREPARING YOUR NOTES
+                </div>
+                <div style={{ fontSize: "17px", fontWeight: 800, color: "#FFFCF3", lineHeight: 1.25 }}>
+                  {topicTitle}
+                </div>
+              </div>
+            </div>
+            <div style={{ height: "6px", borderRadius: "999px", background: "rgba(255,252,243,0.14)", overflow: "hidden" }}>
+              <motion.div
+                initial={{ x: "-100%" }}
+                animate={{ x: "100%" }}
+                transition={{ duration: 1.35, repeat: Infinity, ease: "easeInOut" }}
+                style={{ width: "58%", height: "100%", borderRadius: "999px", background: "linear-gradient(90deg, transparent, #FAB008, transparent)" }}
               />
-              <motion.line
-                x1="70"
-                y1="96"
-                x2="188"
-                y2="34"
-                stroke="rgba(255,252,243,0.45)"
-                strokeWidth="1.4"
-                strokeDasharray="4 4"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.65, duration: 0.45 }}
-              />
-              {[
-                { cx: 112, cy: 56, delay: 0.55 },
-                { cx: 214, cy: 60, delay: 1.05 },
-                { cx: 306, cy: 32, delay: 1.55 },
-              ].map((pt, idx) => (
-                <motion.circle
-                  key={idx}
-                  cx={pt.cx}
-                  cy={pt.cy}
-                  r="5"
-                  fill="#FFFCF3"
-                  stroke="#0B4644"
-                  strokeWidth="2"
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: pt.delay, ...CQ_SPRING.snappy }}
-                />
-              ))}
-            </svg>
+            </div>
           </div>
 
           <h2

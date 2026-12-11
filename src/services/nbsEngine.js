@@ -136,15 +136,63 @@ const JUPEB_LEAD_COURSE_CODE = {
   "Agricultural Science": "AGR 001",
 };
 
+const UNFINISHED_TASKS_KEY = "cq_unfinished_tasks_v1";
+
+export function readUnfinishedTasks() {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(UNFINISHED_TASKS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list)) return [];
+    const now = Date.now();
+    return list.filter((item) => item && item.subject && now - (Number(item.updatedAt) || 0) <= 7 * 86400000);
+  } catch {
+    return [];
+  }
+}
+
+export function recordUnfinishedTask(task) {
+  if (typeof window === "undefined" || !task || !task.subject) return;
+  try {
+    const key = task.key || `${task.type || "study"}::${task.exam || "JUPEB"}::${task.subject}::${task.topicId || task.topicTitle || "general"}`;
+    const list = readUnfinishedTasks().filter((t) => t.key !== key);
+    list.unshift({
+      ...task,
+      key,
+      updatedAt: Date.now(),
+    });
+    window.localStorage.setItem(UNFINISHED_TASKS_KEY, JSON.stringify(list.slice(0, 10)));
+  } catch {}
+}
+
+export function clearUnfinishedTask(keyOrMatch) {
+  if (typeof window === "undefined" || !keyOrMatch) return;
+  try {
+    const list = readUnfinishedTasks().filter((t) => {
+      if (typeof keyOrMatch === "string") return t.key !== keyOrMatch;
+      return !(t.subject === keyOrMatch.subject && (t.topicId === keyOrMatch.topicId || t.topicTitle === keyOrMatch.topicTitle));
+    });
+    window.localStorage.setItem(UNFINISHED_TASKS_KEY, JSON.stringify(list));
+  } catch {}
+}
+
 export function getConfiguredExams(user) {
-  if (Array.isArray(user?.examTracks) && user.examTracks.length > 0) {
+  const prep = String(user?.preparationMode || "").toUpperCase();
+  const byTrack = user?.subjectsByTrack || {};
+  const hasJamb = Array.isArray(byTrack.JAMB) && byTrack.JAMB.length > 0;
+  const hasJupeb = Array.isArray(byTrack.JUPEB) && byTrack.JUPEB.length > 0;
+
+  if (prep === "JAMB") return ["JAMB"];
+  if (prep === "JUPEB") return ["JUPEB"];
+  if (prep === "BOTH" && hasJamb && hasJupeb) return ["JUPEB", "JAMB"];
+
+  if (hasJamb && hasJupeb) return ["JUPEB", "JAMB"];
+  if (hasJamb) return ["JAMB"];
+  if (hasJupeb) return ["JUPEB"];
+
+  if (Array.isArray(user?.examTracks) && user.examTracks.length === 1) {
     return user.examTracks;
   }
-  const byTrack = user?.subjectsByTrack || {};
-  const tracks = [];
-  if (Array.isArray(byTrack.JAMB) && byTrack.JAMB.length > 0) tracks.push("JAMB");
-  if (Array.isArray(byTrack.JUPEB) && byTrack.JUPEB.length > 0) tracks.push("JUPEB");
-  if (tracks.length > 0) return tracks;
   return [user?.examTrack || "JUPEB"];
 }
 
@@ -191,6 +239,32 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
         targetId: resumeSession.id || "resume",
       };
     }
+  }
+
+  // ── 1b. Check for an unfinished Study topic (< 48h) so NBS resumes the exact slide ──
+  const unfinishedList = readUnfinishedTasks().filter((t) => {
+    const isFresh = Date.now() - (Number(t.updatedAt) || 0) <= STALE_SESSION_MS;
+    return isFresh && (!t.exam || configuredExams.includes(t.exam));
+  });
+  if (unfinishedList.length > 0) {
+    const latest = unfinishedList[0];
+    const slideLabel =
+      typeof latest.slideIdx === "number" && latest.slideIdx > 0
+        ? `Slide ${latest.slideIdx + 1}${latest.totalSlides ? ` of ${latest.totalSlides}` : ""}`
+        : "where you paused";
+    return {
+      action: "REVIEW_TOPIC",
+      exam: latest.exam || configuredExams[0] || "JUPEB",
+      subject: latest.subject,
+      topic: latest.topicTitle || latest.topicId || null,
+      slideIdx: typeof latest.slideIdx === "number" ? latest.slideIdx : 0,
+      title: `Continue ${latest.topicTitle || latest.subject}`,
+      reason: `${latest.exam || configuredExams[0]} · ${latest.subject} · Pick up right at ${slideLabel} so you finish this lesson cleanly.`,
+      ctaLabel: "CONTINUE LESSON",
+      speechText: "Pick up right\nwhere you left off.",
+      qPose: "helpful",
+      targetId: latest.key,
+    };
   }
 
   // ── Gather per-exam topic & subject evidence strictly separated by exam ───

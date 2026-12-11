@@ -20,6 +20,26 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
+// Warm all Q mascot poses into browser memory immediately so Q renders in 0ms on every card
+try {
+  const qPreloadUrls = [
+    '/images/q/256/q-neutral.webp',
+    '/images/q/256/q-helpful.webp',
+    '/images/q/256/q-thinking.webp',
+    '/images/q/256/q-attentive.webp',
+    '/images/q/256/q-proud.webp',
+    '/images/q/256/q-supportive.webp',
+    '/images/q/256/q-celebration.webp',
+    '/images/q/384/q-helpful.webp',
+    '/images/q/384/q-neutral.webp',
+  ];
+  qPreloadUrls.forEach((src) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  });
+} catch {}
+
 if ('serviceWorker' in navigator) {
   const isLocalDev =
     window.location.hostname === '127.0.0.1' ||

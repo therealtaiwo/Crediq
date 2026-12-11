@@ -22,10 +22,9 @@ export const SUPABASE_SERVICE_ROLE_KEY =
 
 export const FOUNDER_EMAILS = ["taiwooloyedewrites@gmail.com", "favourwrites@gmail.com"];
 
-// 1-Switch Free Launch Mode: while enabled (default true), every signed-in scholar gets
-// full Pro access (Study Notes, AI Walkthroughs, Theory Grading, Unlimited Practice).
-// Set FREE_LAUNCH_MODE=false in Vercel env vars when ready to activate Paystack paywalls.
-export const FREE_LAUNCH_MODE = process.env.FREE_LAUNCH_MODE !== "false";
+// 1-Switch Free Launch Mode: OFF by default so CrediQ Pass & Paystack checkout are LIVE.
+// Set FREE_LAUNCH_MODE=true in Vercel env vars anytime you want to run a free promo weekend.
+export const FREE_LAUNCH_MODE = process.env.FREE_LAUNCH_MODE === "true";
 
 /**
  * Verifies a Bearer token from `req.headers.authorization` against Supabase Auth.

@@ -1896,39 +1896,61 @@ const mapErr = code => ({
   "auth/network-request-failed":"No internet. Check your connection.",
 })[code]||"Something went wrong. Try again.";
 
-// ─── SHARE CARD COMPONENT ─────────────────────────────────────────────────────
-function CrediQShareCard({grade="A",score=38,total=50,subject="Physics",year="2024",username="Student"}) {
-  const cfg=GRADE_CONFIG[grade]||GRADE_CONFIG["A"];
-  const acc=Math.round((score/total)*100);
+// ─── SHARE CARD COMPONENT (Flagship CrediQ Deep Teal + Gold Grade Card + Q) ───
+function CrediQShareCard({grade="A",score=38,total=50,subject="Physics",year="2026",username="Scholar"}) {
+  const acc=Math.round((score/Math.max(1,total))*100);
+  const qPose=acc>=70?"q-celebration":acc>=50?"q-proud":"q-supportive";
+  const line=acc>=75?"Exam-ready pace — keep pushing!":acc>=50?"Solid climb — tighten weak topics next.":"Good effort showing up — every rep builds your score.";
   return (
-    <div style={{width:"100%",aspectRatio:"1/1",position:"relative",overflow:"hidden",fontFamily:"'Playfair Display',serif",
-      background:`radial-gradient(ellipse 80% 60% at 30% 55%,rgba(${cfg.glowRgb},0.13) 0%,transparent 65%),linear-gradient(160deg,${cfg.bgBase} 0%,${cfg.bgMid} 40%,${cfg.bgBase} 100%)`}}>
-      <div style={{position:"absolute",inset:0,backgroundImage:`linear-gradient(rgba(184,151,62,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(184,151,62,0.04) 1px,transparent 1px)`,backgroundSize:"54px 54px",pointerEvents:"none"}}/>
-      <div style={{position:"absolute",inset:0,border:`1px solid rgba(${cfg.glowRgb},0.15)`,pointerEvents:"none"}}/>
-      <div style={{position:"relative",zIndex:2,width:"100%",height:"100%",display:"flex",flexDirection:"column",padding:"7%"}}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:"4%"}}>
-          <div style={{display:"flex",alignItems:"baseline"}}><span style={{fontFamily:"'Playfair Display',serif",fontWeight:900,fontSize:"clamp(16px,4vw,30px)",color:"#F7F3EC"}}>Cred</span><span style={{fontFamily:"'Playfair Display',serif",fontWeight:900,fontSize:"clamp(16px,4vw,30px)",color:"#B8973E"}}>iq</span></div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(6px,1.4vw,11px)",color:cfg.gradeColor,background:`rgba(${cfg.glowRgb},0.08)`,border:`1px solid rgba(${cfg.glowRgb},0.25)`,padding:"4px 10px",borderRadius:100,fontWeight:700}}>{cfg.label}</div>
-        </div>
-        <div style={{flex:1,display:"flex",flexDirection:"column",justifyContent:"center"}}>
-          <div style={{position:"relative",marginBottom:"2%"}}>
-            <div style={{position:"absolute",left:"-3%",top:"-10%",fontFamily:"'Playfair Display',serif",fontWeight:900,fontSize:"clamp(100px,35vw,380px)",color:cfg.gradeColor,opacity:0.04,lineHeight:0.85,pointerEvents:"none"}}>{grade}</div>
-            <div style={{position:"absolute",left:"0%",top:"50%",transform:"translateY(-50%)",width:"50%",aspectRatio:"1",background:`radial-gradient(circle,rgba(${cfg.glowRgb},0.18) 0%,transparent 70%)`,pointerEvents:"none"}}/>
-            <div style={{fontFamily:"'Playfair Display',serif",fontWeight:900,fontSize:"clamp(70px,24vw,260px)",color:cfg.gradeColor,lineHeight:0.85,letterSpacing:"-0.04em",position:"relative",textShadow:`0 0 60px rgba(${cfg.glowRgb},0.3)`}}>{grade}</div>
+    <div style={{width:"100%",aspectRatio:"1/1",position:"relative",overflow:"hidden",borderRadius:24,fontFamily:"'Onest',sans-serif",
+      background:"linear-gradient(155deg, #105552 0%, #0B4644 48%, #062928 100%)",
+      border:"1.5px solid rgba(250,176,8,0.32)",boxShadow:"0 20px 44px rgba(6,41,40,0.34)"}}>
+      {/* Subtle Concentric CrediQ Brand Rings */}
+      <svg viewBox="0 0 400 400" style={{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0.08,pointerEvents:"none"}}>
+        <circle cx="330" cy="70" r="110" fill="none" stroke="#FFFCF3" strokeWidth="1.5"/>
+        <circle cx="330" cy="70" r="165" fill="none" stroke="#FFFCF3" strokeWidth="1.2"/>
+        <circle cx="330" cy="70" r="220" fill="none" stroke="#FAB008" strokeWidth="1"/>
+      </svg>
+
+      {/* Cleanly Cropped Q Mascot Badge (Top Right) */}
+      <div style={{position:"absolute",top:"6%",right:"6%",width:"24%",aspectRatio:"1/1",borderRadius:"50%",
+        background:"radial-gradient(circle at 50% 45%, rgba(250,176,8,0.22) 0%, rgba(7,51,49,0.85) 75%)",
+        border:"2px solid rgba(250,176,8,0.55)",overflow:"hidden",display:"flex",alignItems:"flex-end",justifyContent:"center",
+        boxShadow:"0 10px 24px rgba(0,0,0,0.28)"}}>
+        <img src={`/images/q/256/${qPose}.webp`} alt="Q" style={{width:"94%",height:"94%",objectFit:"contain",objectPosition:"bottom center"}}/>
+      </div>
+
+      <div style={{position:"relative",zIndex:2,width:"100%",height:"100%",display:"flex",flexDirection:"column",justifyContent:"space-between",padding:"7.5%"}}>
+        {/* Top Eyebrow */}
+        <div>
+          <div style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:"clamp(9px,2.2vw,12px)",fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",color:"#FAB008",marginBottom:"3%"}}>
+            <span>★</span>
+            <span>SESSION COMPLETE · {String(subject||"STUDY").toUpperCase()}</span>
           </div>
-          <div style={{width:"clamp(40px,10%,70px)",height:2,background:`linear-gradient(90deg,${cfg.gradeColor},transparent)`,marginBottom:"clamp(8px,2.5%,18px)"}}/>
-          <div style={{fontFamily:"'Playfair Display',serif",fontWeight:700,fontSize:"clamp(16px,5vw,50px)",color:"rgba(247,243,236,0.95)",lineHeight:1,marginBottom:"clamp(4px,1.5%,10px)"}}>{score}/{total} correct</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(11px,3vw,32px)",color:cfg.gradeColor,marginBottom:"clamp(4px,1.5%,12px)"}}>{acc}% accuracy</div>
-          <div style={{fontFamily:"'Playfair Display',serif",fontSize:"clamp(8px,2vw,20px)",fontStyle:"italic",color:"rgba(247,243,236,0.35)"}}>{cfg.tagline}</div>
+          <div style={{fontSize:"clamp(44px,14vw,76px)",fontWeight:900,color:"#FAB008",lineHeight:0.95,letterSpacing:"-0.03em"}}>
+            {acc}%
+          </div>
+          <div style={{display:"inline-flex",alignItems:"center",marginTop:"4%",padding:"4px 14px",borderRadius:999,background:"#FAB008",color:"#0B4644",fontSize:"clamp(10px,2.5vw,13px)",fontWeight:900,letterSpacing:"0.06em"}}>
+            GRADE {grade}
+          </div>
+          <div style={{marginTop:"3.5%",fontSize:"clamp(13px,3.2vw,17px)",fontWeight:700,color:"#FFFCF3"}}>
+            {score} of {total} correct
+          </div>
         </div>
+
+        {/* Q Coach Note Pill */}
+        <div style={{background:"rgba(255,252,243,0.09)",border:"1px solid rgba(255,252,243,0.16)",borderRadius:14,padding:"10px 13px",fontSize:"clamp(11px,2.7vw,13.5px)",lineHeight:1.4,color:"rgba(255,252,243,0.92)",fontWeight:500}}>
+          {line}
+        </div>
+
+        {/* Footer Brand Signature */}
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end"}}>
-          <div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(6px,1.6vw,14px)",color:"rgba(247,243,236,0.5)",letterSpacing:"0.12em",textTransform:"uppercase"}}>{subject} · {year}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(5px,1.2vw,10px)",color:"rgba(247,243,236,0.25)",textTransform:"uppercase"}}>JUPEB Exam Readiness</div>
+          <div style={{fontSize:"clamp(14px,3.6vw,20px)",fontWeight:900,letterSpacing:"-0.03em",color:"#FFFCF3"}}>
+            CrediQ<span style={{color:"#FAB008"}}>.</span>
           </div>
           <div style={{textAlign:"right"}}>
-            <div style={{fontFamily:"'Playfair Display',serif",fontSize:"clamp(8px,1.8vw,16px)",color:"rgba(247,243,236,0.4)",fontStyle:"italic"}}>{username}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(5px,1vw,9px)",color:"rgba(184,151,62,0.3)",letterSpacing:"0.15em"}}>crediq.app</div>
+            <div style={{fontSize:"clamp(11px,2.6vw,13px)",fontWeight:700,color:"#FFFCF3"}}>{username}</div>
+            <div style={{fontSize:"clamp(9px,2vw,11px)",fontWeight:600,color:"rgba(250,176,8,0.85)",letterSpacing:"0.04em"}}>crediq.com.ng</div>
           </div>
         </div>
       </div>
@@ -6925,12 +6947,17 @@ function FollowUpItem({followUp,index,user,question,questionId,groundingExplanat
 // topic (not just the current question), so it's offered independently of
 // whether the student has tapped AI Tutor at all. Premium-only, no free-cap
 // tier (unlike AI Tutor's 3/day) since it's a heavier, cached-once value-add.
-function TopicNotesButton({user,subject,topic,T,courseCode,courseName,courseDesc,keywords,examTrack,studyStyle,onUpgrade,autoLoad=false}){
+function TopicNotesButton({user,subject,topic,T,courseCode,courseName,courseDesc,keywords,examTrack,studyStyle,onUpgrade,onOpenStudy,autoLoad=false}){
   const[state,setState]=useState(autoLoad?"loading":"idle"); // idle | loading | shown | paywall | blocked
   const[notesText,setNotesText]=useState(null);
   const[blockedReason,setBlockedReason]=useState(null);
 
   const handleTap=useCallback(async()=>{
+    // Direct jump straight into the Study lesson page (never regenerate inline when Study router is available!)
+    if(onOpenStudy&&!autoLoad){
+      onOpenStudy(subject,topic);
+      return;
+    }
     setState("loading");
     const result=await getTopicNotes({user,subject,topic,courseCode,courseName,courseDesc,keywords,examTrack,studyStyle});
     if(result.text){setNotesText(result.text);setState("shown");}
@@ -7008,10 +7035,10 @@ function TopicNotesButton({user,subject,topic,T,courseCode,courseName,courseDesc
   return(
     <button onClick={handleTap} disabled={state==="loading"} className="btn-press"
       style={{marginTop:10,width:"100%",height:46,padding:"0 16px",borderRadius:14,border:"1.5px solid #E4E8E3",
-        background:"#FFFFFF",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,
+        background:"#FFFFFF",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:700,
         cursor:state==="loading"?"default":"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8}}>
       <BookOpen size={15} color="#16684A"/>
-      <span>{state==="loading"?"Loading chapter…":`Open full notes on ${topic}`}</span>
+      <span>{state==="loading"?"Loading…":"Open Notes"}</span>
     </button>
   );
 }
@@ -7934,7 +7961,7 @@ function TheoryQuestionCard({q,onSelect}){
   );
 }
 
-function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,resumeSession,onResumeConsumed,initialSubject}) {
+function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resumeSession,onResumeConsumed,initialSubject}) {
   const userSubjects=user.subjects||[];
   const[selSub,setSelSub]=useState(initialSubject||userSubjects[0]||"");
   const[session,setSession]=useState(null); // array of questions once started
@@ -8371,7 +8398,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,resumeSession,onRe
             )}
 
             <AiTutorButton user={user} question={q} questionId={q.id} studentAnswer={selectedOpt} onUpgrade={onUpgrade} T={T} remainingToday={remainingToday} setRemainingToday={setRemainingToday}/>
-            <TopicNotesButton user={user} subject={q.subject||selSub} topic={q.topic} T={T} onUpgrade={onUpgrade}/>
+            <TopicNotesButton user={user} subject={q.subject||selSub} topic={q.topic} T={T} onUpgrade={onUpgrade} onOpenStudy={onOpenStudy}/>
 
             <div style={{marginTop:16}}>
               <BtnPrimary onClick={next}>
@@ -14216,10 +14243,15 @@ export default function App() {
                 if (opts?.mode === "theory") {
                   setTheoryConfig({ subject: sub || user.subjects?.[0] || "Physics", sessionSize: 2, year: "all" });
                   handleNav("theory");
-                } else if (opts?.mode === "practice" || opts?.mode === "quick") {
+                } else if (opts?.mode === "practice") {
+                  if (!Object.keys(QB).length && user?.subjects) loadQuestions(user.subjects);
+                  setTutorResume(null);
+                  setTutorSubject(sub || user.subjects?.[0] || "Physics");
+                  setScreen("tutor");
+                } else if (opts?.mode === "quick") {
                   handleNav("setup");
                 } else {
-                  setStudyFocus({ subject: sub, topic: opts?.topic || null });
+                  setStudyFocus({ subject: sub, topic: opts?.topic || null, autoOpen: Boolean(opts?.topic), slideIdx: opts?.slideIdx ?? null });
                   handleNav("notes");
                 }
               }}
@@ -14289,7 +14321,7 @@ export default function App() {
             />
           )}
           {screen==="drill"&&user&&<DrillScreen user={user} history={history} QB={QB} onEnd={handleExamEnd} onBack={()=>setScreen("setup")} dark={dark} setDark={setDark} T={T} showToast={show} onUpgrade={()=>setShowPremiumGate(true)} resumeSession={drillResume} onResumeConsumed={()=>setDrillResume(null)}/>}
-          {screen==="tutor"&&user&&<TutorScreen user={user} QB={QB} initialSubject={tutorSubject} onBack={()=>{setTutorSubject(null);setScreen("setup");}} dark={dark} setDark={setDark} T={T} onUpgrade={reason=>setShowPremiumGate(reason||true)} resumeSession={tutorResume} onResumeConsumed={()=>setTutorResume(null)}/>}
+          {screen==="tutor"&&user&&<TutorScreen user={user} QB={QB} initialSubject={tutorSubject} onBack={()=>{setTutorSubject(null);setScreen("setup");}} onOpenStudy={(sub,top)=>{setStudyFocus({subject:sub,topic:top});setScreen("notes");}} dark={dark} setDark={setDark} T={T} onUpgrade={reason=>setShowPremiumGate(reason||true)} resumeSession={tutorResume} onResumeConsumed={()=>setTutorResume(null)}/>}
           {screen==="formulabank"&&user&&<ReferenceBankScreen user={user} onBack={()=>setScreen("tutor")} dark={dark} setDark={setDark} T={T}/>}
           {screen==="notes"&&user&&(
             <StudyScreen

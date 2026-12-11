@@ -14,6 +14,7 @@ import {
   InfoTip,
 } from "./CrediQIcons";
 import { filterHistoryForTrack } from "../services/supabaseBridge";
+import { readUnfinishedTasks } from "../services/nbsEngine";
 import { calcJambProjectedScore, getDaysUntilExam } from "../config/examConfig";
 import { getCurriculumForSubject } from "../data/studyCurriculum";
 import { AnimatedNumber } from "./MotionPrimitives";
@@ -733,6 +734,10 @@ export default function ProgressScreen({
   };
 
   const streakDays = Number(user?.streak || (examHistory.length > 0 ? 1 : 0));
+  const unfinishedLessons = useMemo(
+    () => readUnfinishedTasks().filter((t) => !t.exam || t.exam === activeTrack),
+    [activeTrack]
+  );
   const quoteLines = (readinessSummary.qQuote || "").split("\n");
 
   return (
@@ -823,6 +828,61 @@ export default function ProgressScreen({
             )}
           </div>
         </div>
+
+        {unfinishedLessons.length > 0 && (
+          <section
+            style={{
+              background: "#FFFFFF",
+              border: "1.5px solid #F2D794",
+              borderRadius: "20px",
+              padding: "16px",
+              marginBottom: "18px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
+              <span style={{ fontSize: "11.5px", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#16684A" }}>
+                Unfinished Lessons · Pick Up Anytime
+              </span>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#56645E" }}>
+                {unfinishedLessons.length} saved
+              </span>
+            </div>
+            <div style={{ display: "grid", gap: "8px" }}>
+              {unfinishedLessons.slice(0, 4).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => onOpenStudyTopic && onOpenStudyTopic(item.subject, item.topicTitle || item.topicId)}
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "12px",
+                    padding: "11px 13px",
+                    borderRadius: "14px",
+                    border: "1px solid #E4E8E3",
+                    background: "#FBF8ED",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#0B4644", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {item.topicTitle || item.subject}
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#56645E", marginTop: "2px" }}>
+                      {item.subject} · {typeof item.slideIdx === "number" && item.slideIdx > 0 ? `Slide ${item.slideIdx + 1}` : "Started"}
+                    </div>
+                  </div>
+                  <span style={{ fontSize: "12.5px", fontWeight: 800, color: "#0B4644", background: "#FAB008", padding: "6px 11px", borderRadius: "999px", flexShrink: 0 }}>
+                    Resume →
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* 3. Crisp Scoreboard Hero Card (Zero imprinted explainer paragraphs!) */}
         <section

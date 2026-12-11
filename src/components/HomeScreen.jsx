@@ -142,7 +142,12 @@ export default function HomeScreen({
     }
     // Default / REVIEW_TOPIC / SWITCH_SUBJECT / START_NEXT_TOPIC / START_STUDYING -> Study
     if (onSelectSubject && nbs.subject) {
-      onSelectSubject(nbs.subject, { mode: "study", topic: nbs.topic, exam: nbs.exam });
+      onSelectSubject(nbs.subject, {
+        mode: "study",
+        topic: nbs.topic,
+        exam: nbs.exam,
+        slideIdx: nbs.slideIdx,
+      });
     } else if (onNav) {
       onNav("notes");
     }

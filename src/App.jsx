@@ -13416,7 +13416,12 @@ export default function App() {
     },
   }), []);
   const cachedUser=useMemo(()=>UserCache.get(),[]);
-  const [screen,setScreen]=useState("onboard");
+  const hasDoneOnboarding=useMemo(()=>{
+    try{
+      return Boolean(cachedUser?.onboarded||localStorage.getItem("cq_onboarding_done")==="1");
+    }catch{return Boolean(cachedUser?.onboarded);}
+  },[cachedUser]);
+  const [screen,setScreen]=useState(()=>hasDoneOnboarding?"dashboard":"onboard");
   const [user,setUser]=useState(()=>cachedUser||DEFAULT_GUEST_USER);
   const [history,setHistory]=useState([]);
   const [QB,setQB]=useState({});
@@ -13701,6 +13706,7 @@ export default function App() {
               setOnboardStartWithWelcome(false);
               setScreen("onboard");
             }else{
+              try{localStorage.setItem("cq_onboarding_done","1");}catch{}
               setScreen("dashboard");
             }
             loadHistory(mergedUser.uid,mergedUser.examTrack);
@@ -13730,12 +13736,23 @@ export default function App() {
           };
           setUser(fallbackUser);
           UserCache.set(fallbackUser);
+          try{localStorage.setItem("cq_onboarding_done","1");}catch{}
           setScreen("dashboard");
         }
       }else{
         const existingCache=UserCache.get();
-        if(existingCache&&existingCache.isGuest){
-          setUser(existingCache);
+        const doneFlag=(()=>{try{return localStorage.getItem("cq_onboarding_done")==="1";}catch{return false;}})();
+        if(existingCache&&(existingCache.isGuest||existingCache.onboarded)){
+          const preservedGuest={...existingCache,isGuest:true,onboarded:Boolean(existingCache.onboarded||doneFlag)};
+          setUser(preservedGuest);
+          UserCache.set(preservedGuest);
+          if(preservedGuest.onboarded){
+            setScreen(prev=>(prev==="onboard"?"dashboard":prev));
+          }
+        }else if(doneFlag){
+          const preserved={...DEFAULT_GUEST_USER,onboarded:true};
+          setUser(preserved);
+          setScreen(prev=>(prev==="onboard"?"dashboard":prev));
         }else{
           setUser(DEFAULT_GUEST_USER);
         }
@@ -13828,6 +13845,7 @@ export default function App() {
     if(isGuestAccount(updatedUser)){
       setShowSavePlanPrompt(true);
     }
+    try{localStorage.setItem("cq_onboarding_done","1");}catch{}
     setScreen("dashboard");
     if(updatedUser?.subjects?.length){
       loadQuestions(updatedUser.subjects,updatedUser.examTrack);

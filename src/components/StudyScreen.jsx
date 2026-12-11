@@ -826,7 +826,8 @@ export default function StudyScreen({
       setActiveTopicFlow({
         topic,
         courseCode,
-        step: savedSlide > 0 || overrideSlideIdx !== null ? "lesson" : "entry",
+        step: "entry",
+        isResuming: savedSlide > 0 || overrideSlideIdx !== null,
         aiNotes: cachedNotes,
         slideIdx: savedSlide,
       });
@@ -834,7 +835,14 @@ export default function StudyScreen({
       return;
     }
 
-    setActiveTopicFlow({ topic, courseCode, step: "preparing", aiNotes: null, slideIdx: savedSlide });
+    setActiveTopicFlow({
+      topic,
+      courseCode,
+      step: "preparing",
+      isResuming: savedSlide > 0 || overrideSlideIdx !== null,
+      aiNotes: null,
+      slideIdx: savedSlide,
+    });
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     let loadedNotes = null;
@@ -869,7 +877,7 @@ export default function StudyScreen({
 
     setActiveTopicFlow((prev) =>
       prev && prev.topic?.id === topic.id
-        ? { ...prev, step: savedSlide > 0 || overrideSlideIdx !== null ? "lesson" : "entry", aiNotes: loadedNotes, slideIdx: savedSlide }
+        ? { ...prev, step: "entry", isResuming: savedSlide > 0 || overrideSlideIdx !== null, aiNotes: loadedNotes, slideIdx: savedSlide }
         : prev
     );
   };
@@ -1131,7 +1139,11 @@ export default function StudyScreen({
               marginBottom: "16px",
             }}
           >
-            <span>Start Study</span>
+            <span>
+              {(activeTopicFlow.slideIdx || 0) > 0 || activeTopicFlow.isResuming
+                ? "Continue Study"
+                : "Start Study"}
+            </span>
             <ArrowRightBoldIcon size={20} />
           </button>
 
@@ -1922,7 +1934,11 @@ export default function StudyScreen({
                   openTopicFlow(recommendedTopic.topic, recommendedTopic.courseCode)
                 }
               >
-                <span>Start study</span>
+                <span>
+                  {loadSavedSlideIdx(activeTrack, selectedSubject, recommendedTopic.topic.id) > 0
+                    ? "Continue study"
+                    : "Start study"}
+                </span>
                 <ArrowRightBoldIcon size={20} />
               </button>
             </div>
@@ -2043,6 +2059,8 @@ export default function StudyScreen({
                 <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                   {filteredTopics.map((topic) => {
                     const status = getTopicStatusLabel(topic.title, statusMap);
+                    const savedSlideForTopic = loadSavedSlideIdx(activeTrack, selectedSubject, topic.id);
+                    const isPausedTopic = savedSlideForTopic > 0;
                     return (
                       <div
                         key={topic.id}
@@ -2083,16 +2101,16 @@ export default function StudyScreen({
 
                             <span
                               style={{
-                                background: status.bg,
-                                color: status.fg,
-                                border: `1px solid ${status.border}`,
+                                background: isPausedTopic ? "#FDF3D7" : status.bg,
+                                color: isPausedTopic ? "#0B4644" : status.fg,
+                                border: `1px solid ${isPausedTopic ? "#F2D794" : status.border}`,
                                 borderRadius: "999px",
                                 padding: "2px 12px",
                                 fontSize: "12.5px",
-                                fontWeight: 600,
+                                fontWeight: 700,
                               }}
                             >
-                              {status.label}
+                              {isPausedTopic ? `Paused · Slide ${savedSlideForTopic + 1}` : status.label}
                             </span>
                           </div>
 
@@ -2108,14 +2126,44 @@ export default function StudyScreen({
                           </div>
                         </div>
 
-                        {/* Classic Borderless Solid Gold Play Button */}
-                        <ClassicGoldPlayButton
-                          label={`Study ${topic.title}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openTopicFlow(topic, course.courseCode);
-                          }}
-                        />
+                        {/* Gold Pause Button when continuing an unfinished topic, else Play Button */}
+                        {isPausedTopic ? (
+                          <button
+                            type="button"
+                            aria-label={`Continue ${topic.title}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openTopicFlow(topic, course.courseCode);
+                            }}
+                            style={{
+                              width: "46px",
+                              height: "46px",
+                              borderRadius: "50%",
+                              border: "none",
+                              background: "#FAB008",
+                              color: "#0B4644",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              cursor: "pointer",
+                              flexShrink: 0,
+                              boxShadow: "0 4px 12px rgba(250, 176, 8, 0.28)",
+                            }}
+                          >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                              <rect x="6" y="5" width="4.2" height="14" rx="1.6" fill="#0B4644" />
+                              <rect x="13.8" y="5" width="4.2" height="14" rx="1.6" fill="#0B4644" />
+                            </svg>
+                          </button>
+                        ) : (
+                          <ClassicGoldPlayButton
+                            label={`Study ${topic.title}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openTopicFlow(topic, course.courseCode);
+                            }}
+                          />
+                        )}
                       </div>
                     );
                   })}

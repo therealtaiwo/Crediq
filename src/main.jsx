@@ -2,6 +2,9 @@ import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { installGlobalMonitoring } from './services/monitoring.js'
+
+installGlobalMonitoring();
 
 const FounderHQScreen = lazy(() => import('./components/FounderHQScreen.jsx'));
 const isFounderRoute =

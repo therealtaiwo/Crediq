@@ -33,7 +33,17 @@ export function reportAppEvent({
   };
 
   // Monitoring must never interrupt the student's learning flow.
-  supabase.functions.invoke("app-monitor", { body: payload }).catch(() => {});
+  // The custom Supabase client resolves HTTP failures as { data, error }.
+  void (async () => {
+    try {
+      const result = await supabase.functions.invoke("app-monitor", { body: payload });
+      if (result?.error) {
+        console.warn("[CrediQ Monitoring] Event delivery failed:", result.error.message || "Unknown error");
+      }
+    } catch (error) {
+      console.warn("[CrediQ Monitoring] Event delivery failed:", error?.message || "Unknown error");
+    }
+  })();
 }
 
 function getMonitorSessionId() {

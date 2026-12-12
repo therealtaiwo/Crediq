@@ -151,7 +151,7 @@ export function installGlobalMonitoring() {
           const errorCode = classifyHttpFailure(response.status, bodyText);
           reportAppEvent({
             eventName: "app_http_error",
-            severity: response.status >= 500 || response.status === 429 ? "critical" : "error",
+            severity: response.status >= 500 || response.status === 429 || errorCode === "API_QUOTA_EXCEEDED" ? "critical" : "warning",
             feature: endpoint.host.includes("supabase") ? "supabase_api" : "external_api",
             errorCode,
             errorMessage: `HTTP ${response.status} from ${endpoint.host}`,

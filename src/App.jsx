@@ -40,6 +40,7 @@ import {
 } from "./config/examConfig";
 import {
   fetchQuestionsFromSupabase,
+  submitQuestionIssueToSupabase,
   loadLearnerFullState,
   createLearnerProfileInSupabase,
   saveLearnerOnboardingAndPaths,
@@ -2408,6 +2409,7 @@ function ReportModal({question,user,onClose,onSubmit}) {
   const [note,setNote]=useState("");
   const [submitted,setSubmitted]=useState(false);
   const [loading,setLoading]=useState(false);
+  const [error,setError]=useState("");
   const reasons=[
     "Missing diagram or image",
     "Wrong answer key",
@@ -2420,30 +2422,18 @@ function ReportModal({question,user,onClose,onSubmit}) {
   const submit=async()=>{
     if(!reason||loading)return;
     setLoading(true);
+    setError("");
     try{
-      await addDoc(collection(db,"reports"),{
-        questionId:question?.id||"unknown",
-        questionText:question?.question||question?.q||"",
-        subject:question?.subject||"",
-        topic:question?.topic||"",
-        reason,
-        note:note||"",
-        reportedBy:user?.uid||"anonymous",
-        reporterEmail:user?.email||"",
-        createdAt:Date.now(),
-        status:"pending",
-      });
-      if(question?.id){
-        try{
-          await updateDoc(doc(db,"questions",question.id),{reports:increment(1)});
-        }catch{}
-      }
-      track("question_reported",{uid:user?.uid,reason});
-    }catch(e){console.error("Report failed:",e);}
-    setSubmitted(true);
-    onSubmit&&onSubmit({reason,note});
-    setTimeout(onClose,1800);
-    setLoading(false);
+      const issueId=await submitQuestionIssueToSupabase(question,user,{reason,note});
+      setSubmitted(true);
+      onSubmit&&onSubmit({reason,note,issueId});
+      setTimeout(onClose,1800);
+    }catch(e){
+      console.error("Question report failed:",e);
+      setError(e?.message||"Could not submit your report. Please try again.");
+    }finally{
+      setLoading(false);
+    }
   };
   return (
     <div style={{position:"fixed",inset:0,zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(11,70,68,0.48)",backdropFilter:"blur(4px)"}} onClick={onClose}>
@@ -2460,28 +2450,15 @@ function ReportModal({question,user,onClose,onSubmit}) {
           </div>
         ):(
           <>
-            {question?.question&&<div style={{fontSize:13,color:"#56645E",lineHeight:1.5,marginBottom:16,padding:"12px 14px",background:"#FFFFFF",border:"1px solid #E4E8E3",borderRadius:14}}>{(question.question||"").slice(0,120)}...</div>}
-            <div style={{fontFamily:"'Onest',sans-serif",fontSize:11.5,fontWeight:800,color:"#56645E",letterSpacing:"0.07em",marginBottom:10}}>WHAT IS THE ISSUE?</div>
-            <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
+            <div style={{fontSize:13,color:"#56645E",marginBottom:14,lineHeight:1.5}}>Tell us what is wrong with this question so our academic team can review it.</div>
+            <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:14}}>
               {reasons.map(r=>(
-                <div key={r} className="btn-press" onClick={()=>setReason(r)}
-                  style={{padding:"13px 15px",background:reason===r?"#FFFDF6":"#FFFFFF",
-                    border:reason===r?"2px solid #16684A":"1.5px solid #E4E8E3",borderRadius:14,cursor:"pointer",
-                    display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                  <span style={{fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:reason===r?700:500,color:"#0B4644"}}>{r}</span>
-                  {reason===r&&<CheckCircle size={17} color="#16684A"/>}
-                </div>
+                <button key={r} onClick={()=>setReason(r)} style={{padding:"12px 14px",borderRadius:12,border:reason===r?"2px solid #0B4644":"1px solid #E4E8E3",background:reason===r?"#E8EFEA":"#FFFFFF",color:"#0B4644",textAlign:"left",fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:reason===r?800:500,cursor:"pointer"}}>{r}</button>
               ))}
             </div>
-            {(reason==="Other"||reason==="Question has errors or typo")&&(
-              <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Add a short note if helpful..." rows={3}
-                style={{width:"100%",background:"#FFFFFF",border:"1.5px solid #E4E8E3",borderRadius:14,padding:"12px 14px",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:14,resize:"none",outline:"none",marginBottom:16}}/>
-            )}
-            <button className="btn-press" onClick={submit} disabled={!reason||loading}
-              style={{width:"100%",height:54,border:"none",borderRadius:16,
-                background:reason?"#0B4644":"#B8C4BE",
-                color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:16,fontWeight:800,
-                cursor:reason?"pointer":"not-allowed"}}>
+            <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Add details (optional)..." rows={3} style={{width:"100%",boxSizing:"border-box",padding:"12px 14px",borderRadius:12,border:"1px solid #E4E8E3",background:"#FFFFFF",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:14,resize:"vertical",marginBottom:12}}/>
+            {error&&<div role="alert" style={{color:"#B42318",fontSize:13,marginBottom:12,lineHeight:1.5}}>{error}</div>}
+            <button onClick={submit} disabled={!reason||loading} style={{width:"100%",padding:"15px",border:"none",borderRadius:14,background:reason&&!loading?"#0B4644":"#B8C4BE",color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:16,fontWeight:800,cursor:reason&&!loading?"pointer":"not-allowed"}}>
               {loading?"Submitting...":"Submit Report"}
             </button>
           </>

@@ -241,6 +241,31 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
 // In-memory question cache per `${examTrack}:${subjectName}` for instant switching
 const memoryQuestionCache = new Map();
 
+/**
+ * Submits a learner-reported question issue to the canonical Supabase content review queue.
+ */
+export async function submitQuestionIssueToSupabase(question, user, report) {
+  if (!question?.revisionId) {
+    throw new Error("This question is missing its revision reference. Please report this question from the question screen.");
+  }
+  const { data, error } = await supabase.rpc("submit_question_issue_v1", {
+    p_question_revision_id: question.revisionId,
+    p_external_content_id: question.id ? String(question.id) : "",
+    p_reason: report?.reason || "Other",
+    p_note: report?.note || "",
+    p_question_text: question.question || question.q || "",
+    p_subject: question.subject || "",
+    p_topic: question.topic || "",
+    p_exam_track: question.examTrack || user?.activeExamTrack || "",
+  });
+  if (error) {
+    console.error("[Supabase question report]", error.message);
+    throw new Error(error.message || "Could not submit your report. Please try again.");
+  }
+  if (!data) throw new Error("Supabase did not confirm the report. Please try again.");
+  return data;
+}
+
 export async function fetchQuestionsFromSupabase(uiSubject, examTrack = "JUPEB") {
   const track = examTrack === "JAMB" ? "JAMB" : "JUPEB";
   const canonicalCode = toCanonicalSubjectCode(uiSubject);

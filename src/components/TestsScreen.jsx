@@ -771,7 +771,7 @@ export default function TestsScreen({
               >
                 Subject
               </div>
-              <div className="cq-subjects-grid">
+              <div className="cq-subjects-grid" style={{ gap: "10px" }}>
                 {trackSubjects.map((sub) => {
                   const isSel = selectedSubject === sub;
                   return (
@@ -787,10 +787,29 @@ export default function TestsScreen({
                         background: isSel ? "#FFFFFF" : "#FAF7F0",
                         border: isSel ? "1.5px solid #083A38" : "1px solid #ECE7DB",
                         boxShadow: isSel ? "0 6px 16px rgba(8, 58, 56, 0.08)" : "none",
+                        padding: "12px 10px",
+                        gap: "8px",
+                        minHeight: "66px",
+                        overflow: "hidden",
+                        minWidth: 0,
                       }}
                     >
-                      <SubjectIconBadge subject={sub} />
-                      <span className="cq-subject-name" style={{ color: "#083A38" }}>{sub}</span>
+                      <div style={{ transform: "scale(0.84)", transformOrigin: "left center", marginRight: "-6px", flexShrink: 0 }}>
+                        <SubjectIconBadge subject={sub} />
+                      </div>
+                      <span
+                        className="cq-subject-name"
+                        style={{
+                          color: "#083A38",
+                          fontSize: "clamp(11.5px, 3.1vw, 14px)",
+                          lineHeight: 1.2,
+                          minWidth: 0,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {sub}
+                      </span>
                     </button>
                   );
                 })}

@@ -29,6 +29,7 @@ const setDoc = async () => {};
 const updateDoc = async () => {};
 const addDoc = async () => ({ id: null });
 import supabase from "./config/supabase";
+import { reportAppEvent } from "./services/monitoring";
 import {
   EXAM_CONFIG,
   getExamConfig,
@@ -14468,12 +14469,18 @@ export default function App() {
           const cached=await IDB.get(cacheKey);
           if(cached&&Object.keys(cached).length>0){qb[subject]=cached;return;}
         }catch{}
+        const startedAt=Date.now();
+        reportAppEvent({eventName:"question_load_started",severity:"info",feature:"question_bank",examTrack:activeTrack,subjectCode:subject});
         let list=[];
         try{
           list=await withTimeout(fetchQuestionsFromSupabase(subject,activeTrack),20000,`QB fetch (${activeTrack} ${subject})`);
         }catch(fetchErr){
           console.error(`QB fetch failed for ${activeTrack} ${subject}:`,fetchErr);
+          reportAppEvent({eventName:"question_load_failed",severity:"error",feature:"question_bank",examTrack:activeTrack,subjectCode:subject,errorCode:fetchErr?.name||"FETCH_ERROR",errorMessage:fetchErr?.message||"Question fetch failed",metadata:{duration_ms:Date.now()-startedAt}});
           return;
+        }
+        if(!Array.isArray(list)||list.length===0){
+          reportAppEvent({eventName:"question_load_failed",severity:"error",feature:"question_bank",examTrack:activeTrack,subjectCode:subject,errorCode:"EMPTY_QUESTION_RESULT",errorMessage:"Question fetch returned no usable questions",metadata:{duration_ms:Date.now()-startedAt}});
         }
         const objOnly=(list||[]).filter(q=>q.examType!=="THEORY"&&q.type!=="theory");
         const byYear={};
@@ -14484,7 +14491,10 @@ export default function App() {
         });
         if(Object.keys(byYear).length>0){
           qb[subject]=byYear;
+          reportAppEvent({eventName:"question_load_succeeded",severity:"info",feature:"question_bank",examTrack:activeTrack,subjectCode:subject,metadata:{question_count:objOnly.length,duration_ms:Date.now()-startedAt}});
           try{await IDB.set(cacheKey,byYear);}catch{}
+        }else{
+          reportAppEvent({eventName:"question_load_failed",severity:"error",feature:"question_bank",examTrack:activeTrack,subjectCode:subject,errorCode:"NO_OBJECTIVE_QUESTIONS",errorMessage:"No objective questions available after filtering",metadata:{fetched_count:Array.isArray(list)?list.length:0,duration_ms:Date.now()-startedAt}});
         }
       }));
       if(Object.keys(qb).length>0){

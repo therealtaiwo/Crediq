@@ -97,6 +97,7 @@ export function installGlobalMonitoring() {
       const endpoint = safeEndpoint(source || window.location.href);
       reportAppEvent({
         eventName: "app_resource_load_failed",
+        severity: "warning",
         feature: "resource_loading",
         errorCode: "RESOURCE_LOAD_FAILED",
         errorMessage: `Failed to load ${String(target.tagName || "resource").toLowerCase()}`,

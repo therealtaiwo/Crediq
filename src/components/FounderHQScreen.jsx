@@ -36,8 +36,8 @@ export default function FounderHQScreen({ onExit }) {
   // Anomalies & Push state
   const [anomalies, setAnomalies] = useState([]);
   const [loadingAnomalies, setLoadingAnomalies] = useState(false);
-  const [pushTitle, setPushTitle] = useState("Q misses you! 📚");
-  const [pushBody, setPushBody] = useState("5 quick questions today keeps your streak alive.");
+  const [pushTitle, setPushTitle] = useState("Class has started.");
+  const [pushBody, setPushBody] = useState("I'm already on the board with your next lesson. Grab your seat.");
   const [pushTestOnly, setPushTestOnly] = useState(true);
 
   const [busy, setBusy] = useState(false);

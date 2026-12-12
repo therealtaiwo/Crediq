@@ -16,6 +16,7 @@ import { getCurriculumForSubject } from "../data/studyCurriculum";
 import { filterHistoryForTrack } from "../services/supabaseBridge";
 import TopicVisualDiagram from "./TopicVisualDiagram";
 import { ClassroomSketchLoader } from "./MotionPrimitives";
+import ContentRenderer, { InlineContent } from "./ContentRenderer";
 
 // ─── CLASSIC SOLID GOLD PLAY BUTTON (Exact Match to Screenshot 1) ────────────
 function ClassicGoldPlayButton({ onClick, label = "Start topic" }) {
@@ -241,231 +242,14 @@ function getTopicStatusLabel(topicTitle, statusMap) {
   return { label: "In progress", bg: "#E5EFFA", fg: "#1E4D7B", border: "#ABC9EB" };
 }
 
-function renderInlineRichText(text) {
+function renderInlineRichText(text, subject = "") {
   if (!text) return null;
-  // Split by inline LaTeX ($...$), bold (**...**), or italic (*...*)
-  const tokens = String(text).split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\*\*[^*\n]+?\*\*|\*[^*\n]+?\*)/g);
-  return tokens.map((tok, i) => {
-    if (!tok) return null;
-    if (tok.startsWith("$$") && tok.endsWith("$$")) {
-      const expr = tok.slice(2, -2).trim();
-      if (typeof window !== "undefined" && window.katex) {
-        try {
-          const html = window.katex.renderToString(expr, { displayMode: true, throwOnError: false });
-          return (
-            <span
-              key={i}
-              style={{ display: "block", margin: "10px 0", overflowX: "auto", textAlign: "center" }}
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
-          );
-        } catch {}
-      }
-      return <code key={i} style={{ fontWeight: 700, color: "#0B4644" }}>{expr}</code>;
-    }
-    if (tok.startsWith("$") && tok.endsWith("$") && tok.length > 2) {
-      const expr = tok.slice(1, -1).trim();
-      if (typeof window !== "undefined" && window.katex) {
-        try {
-          const html = window.katex.renderToString(expr, { displayMode: false, throwOnError: false });
-          return <span key={i} dangerouslySetInnerHTML={{ __html: html }} />;
-        } catch {}
-      }
-      return <strong key={i} style={{ fontStyle: "italic", color: "#0B4644" }}>{expr}</strong>;
-    }
-    if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
-      return (
-        <strong key={i} style={{ fontWeight: 800, color: "#0B4644" }}>
-          {tok.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (tok.startsWith("*") && tok.endsWith("*") && tok.length > 2) {
-      return (
-        <strong key={i} style={{ fontWeight: 700, color: "#16684A" }}>
-          {tok.slice(1, -1)}
-        </strong>
-      );
-    }
-    return <React.Fragment key={i}>{tok}</React.Fragment>;
-  });
+  return <InlineContent text={text} subject={subject} />;
 }
 
-function RichLessonBody({ text }) {
+function RichLessonBody({ text, subject = "" }) {
   if (!text) return null;
-  const blocks = String(text)
-    .replace(/\r\n/g, "\n")
-    .split(/\n\s*\n/)
-    .map((b) => b.trim())
-    .filter((b) => b && !/^[-*_]{3,}$/.test(b));
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-      {blocks.map((block, bIdx) => {
-        // Standalone display equation block $$...$$
-        if (block.startsWith("$$") && block.endsWith("$$")) {
-          const expr = block.slice(2, -2).trim();
-          const html =
-            typeof window !== "undefined" && window.katex
-              ? window.katex.renderToString(expr, { displayMode: true, throwOnError: false })
-              : null;
-          return (
-            <div
-              key={bIdx}
-              style={{
-                background: "#FFFDF6",
-                border: "1.5px solid #F2D794",
-                borderRadius: "14px",
-                padding: "12px 16px",
-                overflowX: "auto",
-                textAlign: "center",
-                color: "#0B4644",
-              }}
-            >
-              {html ? (
-                <div dangerouslySetInnerHTML={{ __html: html }} />
-              ) : (
-                <code style={{ fontWeight: 800, fontSize: "15px" }}>{expr}</code>
-              )}
-            </div>
-          );
-        }
-
-        // Subheading line (### ...)
-        if (/^#{1,4}\s+/.test(block)) {
-          return (
-            <div
-              key={bIdx}
-              style={{
-                fontSize: "15.5px",
-                fontWeight: 800,
-                color: "#16684A",
-                marginTop: bIdx > 0 ? "4px" : 0,
-              }}
-            >
-              {renderInlineRichText(block.replace(/^#{1,4}\s+/, ""))}
-            </div>
-          );
-        }
-
-        // Highlighted Problem / Question callout card so it stands out clearly from Solution steps
-        const strippedForCheck = block.replace(/^([-•*]|\d+[.)])\s+/, "").trim();
-        if (/^(\*\*)?(Problem|Question|Example\s*\d*)\s*[:—-]/i.test(strippedForCheck)) {
-          const cleanProb = strippedForCheck.replace(/^(\*\*)?(Problem|Question)\s*[:—-](\*\*)?\s*/i, "");
-          return (
-            <div
-              key={bIdx}
-              style={{
-                background: "#0B4644",
-                color: "#FFFFFF",
-                borderRadius: "16px",
-                padding: "14px 16px",
-                fontSize: "14.5px",
-                lineHeight: 1.55,
-              }}
-            >
-              <div
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  letterSpacing: "0.08em",
-                  color: "#FAB008",
-                  textTransform: "uppercase",
-                  marginBottom: "6px",
-                }}
-              >
-                Practice Problem
-              </div>
-              <div style={{ color: "#FFFCF3", fontWeight: 600 }}>
-                {renderInlineRichText(cleanProb)}
-              </div>
-            </div>
-          );
-        }
-
-        // Bullet or numbered list block
-        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-        const isList = lines.length > 0 && lines.every((l) => /^([-•*]|\d+[.)])\s+/.test(l));
-        if (isList) {
-          return (
-            <div key={bIdx} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {lines.map((line, lIdx) => {
-                const cleaned = line.replace(/^([-•*]|\d+[.)])\s+/, "");
-                return (
-                  <div
-                    key={lIdx}
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: "10px",
-                      background: "#F8FAF8",
-                      border: "1px solid #E8EFEA",
-                      borderRadius: "12px",
-                      padding: "10px 12px",
-                      fontSize: "14.5px",
-                      color: "#0B4644",
-                      lineHeight: 1.55,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: "7px",
-                        height: "7px",
-                        borderRadius: "50%",
-                        background: "#16684A",
-                        marginTop: "8px",
-                        flexShrink: 0,
-                      }}
-                    />
-                    <div style={{ flex: 1 }}>{renderInlineRichText(cleaned)}</div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        }
-
-        // Definition line "Term — explanation" or "Term – explanation" (zero generic left-border stripes!)
-        if (/^[^—–\n]{2,56}\s+[—–]\s+/.test(block) && lines.length === 1) {
-          const [term, ...rest] = block.split(/\s+[—–]\s+/);
-          return (
-            <div
-              key={bIdx}
-              style={{
-                background: "#F8FAF8",
-                border: "1px solid #E6ECE8",
-                borderRadius: "14px",
-                padding: "12px 15px",
-                fontSize: "14.5px",
-                color: "#0B4644",
-                lineHeight: 1.58,
-              }}
-            >
-              <strong style={{ fontWeight: 800, color: "#0B4644" }}>
-                {renderInlineRichText(term.replace(/^\*\*|\*\*$/g, ""))}
-              </strong>
-              <span style={{ color: "#56645E" }}> — </span>
-              <span>{renderInlineRichText(rest.join(" — "))}</span>
-            </div>
-          );
-        }
-
-        return (
-          <p
-            key={bIdx}
-            style={{
-              fontSize: "15px",
-              color: "#0B4644",
-              lineHeight: 1.62,
-              margin: 0,
-            }}
-          >
-            {renderInlineRichText(block)}
-          </p>
-        );
-      })}
-    </div>
-  );
+  return <ContentRenderer content={text} subject={subject} validate={true} />;
 }
 
 function parseNotesIntoSlides(aiNotesText, topic, activeTrack, explainSimply) {
@@ -846,28 +630,35 @@ export default function StudyScreen({
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     let loadedNotes = null;
-    const minDelay = new Promise((r) => setTimeout(r, 1100));
+    const minDelay = new Promise((r) => setTimeout(r, 1000));
+    const attemptFetch = async () => {
+      const res = await Promise.race([
+        fetchTopicNotes({
+          subject: selectedSubject,
+          topic: topic.title,
+          courseCode,
+          courseName: topic.title,
+          examTrack: activeTrack,
+          studyStyle: "textbook",
+          keywords: [],
+        }),
+        new Promise((resolve) => setTimeout(() => resolve({ text: null, blocked: "timeout" }), 25000)),
+      ]);
+      return res?.text && res.text.trim().length > 120 ? res.text : null;
+    };
+
     if (fetchTopicNotes) {
       try {
-        const [res] = await Promise.all([
-          Promise.race([
-            fetchTopicNotes({
-              subject: selectedSubject,
-              topic: topic.title,
-              courseCode,
-              courseName: topic.title,
-              examTrack: activeTrack,
-              studyStyle: "textbook",
-              keywords: [],
-            }),
-            new Promise((resolve) => setTimeout(() => resolve({ text: null }), 25000)),
-          ]),
-          minDelay,
-        ]);
-        if (res?.text) {
-          loadedNotes = res.text;
+        const [firstTry] = await Promise.all([attemptFetch(), minDelay]);
+        loadedNotes = firstTry;
+        // Automatic silent retry once on transient rate-limit or network blip
+        if (!loadedNotes) {
+          await new Promise((r) => setTimeout(r, 1600));
+          loadedNotes = await attemptFetch();
+        }
+        if (loadedNotes) {
           try {
-            localStorage.setItem(cacheKey, res.text);
+            localStorage.setItem(cacheKey, loadedNotes);
           } catch {}
         }
       } catch {}
@@ -877,7 +668,14 @@ export default function StudyScreen({
 
     setActiveTopicFlow((prev) =>
       prev && prev.topic?.id === topic.id
-        ? { ...prev, step: "entry", isResuming: savedSlide > 0 || overrideSlideIdx !== null, aiNotes: loadedNotes, slideIdx: savedSlide }
+        ? {
+            ...prev,
+            // Never silently dump the student into the generic 3-slide fallback template!
+            step: loadedNotes ? "entry" : "retry",
+            isResuming: savedSlide > 0 || overrideSlideIdx !== null,
+            aiNotes: loadedNotes,
+            slideIdx: savedSlide,
+          }
         : prev
     );
   };
@@ -910,6 +708,101 @@ export default function StudyScreen({
       openTopicFlow(found.topic, found.courseCode, 0);
     }
   }, [initialTopic, selectedSubject, activeTrack, curriculumCourses]);
+
+  // ── RETRY FULL LESSON STATE (replaces generic 3/4-slide fallback when offline/API error) ──
+  if (activeTopicFlow && activeTopicFlow.step === "retry") {
+    const { topic, courseCode, slideIdx } = activeTopicFlow;
+    return (
+      <div className="cq-page-shell">
+        <div className="cq-container" style={{ paddingTop: "32px" }}>
+          <div
+            style={{
+              background: "var(--cq-surface, #FFFFFF)",
+              border: "1.5px solid var(--cq-border, #E2EAE4)",
+              borderRadius: "24px",
+              padding: "28px 22px",
+              textAlign: "center",
+              boxShadow: "0 14px 36px rgba(11, 70, 68, 0.08)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: "14px" }}>
+              <QMascotImage pose="supportive" size={96} alt="Q ready to retry" />
+            </div>
+            <div
+              style={{
+                fontSize: "11px",
+                fontWeight: 800,
+                letterSpacing: "0.09em",
+                textTransform: "uppercase",
+                color: "#16684A",
+                marginBottom: "8px",
+              }}
+            >
+              {selectedSubject} · {courseCode}
+            </div>
+            <h2
+              style={{
+                fontSize: "22px",
+                fontWeight: 800,
+                color: "var(--cq-ink, #0B4644)",
+                margin: "0 0 10px",
+                lineHeight: 1.25,
+              }}
+            >
+              Couldn’t load {topic.title} yet<span style={{ color: "#FAB008" }}>.</span>
+            </h2>
+            <p
+              style={{
+                fontSize: "14.5px",
+                color: "var(--cq-muted, #56645E)",
+                lineHeight: 1.55,
+                margin: "0 0 22px",
+              }}
+            >
+              Your connection blinked while Q was preparing the full lesson notes. Tap below to load the complete chapter — we never show filler templates.
+            </p>
+            <button
+              type="button"
+              onClick={() => openTopicFlow(topic, courseCode, slideIdx)}
+              style={{
+                width: "100%",
+                height: "48px",
+                borderRadius: "14px",
+                background: "#FAB008",
+                border: "1.5px solid #0B4644",
+                color: "#0B4644",
+                fontFamily: "var(--cq-font, 'Onest', sans-serif)",
+                fontSize: "15px",
+                fontWeight: 800,
+                cursor: "pointer",
+                marginBottom: "10px",
+              }}
+            >
+              Retry Full Lesson →
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTopicFlow(null)}
+              style={{
+                width: "100%",
+                height: "42px",
+                borderRadius: "12px",
+                background: "transparent",
+                border: "none",
+                color: "var(--cq-muted, #56645E)",
+                fontFamily: "var(--cq-font, 'Onest', sans-serif)",
+                fontSize: "13.5px",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              ← Back to Topics
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // ── Q LIVE CHALKBOARD SKETCH LOADER (~2.65s Readable Pace) ────────────────
   if (activeTopicFlow && activeTopicFlow.step === "preparing") {
@@ -1365,7 +1258,7 @@ export default function StudyScreen({
               marginBottom: "12px",
             }}
           >
-            {renderInlineRichText(currentSlide.title)}
+            {renderInlineRichText(currentSlide.title, selectedSubject)}
           </h1>
 
           <div
@@ -1387,7 +1280,7 @@ export default function StudyScreen({
                 marginBottom: "16px",
               }}
             >
-              {currentSlide.lead}
+              {renderInlineRichText(currentSlide.lead, selectedSubject)}
             </p>
           )}
 
@@ -1400,7 +1293,7 @@ export default function StudyScreen({
               marginBottom: "18px",
             }}
           >
-            <RichLessonBody text={currentSlide.body} />
+            <RichLessonBody text={currentSlide.body} subject={selectedSubject} />
 
             {/* Subtle Q Coach Whisper — makes the Study session feel personally taught by Q */}
             <div

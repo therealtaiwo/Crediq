@@ -392,24 +392,62 @@ Rules:
 - No markdown headers like **Concept** — this is conversational, not a structured note.
 - If the student seems to be drifting off-topic within an otherwise real study session (e.g. a brief tangent), it's fine to engage briefly and steer back — reserve the explicit redirect for requests with no real connection to their studies at all.`;
 
+function getSubjectFormattingRules(subject = "") {
+  const s = String(subject || "").toLowerCase();
+  const isLanguage = /\b(use of english|english|literature|french|igbo|yoruba|hausa|crs|christian religious|irs|islamic religious|history|government)\b/i.test(s);
+  const isChem = /\b(chemistry|chem)\b/i.test(s);
+  const isPhysics = /\b(physics|phy)\b/i.test(s);
+  const isMath = /\b(math|mathematics|further mathematics|statistics)\b/i.test(s);
+
+  const tableAndStructureRule = `
+- TABLES: Whenever presenting tabular data (e.g., frequency tables, comparison tables, periodic trends, journal entries), ALWAYS use a valid Markdown pipe table with header row, divider row (| --- | --- |), and aligned data rows. Never split columns into separate vertical lists.
+- STRUCTURED ANSWERS: Use clear headings, numbered lists for ordered steps/rankings (followed by a separate explanation paragraph), and bullet points for distinct properties or rules. Never bury everything in one giant wall of text.`;
+
+  if (isLanguage) {
+    return `\n\nSUBJECT-SPECIFIC FORMATTING (LANGUAGE / HUMANITIES — ${subject}):
+- NEVER use LaTeX math notation, $$...$$, $...$, \\text{...}, or \\begin{cases} for ordinary language rules, word limits, essay structure, or grammar explanations.
+- Present rules, summary word limits, comparisons, and examples in clean plain English using headings, bullet points, numbered lists, and Markdown tables where helpful.${tableAndStructureRule}`;
+  }
+
+  if (isPhysics) {
+    return `\n\nSUBJECT-SPECIFIC FORMATTING (PHYSICS):
+- Put every important formula on its own standalone line wrapped in $$...$$. Never use \\cdotp — use \\cdot for unit products (e.g., $3.5\\text{ kN}\\cdot\\text{m}^{-1}$, $\\text{m}\\cdot\\text{s}^{-1}$).
+- Structure EVERY worked calculation clearly with these exact section headings on their own lines:
+  **Given** (list known quantities with units)
+  **Required** (state what is to be found)
+  **Formula** (display equation on its own $$...$$ line)
+  **Solution** (each conversion, substitution, and calculation step on its own line)
+  **Final Answer** (clear result with exact SI unit)${tableAndStructureRule}`;
+  }
+
+  if (isMath) {
+    return `\n\nSUBJECT-SPECIFIC FORMATTING (MATHEMATICS):
+- Display every key formula and equation on its own $$...$$ line with generous separation from prose.
+- Show calculations step by step (one equation per line) and clearly distinguish **Final Answer** at the end.
+- Never use \\cdotp — use \\cdot or \\times. Never bury multiple equations inside one long paragraph.${tableAndStructureRule}`;
+  }
+
+  if (isChem) {
+    return `\n\nSUBJECT-SPECIFIC FORMATTING (CHEMISTRY):
+- Format chemical formulae, charges, isotopes, state symbols, and reaction arrows cleanly (e.g., $\\text{H}_2\\text{SO}_4(aq)$, $\\text{Fe}^{3+}$, $\\rightarrow$, $\\rightleftharpoons$, $25^{\\circ}\\text{C}$).
+- Place balanced chemical equations on their own standalone $$...$$ line, separate from explanatory text.
+- For ordering/ranking questions (e.g., boiling point, electronegativity, reactivity), display the ordered sequence as a numbered list first, followed by a separate **Explanation** paragraph.${tableAndStructureRule}`;
+  }
+
+  return `\n\nSUBJECT-SPECIFIC FORMATTING (${subject || "GENERAL"}):
+- Use LaTeX ($...$ / $$...$$) ONLY when genuine mathematical or scientific notation is needed. Never use \\cdotp (always use \\cdot).${tableAndStructureRule}`;
+}
+
 function sanitizeLatexDelimiters(text) {
-  // Defense in depth: the model is instructed to only ever use $$...$$ / $...$,
-  // but sometimes emits \[...\] / \(...\) anyway, which the client renderer
-  // doesn't understand and shows as broken raw text. Normalize here so a
-  // prompt slip never reaches the student as visible breakage.
-  let out = text
+  // Defense in depth: normalize delimiters, fix LLM typos like \cdotp / m\cdot ps^{-1},
+  // and collapse lone $ / $$ delimiter lines before returning or caching.
+  let out = String(text || "")
     .replace(/\\\[/g, "$$")
     .replace(/\\\]/g, "$$")
     .replace(/\\\(/g, "$")
-    .replace(/\\\)/g, "$");
-  // Second failure mode, same defense-in-depth reasoning: the model sometimes
-  // puts $ / $$ delimiters alone on their own line instead of inline with the
-  // formula (e.g. "$" / "\frac{1}{3+4i}=..." / "$" as three separate lines).
-  // The client renders line-by-line, so a lone opening/closing delimiter on
-  // its own line never matches the same-line $...$ pattern and both the
-  // delimiters and the formula show up as raw untouched text. Collapse those
-  // here too — same fix also lives client-side in preprocessMathText for any
-  // older cached responses already stored without this normalization.
+    .replace(/\\\)/g, "$")
+    .replace(/\\cdotp\b/g, "\\cdot ")
+    .replace(/([A-Za-z0-9])\s*\\cdot\s*p([A-Za-z])/g, "$1\\cdot $2");
   out = out
     .replace(/^[ \t]*\$\$[ \t]*\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm, (_, inner) => `$$${inner.replace(/\s*\n\s*/g, " ").trim()}$$`)
     .replace(/^[ \t]*\$[ \t]*\n([\s\S]*?)\n[ \t]*\$[ \t]*$/gm, (_, inner) => `$${inner.replace(/\s*\n\s*/g, " ").trim()}$`);
@@ -523,10 +561,12 @@ export default async function handler(req, res) {
 4. COMPLETE, SOLVABLE WORKED EXAMPLES: Every Worked Example or Practice Problem MUST include ALL required numerical values and solve cleanly step-by-step to a definite final answer with units. NEVER write "wait, not given" or leave a problem unsolvable.
 5. CLEAR STRUCTURE: Use ## headings for major subtopics (keep each concept's statement, formula, and worked examples together under the same ## heading). Prefix every practice question with "**Problem:** " on its own line, followed by "**Solution:**" on the next line.`;
 
+      const subjectRules = getSubjectFormattingRules(subject);
+
       const notesUserPrompt = `Exam Track: ${isJambTrack ? "JAMB (UTME)" : "JUPEB (A-Level Foundation)"}
 Subject: ${subject}
 Topic: ${topic}
-${scopeLine}${styleInstruction}${globalTextbookRules}
+${scopeLine}${styleInstruction}${globalTextbookRules}${subjectRules}
 
 Write full ${isJambTrack ? "JAMB UTME" : "JUPEB A-Level"} study notes on this topic.`;
 
@@ -616,9 +656,10 @@ Topic: ${questionContext.topic || "N/A"}
 Question: ${questionContext.questionText}${questionContext.studentAnswer ? `\nStudent's own answer: ${questionContext.studentAnswer}` : ""}${questionContext.modelAnswer ? `\nModel answer: ${questionContext.modelAnswer}` : ""}`
         : `No specific question is selected right now — the student can ask about anything within their JUPEB subjects.`;
 
+      const chatSubjectRules = getSubjectFormattingRules(questionContext?.subject || "");
       const { res: chatRes, usedFallback: chatUsedFallback } = await callGroqWithFallback({
         apiKey,
-        systemPrompt: `${CHAT_SYSTEM_PROMPT}\n\n${contextLine}`,
+        systemPrompt: `${CHAT_SYSTEM_PROMPT}${chatSubjectRules}\n\n${contextLine}`,
         messages: safeMessages,
         maxTokens: 900,
         allowFallback: true,
@@ -770,7 +811,10 @@ Help the student understand why the correct answer is right${studentAnswer ? ", 
 
     const { res: aiRes, usedFallback } = await callGroqWithFallback({
       apiKey,
-      systemPrompt: SYSTEM_PROMPT + (style === "beginner" ? BEGINNER_ADDITION : ""),
+      systemPrompt:
+        SYSTEM_PROMPT +
+        (style === "beginner" ? BEGINNER_ADDITION : "") +
+        getSubjectFormattingRules(subject),
       userPrompt,
       // Bumped 1400 -> 1600: same explanation budget as before, plus room for
       // the new 4-item follow-ups JSON block (~150-250 tokens typically).

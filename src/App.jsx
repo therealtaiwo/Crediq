@@ -83,6 +83,8 @@ import {
 } from "./components/CrediQIcons";
 import HomeScreen from "./components/HomeScreen";
 import OnboardingFlowScreen, { WelcomeScreen } from "./components/OnboardingFlowScreen";
+import ContentRenderer, { InlineContent } from "./components/ContentRenderer";
+import { normalizeLearningText, renderLatexSafe } from "./services/contentParser";
 const loadStudyScreen = () => import("./components/StudyScreen");
 const loadTestsScreen = () => import("./components/TestsScreen");
 const loadProgressScreen = () => import("./components/ProgressScreen");
@@ -6385,162 +6387,29 @@ function renderInlineBold(line,T){
   });
 }
 
-// ── LaTeX rendering (KaTeX loaded from CDN — no npm install needed) ───────
-let katexLoadPromise=null;
-function ensureKatexLoaded(){
-  if(typeof window==="undefined")return Promise.resolve(false);
-  if(window.katex)return Promise.resolve(true);
-  if(katexLoadPromise)return katexLoadPromise;
-  katexLoadPromise=new Promise(resolve=>{
-    if(!document.getElementById("katex-cdn-css")){
-      const link=document.createElement("link");
-      link.id="katex-cdn-css";
-      link.rel="stylesheet";
-      link.href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css";
-      document.head.appendChild(link);
-    }
-    if(document.getElementById("katex-cdn-js")){
-      const check=setInterval(()=>{if(window.katex){clearInterval(check);resolve(true);}},50);
-      return;
-    }
-    const script=document.createElement("script");
-    script.id="katex-cdn-js";
-    script.src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js";
-    script.onload=()=>resolve(true);
-    script.onerror=()=>resolve(false);
-    document.head.appendChild(script);
-  });
-  return katexLoadPromise;
-}
-function useKatexReady(){
-  const[ready,setReady]=useState(typeof window!=="undefined"&&!!window.katex);
-  useEffect(()=>{
-    if(ready)return;
-    let mounted=true;
-    ensureKatexLoaded().then(ok=>{if(mounted)setReady(ok);});
-    return()=>{mounted=false;};
-  },[ready]);
-  return ready;
-}
-function katexHTML(latex,displayMode){
-  try{
-    if(window.katex)return window.katex.renderToString(latex,{throwOnError:false,displayMode});
-  }catch(e){/* fall through to plain-text fallback below */}
-  return null;
-}
+// ── Unified KaTeX + Content Engine (bundled katex — 100% synchronous & offline-ready) ──
+function useKatexReady(){ return true; }
 function MathInline({latex}){
-  const html=katexHTML(latex,false);
-  if(html)return <span dangerouslySetInnerHTML={{__html:html}}/>;
-  return <span style={{fontStyle:"italic"}}>{latex}</span>; // shows while KaTeX is still loading
+  const res=renderLatexSafe(latex,false);
+  if(res.html)return <span dangerouslySetInnerHTML={{__html:res.html}}/>;
+  return <span style={{fontWeight:600}}>{res.fallbackText}</span>;
 }
 function MathBlock({latex}){
-  const html=katexHTML(latex,true);
-  if(html)return <div dangerouslySetInnerHTML={{__html:html}}/>;
-  return <div style={{fontStyle:"italic",textAlign:"center"}}>{latex}</div>;
+  const res=renderLatexSafe(latex,true);
+  if(res.html)return <div style={{overflowX:"auto",textAlign:"center"}} dangerouslySetInnerHTML={{__html:res.html}}/>;
+  return <div style={{fontWeight:700,textAlign:"center"}}>{res.fallbackText}</div>;
 }
-// Converts runs of Unicode superscript characters (the ones stored questions
-// and model answers actually use, e.g. "[MT⁻²]", "L²T⁻²", "s⁻¹") into real
-// KaTeX so they get typeset instead of showing as plain small-caps text.
-// Scoped tightly: only touches a contiguous cluster of letters/digits/
-// brackets that contains at least one superscript character, so ordinary
-// prose (footnote markers, stray unicode elsewhere) is never touched, and
-// existing LaTeX ($...$/\[...\]) is untouched since it contains no unicode
-// superscript characters in the first place — safe to run before those
-// delimiter conversions.
-const SUPERSCRIPT_MAP={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-","⁺":"+","ⁿ":"n","ⁱ":"i"};
-const SUPERSCRIPT_CHARS=Object.keys(SUPERSCRIPT_MAP).join("");
-function convertUnicodeSuperscripts(text){
-  if(!text)return text;
-  const supClass=`[${SUPERSCRIPT_CHARS}]`;
-  const spanRegex=new RegExp(`[A-Za-z0-9\\[\\]\\(\\)]*(?:${supClass}+[A-Za-z0-9\\[\\]\\(\\)]*)+`,"g");
-  return text.replace(spanRegex,span=>{
-    const converted=span.replace(new RegExp(`${supClass}+`,"g"),run=>{
-      const normalized=run.split("").map(ch=>SUPERSCRIPT_MAP[ch]).join("");
-      return `^{${normalized}}`;
-    });
-    return `$${converted}$`;
-  });
+function preprocessMathText(text,subject=""){
+  return normalizeLearningText(text,{subject});
 }
-// Normalizes raw text before any math rendering happens:
-// 1. Collapses \[...\] (display) and \(...\) (inline) LaTeX delimiters into
-//    the $$...$$ / $...$ forms the renderer below understands. This runs on
-//    the WHOLE string, before any splitting into lines — a \[ on one line
-//    with its closing \] several lines later (a real pattern the model
-//    produces, e.g. "\[\n\\operatorname{Var}(X-Y)=...\n\]") would never be
-//    reunited if normalized after the text is already split line-by-line,
-//    which is why the previous per-line regex fix still missed it.
-// 2. Converts the Unicode combining-right-arrow-above vector notation some
-//    stored questions use (e.g. "AB⃗" = letters + U+20D7) into proper KaTeX
-//    \overrightarrow{}. Most fonts can't render that combining character
-//    over a multi-letter span and show a tofu box instead.
-function preprocessMathText(text){
-  if(!text)return text;
-  return convertUnicodeSuperscripts(text)
-    .replace(/\\\[([\s\S]*?)\\\]/g,(_,inner)=>`$$${inner.replace(/\s*\n\s*/g," ").trim()}$$`)
-    .replace(/\\\(([\s\S]*?)\\\)/g,(_,inner)=>`$${inner.replace(/\s*\n\s*/g," ").trim()}$`)
-    .replace(/([A-Za-z]{1,3})\u20D7/g,(_,letters)=>`$\\overrightarrow{${letters}}$`)
-    // Fixes math rendering as raw "$ \frac{1}{3+4i}=... $" text instead of a
-    // typeset formula. The model sometimes puts the $ / $$ delimiters alone
-    // on their own line instead of wrapping the formula inline — since
-    // rendering happens line-by-line further down, a lone "$" on one line
-    // and the formula on the next never match the same-line $...$ regex, so
-    // both show up as literal untouched text. Collapsing these BEFORE the
-    // line-split (this function runs on the full text first) fixes it at
-    // the root, regardless of which AI Tutor mode or prompt version produced
-    // the text. $$ (block) handled first since it's the more specific case —
-    // otherwise the single-$ pass below would match its opening/closing
-    // pair as two (wrong) inline blocks.
-    .replace(/^[ \t]*\$\$[ \t]*\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm,(_,inner)=>`$$${inner.replace(/\s*\n\s*/g," ").trim()}$$`)
-    .replace(/^[ \t]*\$[ \t]*\n([\s\S]*?)\n[ \t]*\$[ \t]*$/gm,(_,inner)=>`$${inner.replace(/\s*\n\s*/g," ").trim()}$`);
-}
-// Splits a line on $$block$$ / $inline$ math delimiters, rendering each
-// math segment with real KaTeX typesetting and everything else through the
-// existing bold-text renderer, so **bold** and $math$ can coexist on one line.
-// Runs preprocessMathText first so \[ \] / \( \) / vector-arrow input is
-// normalized even for callers that don't pre-normalize themselves.
-//
-// Match length is CAPPED (100 chars inline / 300 block), not open-ended.
-// Without this, a single stray/misplaced $ anywhere in the AI's raw output
-// (the model does occasionally drop one, especially in longer freeform Chat
-// replies) makes the old unbounded regex treat the NEXT $ it finds —
-// possibly a full sentence later — as the closing delimiter, swallowing all
-// the prose in between into one "math" block. KaTeX then renders that prose
-// as implicitly-multiplied single-letter variables, which silently strips
-// every space between words — that's the exact "wordsallmashedtogether"
-// garbage this was producing. Real inline/block math is always short; a
-// match this long is never legitimate math, so it's left as literal text
-// (showing a stray $ character at worst) instead of being sent through
-// KaTeX — a visibly broken sentence is far more readable than a mangled one.
-//
-// The length cap alone doesn't catch every case: the AI sometimes wraps a
-// SHORT phrase in $ by mistake too (e.g. ", and its dimension is [MT^{-2}]"
-// — under 100 chars, so it'd pass the length check, but it's still prose,
-// not notation, and still gets mangled by KaTeX the same way). isLikelyProse
-// below catches this: real math essentially never contains multiple common
-// English function words as whole tokens ("and", "its", "is", "the"...);
-// a captured span with two or more of those is treated as literal text
-// instead of being sent through MathInline/MathBlock at all.
-const PROSE_WORD_RE=/\b(and|its|is|the|of|for|to|that|this|with|are|has|have|means|which|where|when|since|because|then|than|but|not|from)\b/gi;
-function isLikelyProse(content){
-  const matches=content.match(PROSE_WORD_RE);
-  return matches&&matches.length>=2;
-}
-function renderMathText(line,T){
-  line=preprocessMathText(line);
-  const parts=line.split(/(\$\$[^$]{1,300}\$\$|\$[^$]{1,100}\$)/g);
-  return parts.map((part,i)=>{
-    if(part.startsWith("$$")&&part.endsWith("$$")&&part.length>3){
-      const inner=part.slice(2,-2);
-      if(isLikelyProse(inner))return <Fragment key={i}>{renderInlineBold(inner,T)}</Fragment>;
-      return <MathBlock key={i} latex={inner}/>;
-    }
-    if(part.startsWith("$")&&part.endsWith("$")&&part.length>1){
-      const inner=part.slice(1,-1);
-      if(isLikelyProse(inner))return <Fragment key={i}>{renderInlineBold(inner,T)}</Fragment>;
-      return <MathInline key={i} latex={inner}/>;
-    }
-    return <Fragment key={i}>{renderInlineBold(part,T)}</Fragment>;
-  });
+function renderMathText(line,T,subject=""){
+  if(!line)return null;
+  const str=String(line);
+  // If multi-line or contains a Markdown table / structured list, render full blocks cleanly
+  if(str.includes("\n")||str.includes("|")){
+    return <ContentRenderer content={str} subject={subject} compact={true}/>;
+  }
+  return <InlineContent text={str} subject={subject} strongColor={T?.text||"var(--cq-ink, #0B4644)"}/>;
 }
 
 // ── Shared Listen button — same speak logic used everywhere text needs to
@@ -6707,23 +6576,8 @@ function AiTutorFormattedText({text,T,collapsible=false}){
   });
 
   const renderBody=(sec)=>{
-    formulaLineShown=false;
-    return sec.bodyLines.map((line,i)=>{
-      if(sec.category==="Formula"&&!formulaLineShown){
-        formulaLineShown=true;
-        const clean=line.startsWith("$$")&&line.endsWith("$$")?line.slice(2,-2):line;
-        return(
-          <div key={i} style={{textAlign:"center",fontSize:17,fontWeight:700,color:T.gold,padding:"10px 8px",margin:"4px 0 10px",background:`${T.gold}0d`,borderRadius:8,letterSpacing:"0.01em",overflowX:"auto"}}>
-            <MathBlock latex={clean}/>
-          </div>
-        );
-      }
-      return(
-        <div key={i} style={{lineHeight:1.55,marginBottom:4}}>
-          {renderMathText(line,T)}
-        </div>
-      );
-    });
+    const joined=sec.bodyLines.join("\n");
+    return <ContentRenderer content={joined} compact={true}/>;
   };
 
   return(
@@ -6738,13 +6592,7 @@ function AiTutorFormattedText({text,T,collapsible=false}){
           case. Explain/Notes mode always produce headers, so this branch
           never fires for them; nothing about their rendering changes. */}
       {sections.length===0&&lines.length>0&&(
-        <div>
-          {lines.map((line,i)=>(
-            <div key={i} style={{lineHeight:1.55,marginBottom:6}}>
-              {renderMathText(line,T)}
-            </div>
-          ))}
-        </div>
+        <ContentRenderer content={normalizedText} compact={true}/>
       )}
       {sections.map((sec,idx)=>{
         const isOpen=!collapsible||openSet.has(idx);

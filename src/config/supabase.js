@@ -541,7 +541,7 @@ export function createSupabaseClient(overrideToken = null) {
       async resetPasswordForEmail(email, options = {}) {
         try {
           const redirectTo =
-            options.redirectTo || (typeof window !== "undefined" ? window.location.origin : "https://crediq.org");
+            options.redirectTo || (typeof window !== "undefined" ? window.location.origin : "https://crediq.com.ng");
           const res = await fetch(
             `${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`,
             {

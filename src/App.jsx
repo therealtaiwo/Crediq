@@ -14622,6 +14622,9 @@ export default function App() {
   };
 
   const handleTheoryEnd=async result=>{
+    if(result?.subject){
+      import("./services/nbsEngine").then(({clearStudiedAwaitingPractice})=>clearStudiedAwaitingPractice(result.subject,"JUPEB")).catch(()=>{});
+    }
     if(user?.uid){
       try{
         const newStreak=Streak.bump();setStreak({count:newStreak,studiedToday:true});
@@ -14651,6 +14654,9 @@ export default function App() {
 
   const handleExamEnd=async result=>{
     const activeTrack=user?.examTrack||getStoredActiveTrack()||"JUPEB";
+    if(result?.subject){
+      import("./services/nbsEngine").then(({clearStudiedAwaitingPractice})=>clearStudiedAwaitingPractice(result.subject,activeTrack)).catch(()=>{});
+    }
     const preReadiness=Math.round(calcReadiness(history)||0);
     const taggedResult={...result,examTrack:activeTrack,learningPathId:user?.learningPathIds?.[activeTrack]||null};
     const newHist=[...history,taggedResult];
@@ -15334,7 +15340,7 @@ export default function App() {
             />
           )}
           {screen==="drill"&&user&&<DrillScreen user={user} history={history} QB={QB} onEnd={handleExamEnd} onBack={()=>setScreen("setup")} dark={dark} setDark={setDark} T={T} showToast={show} onUpgrade={()=>setShowPremiumGate(true)} resumeSession={drillResume} onResumeConsumed={()=>setDrillResume(null)}/>}
-          {screen==="tutor"&&user&&<TutorScreen user={user} QB={QB} initialSubject={tutorSubject} onBack={()=>{setTutorSubject(null);setScreen("setup");}} onOpenStudy={(sub,top)=>{setStudyFocus({subject:sub,topic:top});setScreen("notes");}} dark={dark} setDark={setDark} T={T} onUpgrade={reason=>setShowPremiumGate(reason||true)} resumeSession={tutorResume} onResumeConsumed={()=>setTutorResume(null)}/>}
+          {screen==="tutor"&&user&&<TutorScreen user={user} QB={QB} initialSubject={tutorSubject} onBack={()=>{if(tutorSubject){import("./services/nbsEngine").then(({clearStudiedAwaitingPractice})=>clearStudiedAwaitingPractice(tutorSubject,user?.examTrack||"JUPEB")).catch(()=>{});}setTutorSubject(null);setScreen("setup");}} onOpenStudy={(sub,top)=>{setStudyFocus({subject:sub,topic:top});setScreen("notes");}} dark={dark} setDark={setDark} T={T} onUpgrade={reason=>setShowPremiumGate(reason||true)} resumeSession={tutorResume} onResumeConsumed={()=>setTutorResume(null)}/>}
           {screen==="formulabank"&&user&&<ReferenceBankScreen user={user} onBack={()=>setScreen("tutor")} dark={dark} setDark={setDark} T={T}/>}
           {screen==="notes"&&user&&(
             <StudyScreen

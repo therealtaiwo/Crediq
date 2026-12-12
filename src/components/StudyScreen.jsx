@@ -1429,12 +1429,25 @@ export default function StudyScreen({
     const predictionPrompt =
       topic.predictionPrompt ||
       `Predict how ${topic.title} behaves in a standard ${activeTrack} problem.`;
-    const predictionOptions = topic.predictionOptions || [
+    const rawPredictionOptions = topic.predictionOptions || [
       "The core conservation / equilibrium principle holds",
       "The quantities vary randomly without constraint",
       "Only one component affects the outcome",
     ];
-    const correctIndex = topic.predictionAnswer ?? 0;
+    const rawCorrectIndex = topic.predictionAnswer ?? 0;
+    // Deterministically shuffle Quick Check options per topic so Option A isn't always the correct answer
+    const seedNum = String(topic.id || topic.title || "")
+      .split("")
+      .reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const indexedOpts = rawPredictionOptions.map((text, origIdx) => ({ text, origIdx }));
+    for (let k = indexedOpts.length - 1; k > 0; k -= 1) {
+      const swapIdx = (seedNum + k * 13) % (k + 1);
+      const tmp = indexedOpts[k];
+      indexedOpts[k] = indexedOpts[swapIdx];
+      indexedOpts[swapIdx] = tmp;
+    }
+    const predictionOptions = indexedOpts.map((o) => o.text);
+    const correctIndex = indexedOpts.findIndex((o) => o.origIdx === rawCorrectIndex);
 
     return (
       <div className="cq-page-shell">

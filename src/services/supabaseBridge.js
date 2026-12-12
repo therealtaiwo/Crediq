@@ -84,6 +84,9 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
   const examCode = row.examCode || "JUPEB";
   const uiSubject = fallbackUiSubject || row.subjectName || "";
   const isStructured = row.responseFormat === "STRUCTURED" || (Array.isArray(payload.structuredParts) && payload.structuredParts.length > 0);
+  // Resolve diagrams for both Structured Theory and Objective questions.
+  const diagramUrls = getQuestionDiagramUrls(payload, row);
+  const primaryDiagramUrl = diagramUrls[0] || null;
 
   // Build stimulus passage prefix if linked (JAMB Comprehension / Cloze / Literary extract)
   let stimulusText = "";
@@ -124,9 +127,6 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
     const courseMatch = rawPrompt.match(/^([A-Z]{3}\s*\d{3})\s*[:\-–]\s*(.+)$/i);
     const courseCode = rawEv.paper || (courseMatch ? courseMatch[1].toUpperCase() : null);
     const topicLabel = row.topicName || rawEv.paperName || (courseMatch ? courseMatch[2].trim() : rawPrompt) || "Theory";
-
-    const diagramUrls = getQuestionDiagramUrls(payload, row);
-    const primaryDiagramUrl = diagramUrls[0] || null;
 
     return {
       id: row.id,

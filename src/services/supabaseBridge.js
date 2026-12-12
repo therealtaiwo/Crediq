@@ -13,7 +13,7 @@
  */
 
 import supabase from "../config/supabase.js";
-import { resolveDiagramUrl } from "../data/diagramManifest.js";
+import { resolveDiagramUrl, resolveDiagramRef } from "../data/diagramManifest.js";
 import {
   SUPABASE_EXAM_IDS,
   EXAM_ID_TO_CODE,
@@ -63,6 +63,13 @@ function stripHtmlTags(html) {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .trim();
+}
+
+function getQuestionDiagramUrls(payload, row) {
+  const fromRef = resolveDiagramRef(payload?.renderContent?.diagramRef);
+  if (fromRef.length) return fromRef;
+  const legacyUrl = resolveDiagramUrl(row?.assetPath) || row?.assetPath || null;
+  return legacyUrl ? [legacyUrl] : [];
 }
 
 /**
@@ -118,6 +125,9 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
     const courseCode = rawEv.paper || (courseMatch ? courseMatch[1].toUpperCase() : null);
     const topicLabel = row.topicName || rawEv.paperName || (courseMatch ? courseMatch[2].trim() : rawPrompt) || "Theory";
 
+    const diagramUrls = getQuestionDiagramUrls(payload, row);
+    const primaryDiagramUrl = diagramUrls[0] || null;
+
     return {
       id: row.id,
       revisionId: row.revisionId,
@@ -134,10 +144,11 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
       subQuestions,
       markingGuide: combinedGuide || row.explanation || "",
       modelAnswer: combinedGuide || row.explanation || "",
-      hasDiagram: Boolean(rawEv.hasDiagram || row.assetPath),
-      diagramStatus: rawEv.diagramStatus || "none",
-      imageUrl: resolveDiagramUrl(row.assetPath) || row.assetPath || null,
-      diagramUrl: resolveDiagramUrl(row.assetPath),
+      hasDiagram: Boolean(rawEv.hasDiagram || diagramUrls.length),
+      diagramStatus: rawEv.diagramStatus || (diagramUrls.length ? "available" : "none"),
+      imageUrl: primaryDiagramUrl,
+      diagramUrl: primaryDiagramUrl,
+      diagramUrls: diagramUrls.length > 1 ? diagramUrls : null,
     };
   }
 
@@ -218,10 +229,11 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
     answer: answerLetter,
     explanation: stripHtmlTags(row.explanation || `The correct answer is ${answerLetter}: ${optionsObj[answerLetter] || ""}`),
     difficulty: rawEv.legacyCleansing?.difficulty || "medium",
-    hasDiagram: Boolean(rawEv.hasDiagram || row.assetPath),
-    diagramStatus: rawEv.diagramStatus || "none",
-    imageUrl: resolveDiagramUrl(row.assetPath) || row.assetPath || null,
-    diagramUrl: resolveDiagramUrl(row.assetPath),
+    hasDiagram: Boolean(rawEv.hasDiagram || diagramUrls.length),
+    diagramStatus: rawEv.diagramStatus || (diagramUrls.length ? "available" : "none"),
+    imageUrl: primaryDiagramUrl,
+    diagramUrl: primaryDiagramUrl,
+    diagramUrls: diagramUrls.length > 1 ? diagramUrls : null,
     workTitle: row.workTitle || null,
   };
 }

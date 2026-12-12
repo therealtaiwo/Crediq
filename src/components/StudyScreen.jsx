@@ -1103,6 +1103,16 @@ export default function StudyScreen({
               goToSlide(slideIdx + 1);
             } else {
               saveSlideProgress(activeTrack, selectedSubject, topic.id, slideIdx);
+              import("../services/nbsEngine")
+                .then(({ recordCompletedStudyTopic }) =>
+                  recordCompletedStudyTopic({
+                    exam: activeTrack,
+                    subject: selectedSubject,
+                    topicId: topic.id,
+                    topicTitle: topic.title,
+                  })
+                )
+                .catch(() => {});
               setShowHint(false);
               setSelectedPrediction(null);
               setActiveTopicFlow((prev) => ({ ...prev, step: "question" }));
@@ -1373,6 +1383,16 @@ export default function StudyScreen({
                 goToSlide(slideIdx + 1);
               } else {
                 saveSlideProgress(activeTrack, selectedSubject, topic.id, slideIdx);
+                import("../services/nbsEngine")
+                  .then(({ recordCompletedStudyTopic }) =>
+                    recordCompletedStudyTopic({
+                      exam: activeTrack,
+                      subject: selectedSubject,
+                      topicId: topic.id,
+                      topicTitle: topic.title,
+                    })
+                  )
+                  .catch(() => {});
                 setShowHint(false);
                 setSelectedPrediction(null);
                 setActiveTopicFlow((prev) => ({ ...prev, step: "question" }));

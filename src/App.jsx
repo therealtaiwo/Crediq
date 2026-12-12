@@ -1905,66 +1905,424 @@ const mapErr = code => ({
   "auth/network-request-failed":"No internet. Check your connection.",
 })[code]||"Something went wrong. Try again.";
 
-// ─── SHARE CARD COMPONENT (Flagship CrediQ Deep Teal + Gold Grade Card + Q) ───
-function CrediQShareCard({grade="A",score=38,total=50,subject="Physics",year="2026",username="Scholar"}) {
-  const acc=Math.round((score/Math.max(1,total))*100);
-  const qPose=acc>=70?"q-celebration":acc>=50?"q-proud":"q-supportive";
-  const line=acc>=75?"Exam-ready pace — keep pushing!":acc>=50?"Solid climb — tighten weak topics next.":"Good effort showing up — every rep builds your score.";
-  return (
-    <div style={{width:"100%",aspectRatio:"1/1",position:"relative",overflow:"hidden",borderRadius:24,fontFamily:"'Onest',sans-serif",
-      background:"linear-gradient(155deg, #105552 0%, #0B4644 48%, #062928 100%)",
-      border:"1.5px solid rgba(250,176,8,0.32)",boxShadow:"0 20px 44px rgba(6,41,40,0.34)"}}>
-      {/* Subtle Concentric CrediQ Brand Rings */}
-      <svg viewBox="0 0 400 400" style={{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0.08,pointerEvents:"none"}}>
-        <circle cx="330" cy="70" r="110" fill="none" stroke="#FFFCF3" strokeWidth="1.5"/>
-        <circle cx="330" cy="70" r="165" fill="none" stroke="#FFFCF3" strokeWidth="1.2"/>
-        <circle cx="330" cy="70" r="220" fill="none" stroke="#FAB008" strokeWidth="1"/>
-      </svg>
+// ─── FLAGSHIP SHAREABLE REPORT CARD (Exact Session Complete / Theory Complete Design + Q) ───
+function CrediQShareCard({
+  grade = "A",
+  score = 38,
+  total = 50,
+  subject = "Physics",
+  username = "Scholar",
+  readinessDelta = 0,
+  preReadiness = 0,
+  postReadiness = 0,
+  coachNote = "",
+  isTheory = false,
+  metaSubtitle = "",
+}) {
+  const acc = Math.round((score / Math.max(1, total)) * 100);
+  const qPose = acc >= 70 ? "q-celebration" : acc >= 50 ? "q-proud" : "q-supportive";
+  const noteText =
+    coachNote ||
+    (acc >= 75
+      ? "Exam-ready pace — keep pushing!"
+      : acc >= 50
+      ? "Solid climb — tighten weak topics next."
+      : "Good effort showing up — every rep builds your score.");
+  const eyebrow = isTheory
+    ? `THEORY PRACTICE COMPLETE${subject ? ` · ${String(subject).toUpperCase()}` : ""}`
+    : `SESSION COMPLETE · ${String(subject || "STUDY").toUpperCase()}`;
 
-      {/* Cleanly Cropped Q Mascot Badge (Top Right) */}
-      <div style={{position:"absolute",top:"6%",right:"6%",width:"24%",aspectRatio:"1/1",borderRadius:"50%",
-        background:"radial-gradient(circle at 50% 45%, rgba(250,176,8,0.22) 0%, rgba(7,51,49,0.85) 75%)",
-        border:"2px solid rgba(250,176,8,0.55)",overflow:"hidden",display:"flex",alignItems:"flex-end",justifyContent:"center",
-        boxShadow:"0 10px 24px rgba(0,0,0,0.28)"}}>
-        <img src={`/images/q/256/${qPose}.webp`} alt="Q" style={{width:"94%",height:"94%",objectFit:"contain",objectPosition:"bottom center"}}/>
+  return (
+    <div
+      style={{
+        width: "100%",
+        position: "relative",
+        overflow: "hidden",
+        borderRadius: 24,
+        fontFamily: "'Onest',sans-serif",
+        background:
+          "radial-gradient(circle at 86% 18%, rgba(250,176,8,0.18) 0%, rgba(11,70,68,0) 54%), linear-gradient(155deg, #07312F 0%, #0B4644 58%, #0E5651 100%)",
+        border: "1.5px solid rgba(250,176,8,0.34)",
+        boxShadow: "0 20px 44px rgba(6,41,40,0.36)",
+        padding: "22px 20px 18px",
+        color: "#FFFCF3",
+      }}
+    >
+      {/* Top 2-column layout matching the exact Session Complete hero card (zero overlap!) */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          marginBottom: 14,
+        }}
+      >
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              fontSize: 10.5,
+              fontWeight: 800,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "#FAB008",
+              marginBottom: 8,
+              lineHeight: 1.3,
+            }}
+          >
+            <span>★</span>
+            <span>{eyebrow}</span>
+          </div>
+
+          <div
+            style={{
+              fontSize: isTheory ? 56 : 54,
+              fontWeight: 900,
+              color: "#FAB008",
+              lineHeight: 0.96,
+              letterSpacing: "-0.035em",
+            }}
+          >
+            {isTheory ? grade : `${acc}%`}
+          </div>
+
+          {!isTheory && (
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                marginTop: 10,
+                padding: "4px 12px",
+                borderRadius: 999,
+                background: "#FAB008",
+                color: "#0B4644",
+                fontSize: 11.5,
+                fontWeight: 900,
+                letterSpacing: "0.05em",
+              }}
+            >
+              GRADE {grade}
+            </div>
+          )}
+
+          <div
+            style={{
+              marginTop: 8,
+              fontSize: 14.5,
+              fontWeight: 800,
+              color: "#FFFCF3",
+            }}
+          >
+            {isTheory ? `${score} / ${total} marks · ${acc}%` : `${score} of ${total} correct`}
+          </div>
+
+          {metaSubtitle && (
+            <div
+              style={{
+                marginTop: 3,
+                fontSize: 12,
+                color: "rgba(255,252,243,0.74)",
+                fontWeight: 600,
+              }}
+            >
+              {metaSubtitle}
+            </div>
+          )}
+        </div>
+
+        {/* Full uncropped 3D Q mascot floating cleanly on the right (no overlapping circle!) */}
+        <div
+          style={{
+            width: 110,
+            height: 124,
+            flexShrink: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <img
+            src={`/images/q/384/${qPose}.webp`}
+            alt="Q Study Coach"
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+              filter: "drop-shadow(0 10px 18px rgba(0,0,0,0.28))",
+            }}
+          />
+        </div>
       </div>
 
-      <div style={{position:"relative",zIndex:2,width:"100%",height:"100%",display:"flex",flexDirection:"column",justifyContent:"space-between",padding:"7.5%"}}>
-        {/* Top Eyebrow */}
-        <div>
-          <div style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:"clamp(9px,2.2vw,12px)",fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",color:"#FAB008",marginBottom:"3%"}}>
-            <span>★</span>
-            <span>SESSION COMPLETE · {String(subject||"STUDY").toUpperCase()}</span>
-          </div>
-          <div style={{fontSize:"clamp(44px,14vw,76px)",fontWeight:900,color:"#FAB008",lineHeight:0.95,letterSpacing:"-0.03em"}}>
-            {acc}%
-          </div>
-          <div style={{display:"inline-flex",alignItems:"center",marginTop:"4%",padding:"4px 14px",borderRadius:999,background:"#FAB008",color:"#0B4644",fontSize:"clamp(10px,2.5vw,13px)",fontWeight:900,letterSpacing:"0.06em"}}>
-            GRADE {grade}
-          </div>
-          <div style={{marginTop:"3.5%",fontSize:"clamp(13px,3.2vw,17px)",fontWeight:700,color:"#FFFCF3"}}>
-            {score} of {total} correct
-          </div>
+      {/* Readiness Jump Pill (when > 0) */}
+      {readinessDelta > 0 && (
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "6px 12px",
+            borderRadius: 999,
+            background: "rgba(250,176,8,0.14)",
+            border: "1px solid rgba(250,176,8,0.42)",
+            color: "#FAB008",
+            fontSize: 12,
+            fontWeight: 800,
+            marginBottom: 12,
+          }}
+        >
+          <span>★</span>
+          <span>
+            +{readinessDelta}% Readiness Jump ({preReadiness}% → {postReadiness}%)
+          </span>
         </div>
+      )}
 
-        {/* Q Coach Note Pill */}
-        <div style={{background:"rgba(255,252,243,0.09)",border:"1px solid rgba(255,252,243,0.16)",borderRadius:14,padding:"10px 13px",fontSize:"clamp(11px,2.7vw,13.5px)",lineHeight:1.4,color:"rgba(255,252,243,0.92)",fontWeight:500}}>
-          {line}
+      {/* Frosted Q Coach Quote Box */}
+      <div
+        style={{
+          background: "rgba(255,252,243,0.09)",
+          border: "1px solid rgba(255,252,243,0.16)",
+          borderRadius: 14,
+          padding: "11px 13px",
+          fontSize: 13,
+          lineHeight: 1.45,
+          color: "rgba(255,252,243,0.92)",
+          fontWeight: 500,
+          marginBottom: 14,
+        }}
+      >
+        {noteText}
+      </div>
+
+      {/* Branded Footer */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div
+          style={{
+            fontSize: 19,
+            fontWeight: 900,
+            letterSpacing: "-0.03em",
+            color: "#FFFCF3",
+          }}
+        >
+          CrediQ<span style={{ color: "#FAB008" }}>.</span>
         </div>
-
-        {/* Footer Brand Signature */}
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end"}}>
-          <div style={{fontSize:"clamp(14px,3.6vw,20px)",fontWeight:900,letterSpacing:"-0.03em",color:"#FFFCF3"}}>
-            CrediQ<span style={{color:"#FAB008"}}>.</span>
-          </div>
-          <div style={{textAlign:"right"}}>
-            <div style={{fontSize:"clamp(11px,2.6vw,13px)",fontWeight:700,color:"#FFFCF3"}}>{username}</div>
-            <div style={{fontSize:"clamp(9px,2vw,11px)",fontWeight:600,color:"rgba(250,176,8,0.85)",letterSpacing:"0.04em"}}>crediq.com.ng</div>
+        <div style={{ textAlign: "right" }}>
+          <div style={{ fontSize: 12.5, fontWeight: 700, color: "#FFFCF3" }}>{username}</div>
+          <div
+            style={{
+              fontSize: 11,
+              fontWeight: 700,
+              color: "#FAB008",
+              letterSpacing: "0.03em",
+            }}
+          >
+            crediq.com.ng
           </div>
         </div>
       </div>
     </div>
   );
+}
+
+// High-Resolution 1080x1080 Canvas Exporter matching the exact Session Complete Report Card + 3D Q
+async function exportCrediQReportCardPng({
+  grade = "A",
+  score = 38,
+  total = 50,
+  subject = "Physics",
+  username = "Scholar",
+  readinessDelta = 0,
+  preReadiness = 0,
+  postReadiness = 0,
+  coachNote = "",
+  isTheory = false,
+  metaSubtitle = "",
+}) {
+  const acc = Math.round((score / Math.max(1, total)) * 100);
+  const qPose = acc >= 70 ? "q-celebration" : acc >= 50 ? "q-proud" : "q-supportive";
+  const noteText =
+    coachNote ||
+    (acc >= 75
+      ? "Exam-ready pace — keep pushing!"
+      : acc >= 50
+      ? "Solid climb — tighten weak topics next."
+      : "Good effort showing up — every rep builds your score.");
+  const eyebrow = isTheory
+    ? `★  THEORY PRACTICE COMPLETE${subject ? ` · ${String(subject).toUpperCase()}` : ""}`
+    : `★  SESSION COMPLETE · ${String(subject || "STUDY").toUpperCase()}`;
+
+  const W = 1080;
+  const H = 1080;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  // 1. Deep Forest Gradient Background + Warm Top-Right Glow
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#07312F");
+  grad.addColorStop(0.58, "#0B4644");
+  grad.addColorStop(1, "#0E5651");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const glow = ctx.createRadialGradient(W * 0.84, H * 0.22, 20, W * 0.84, H * 0.22, 460);
+  glow.addColorStop(0, "rgba(250, 176, 8, 0.22)");
+  glow.addColorStop(1, "rgba(11, 70, 68, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle gold inner border frame
+  ctx.strokeStyle = "rgba(250, 176, 8, 0.35)";
+  ctx.lineWidth = 4;
+  roundRect(ctx, 28, 28, W - 56, H - 56, 44);
+  ctx.stroke();
+
+  // 2. Eyebrow
+  ctx.font = "800 28px 'Onest', sans-serif";
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(eyebrow.slice(0, 42), 78, 128);
+
+  // 3. Hero Score
+  ctx.font = "900 176px 'Onest', sans-serif";
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(isTheory ? String(grade) : `${acc}%`, 74, 310);
+
+  // 4. Grade Pill (Objective)
+  let nextY = 345;
+  if (!isTheory) {
+    const pillText = `GRADE ${grade}`;
+    ctx.font = "900 30px 'Onest', sans-serif";
+    const pw = ctx.measureText(pillText).width + 58;
+    ctx.fillStyle = "#FAB008";
+    roundRect(ctx, 78, nextY, pw, 56, 28);
+    ctx.fill();
+    ctx.fillStyle = "#0B4644";
+    ctx.fillText(pillText, 107, nextY + 39);
+    nextY += 98;
+  } else {
+    nextY += 20;
+  }
+
+  // 5. Score ratio + subtitle
+  ctx.font = "800 40px 'Onest', sans-serif";
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillText(
+    isTheory ? `${score} / ${total} marks · ${acc}%` : `${score} of ${total} correct`,
+    78,
+    nextY
+  );
+  if (metaSubtitle) {
+    ctx.font = "600 28px 'Onest', sans-serif";
+    ctx.fillStyle = "rgba(255, 252, 243, 0.74)";
+    ctx.fillText(metaSubtitle, 78, nextY + 46);
+    nextY += 56;
+  }
+
+  // 6. Readiness Jump Pill
+  if (readinessDelta > 0) {
+    const jumpText = `★  +${readinessDelta}% Readiness Jump (${preReadiness}% → ${postReadiness}%)`;
+    ctx.font = "800 28px 'Onest', sans-serif";
+    const jw = Math.min(W - 156, ctx.measureText(jumpText).width + 56);
+    const jy = nextY + 34;
+    ctx.fillStyle = "rgba(250, 176, 8, 0.14)";
+    ctx.strokeStyle = "rgba(250, 176, 8, 0.48)";
+    ctx.lineWidth = 2.5;
+    roundRect(ctx, 78, jy, jw, 60, 30);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#FAB008";
+    ctx.fillText(jumpText, 106, jy + 40);
+  }
+
+  // 7. Load & Draw Real 3D Q Mascot cleanly on the right (zero circle!)
+  try {
+    const qImg = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = `/images/q/384/${qPose}.webp`;
+    });
+    const maxW = 340;
+    const maxH = 380;
+    const scale = Math.min(maxW / qImg.width, maxH / qImg.height);
+    const dw = qImg.width * scale;
+    const dh = qImg.height * scale;
+    ctx.drawImage(qImg, W - 78 - dw, 140 + (maxH - dh) / 2, dw, dh);
+  } catch {}
+
+  // 8. Frosted Coach Note Box (word-wrapped)
+  const boxY = 676;
+  const boxH = 200;
+  ctx.fillStyle = "rgba(255, 252, 243, 0.09)";
+  ctx.strokeStyle = "rgba(255, 252, 243, 0.18)";
+  ctx.lineWidth = 2;
+  roundRect(ctx, 78, boxY, W - 156, boxH, 30);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = "500 32px 'Onest', sans-serif";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.94)";
+  const words = String(noteText).split(" ");
+  let lineBuf = "";
+  let ly = boxY + 62;
+  for (const w of words) {
+    const test = lineBuf ? `${lineBuf} ${w}` : w;
+    if (ctx.measureText(test).width > W - 230 && lineBuf) {
+      ctx.fillText(lineBuf, 114, ly);
+      lineBuf = w;
+      ly += 46;
+      if (ly > boxY + boxH - 28) break;
+    } else {
+      lineBuf = test;
+    }
+  }
+  if (lineBuf && ly <= boxY + boxH - 22) ctx.fillText(lineBuf, 114, ly);
+
+  // 9. Footer Brand Signature (CrediQ. + Name + crediq.com.ng)
+  ctx.font = "900 50px 'Onest', sans-serif";
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillText("CrediQ", 78, 986);
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(".", 78 + ctx.measureText("CrediQ").width, 986);
+
+  const safeName = String(username || "Scholar");
+  ctx.font = "700 32px 'Onest', sans-serif";
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillText(safeName, W - 78 - ctx.measureText(safeName).width, 954);
+
+  const domain = "crediq.com.ng";
+  ctx.font = "700 28px 'Onest', sans-serif";
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(domain, W - 78 - ctx.measureText(domain).width, 992);
+
+  canvas.toBlob(async (blob) => {
+    if (!blob) return;
+    const file = new File([blob], "crediq-report-card.png", { type: "image/png" });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `My CrediQ Report Card — ${acc}% in ${subject}`,
+          text: `I scored ${isTheory ? `${score}/${total} marks (${acc}%)` : `${score}/${total} (${acc}%)`} in ${subject} on CrediQ! Prepare smarter at https://crediq.com.ng`,
+        });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "crediq-report-card.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }, "image/png");
 }
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
@@ -8503,6 +8861,12 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
   const [showReview,setShowReview]=useState(false);
   const [showShareModal,setShowShareModal]=useState(false);
   const [reportingQuestion,setReportingQuestion]=useState(null);
+
+  // Auto-pop Share Report Card once after the 1.6s score count-up animation completes
+  useEffect(()=>{
+    const t=setTimeout(()=>setShowShareModal(true),1950);
+    return ()=>clearTimeout(t);
+  },[]);
   // B.5 Part 4 — Results closes the conversation: only speaks about yesterday if
   // today's session genuinely touched that same topic. Never fabricate a connection.
   const loopClosing=(()=>{
@@ -8576,48 +8940,35 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
     <>
       {reportingQuestion&&<ReportModal question={reportingQuestion} user={user} onClose={()=>setReportingQuestion(null)}/>}
       {showShareModal&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(11,70,68,0.68)",backdropFilter:"blur(6px)",zIndex:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"20px",fontFamily:"'Onest',sans-serif"}} onClick={()=>setShowShareModal(false)}>
-          <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:390,background:"#FFFCF3",borderRadius:24,padding:18,border:"2px solid #0B4644",boxShadow:"0 24px 60px rgba(0,0,0,0.4)"}}>
-            <div style={{width:"100%",borderRadius:16,overflow:"hidden",marginBottom:14}}>
-              <CrediQShareCard grade={sg} score={correct} total={total} subject={subject==="Mixed"?"Mixed":subject} year={year==="All Years"?"All":year} username={user?.name?.split(" ")[0]||"Student"}/>
+        <div style={{position:"fixed",inset:0,background:"rgba(6,22,21,0.72)",backdropFilter:"blur(6px)",zIndex:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"20px",fontFamily:"'Onest',sans-serif"}} onClick={()=>setShowShareModal(false)}>
+          <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:400,background:"#FFFCF3",borderRadius:26,padding:16,border:"2px solid #0B4644",boxShadow:"0 24px 60px rgba(0,0,0,0.42)"}}>
+            <div style={{width:"100%",marginBottom:14}}>
+              <CrediQShareCard
+                grade={g}
+                score={correct}
+                total={total}
+                subject={subject==="Mixed"?"Exam Mock":subject}
+                username={user?.name?.split(" ")[0]||"Scholar"}
+                readinessDelta={readinessDelta}
+                preReadiness={preReadiness}
+                postReadiness={postReadiness}
+                coachNote={sortedWrongTopics[0]?.[0]?`Good effort showing up. Tightening ${sortedWrongTopics[0][0]} is your fastest jump from here.`:(isCelebration?copy.win:copy.push)}
+              />
             </div>
-            <button onClick={async()=>{
-              const cfg=GRADE_CONFIG[sg]||GRADE_CONFIG["A"];
-              const acc=Math.round((correct/total)*100);
-              const canvas=document.createElement("canvas");
-              canvas.width=600;canvas.height=600;
-              const ctx=canvas.getContext("2d");
-              const bg=ctx.createLinearGradient(0,0,600,600);
-              bg.addColorStop(0,"#0B4644");bg.addColorStop(0.55,"#0E554F");bg.addColorStop(1,"#083634");
-              ctx.fillStyle=bg;ctx.fillRect(0,0,600,600);
-              ctx.font="800 32px sans-serif";ctx.fillStyle="#FFFFFF";ctx.fillText("CrediQ",42,72);
-              ctx.fillStyle="#FAB008";ctx.fillText(".",42+ctx.measureText("CrediQ").width,72);
-              const badgeText=cfg.label;ctx.font="700 12px sans-serif";const bw=ctx.measureText(badgeText).width;
-              ctx.strokeStyle="#FAB008";ctx.lineWidth=1.5;
-              roundRect(ctx,600-42-bw-24,48,bw+24,26,13);ctx.stroke();
-              ctx.fillStyle="#FAB008";ctx.fillText(badgeText,600-42-bw-12,66);
-              ctx.font="800 240px sans-serif";ctx.fillStyle="#FAB008";ctx.fillText(sg,42,320);
-              ctx.fillStyle="rgba(250,176,8,0.45)";ctx.fillRect(42,342,90,3);
-              ctx.font="800 40px sans-serif";ctx.fillStyle="#FFFFFF";ctx.fillText(`${correct} / ${total} correct`,42,400);
-              ctx.font="700 26px sans-serif";ctx.fillStyle="#FAB008";ctx.fillText(`${acc}% accuracy`,42,440);
-              ctx.font="600 15px sans-serif";ctx.fillStyle="rgba(255,252,243,0.75)";
-              ctx.fillText(`${subject==="Mixed"?"Exam Mock":subject} · ${user?.examTrack||"Prep"}`,42,548);
-              ctx.fillText(user?.name?.split(" ")[0]||"Scholar",600-42-ctx.measureText(user?.name?.split(" ")[0]||"Scholar").width,548);
-              try{canvas.toBlob(async blob=>{
-                if(!blob)return;
-                const file=new File([blob],"crediq-result.png",{type:"image/png"});
-                if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-                  try{
-                    await navigator.share({files:[file],title:`I scored ${acc}% on CrediQ`,text:`Scored ${correct}/${total} (${acc}%) in ${subject} on CrediQ — credi-q.vercel.app`});
-                    return;
-                  }catch(e){if(e.name==="AbortError")return;}
-                }
-                const url=URL.createObjectURL(blob);
-                const a=document.createElement("a");a.href=url;a.download="crediq-result.png";a.click();
-                setTimeout(()=>URL.revokeObjectURL(url),5000);
-              },"image/png");}catch{}
-            }} style={{width:"100%",height:50,border:"none",borderRadius:14,background:"#0B4644",color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:15,fontWeight:800,cursor:"pointer",marginBottom:8,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-              <MessageCircle size={16}/> Share or Download Card
+            <button onClick={()=>{
+              exportCrediQReportCardPng({
+                grade:g,
+                score:correct,
+                total,
+                subject:subject==="Mixed"?"Exam Mock":subject,
+                username:user?.name?.split(" ")[0]||"Scholar",
+                readinessDelta,
+                preReadiness,
+                postReadiness,
+                coachNote:sortedWrongTopics[0]?.[0]?`Good effort showing up. Tightening ${sortedWrongTopics[0][0]} is your fastest jump from here.`:(isCelebration?copy.win:copy.push),
+              });
+            }} style={{width:"100%",height:50,border:"1.5px solid #0B4644",borderRadius:14,background:"#FAB008",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:15,fontWeight:800,cursor:"pointer",marginBottom:8,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+              <MessageCircle size={16}/> Share Report Card
             </button>
             <button onClick={()=>setShowShareModal(false)} style={{width:"100%",height:44,border:"1px solid #E4E8E3",borderRadius:12,background:"#FFFFFF",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,cursor:"pointer"}}>Close</button>
           </div>
@@ -11778,6 +12129,13 @@ function TheoryScreen({user,initialConfig=null,onEnd,onBack,T,onUpgrade}){
   const[gradingCurrent,setGradingCurrent]=useState(false); // true while THIS question is being graded, immediate-feedback flow
   const[hasReachedReview,setHasReachedReview]=useState(false);
   const[expandedSummaryQ,setExpandedSummaryQ]=useState(null);
+  const[showTheoryShare,setShowTheoryShare]=useState(false);
+
+  useEffect(()=>{
+    if(phase!=="summary")return;
+    const t=setTimeout(()=>setShowTheoryShare(true),1400);
+    return ()=>clearTimeout(t);
+  },[phase]);
   const startRef=useRef(Date.now());
   const timerRef=useRef(null);
 
@@ -12813,10 +13171,46 @@ function TheoryScreen({user,initialConfig=null,onEnd,onBack,T,onUpgrade}){
 
     return(
       <div style={{minHeight:"100dvh",background:"#FFFCF3",color:"#0B4644",display:"flex",flexDirection:"column",fontFamily:"'Onest',sans-serif"}}>
+        {showTheoryShare&&(
+          <div style={{position:"fixed",inset:0,background:"rgba(6,22,21,0.72)",backdropFilter:"blur(6px)",zIndex:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"20px",fontFamily:"'Onest',sans-serif"}} onClick={()=>setShowTheoryShare(false)}>
+            <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:400,background:"#FFFCF3",borderRadius:26,padding:16,border:"2px solid #0B4644",boxShadow:"0 24px 60px rgba(0,0,0,0.42)"}}>
+              <div style={{width:"100%",marginBottom:14}}>
+                <CrediQShareCard
+                  grade={grade}
+                  score={result.earnedMarks}
+                  total={result.totalMarks}
+                  subject={result.subject||subject||"JUPEB Theory"}
+                  username={user?.name?.split(" ")[0]||"Scholar"}
+                  isTheory={true}
+                  metaSubtitle={`${result.questionCount} questions · ${mins}m ${String(secs).padStart(2,"0")}s`}
+                  coachNote={pct>=70?"Strong JUPEB A-Level written structure — keep this pace!":pct>=50?"Solid theory marks — review the rubric notes to turn this into an A.":"Good showing up for written theory — every graded paper builds exam confidence."}
+                />
+              </div>
+              <button onClick={()=>{
+                exportCrediQReportCardPng({
+                  grade,
+                  score:result.earnedMarks,
+                  total:result.totalMarks,
+                  subject:result.subject||subject||"JUPEB Theory",
+                  username:user?.name?.split(" ")[0]||"Scholar",
+                  isTheory:true,
+                  metaSubtitle:`${result.questionCount} questions · ${mins}m ${String(secs).padStart(2,"0")}s`,
+                  coachNote:pct>=70?"Strong JUPEB A-Level written structure — keep this pace!":pct>=50?"Solid theory marks — review the rubric notes to turn this into an A.":"Good showing up for written theory — every graded paper builds exam confidence.",
+                });
+              }} style={{width:"100%",height:50,border:"1.5px solid #0B4644",borderRadius:14,background:"#FAB008",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:15,fontWeight:800,cursor:"pointer",marginBottom:8,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+                <MessageCircle size={16}/> Share Report Card
+              </button>
+              <button onClick={()=>setShowTheoryShare(false)} style={{width:"100%",height:44,border:"1px solid #E4E8E3",borderRadius:12,background:"#FFFFFF",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,cursor:"pointer"}}>Close</button>
+            </div>
+          </div>
+        )}
         <div style={{background:"#FFFFFF",padding:"16px 20px",borderBottom:"1px solid #E4E8E3"}}>
-          <div style={{maxWidth:720,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{maxWidth:720,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
             <Logo size={20} onDark={false}/>
-            <button onClick={onBack} style={{background:"#F4F6F3",border:"1px solid #E4E8E3",borderRadius:999,padding:"6px 14px",color:"#0B4644",fontSize:13,fontWeight:700,cursor:"pointer"}}>Done</button>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <button onClick={()=>setShowTheoryShare(true)} style={{background:"#FAB008",border:"1.5px solid #0B4644",borderRadius:999,padding:"6px 14px",color:"#0B4644",fontSize:12.5,fontWeight:800,cursor:"pointer"}}>Share Card</button>
+              <button onClick={onBack} style={{background:"#F4F6F3",border:"1px solid #E4E8E3",borderRadius:999,padding:"6px 14px",color:"#0B4644",fontSize:13,fontWeight:700,cursor:"pointer"}}>Done</button>
+            </div>
           </div>
         </div>
 

@@ -140,6 +140,52 @@ const JUPEB_LEAD_COURSE_CODE = {
 };
 
 const UNFINISHED_TASKS_KEY = "cq_unfinished_tasks_v1";
+const STUDIED_AWAITING_PRACTICE_KEY = "cq_studied_awaiting_practice_v1";
+
+export function readStudiedAwaitingPractice() {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(STUDIED_AWAITING_PRACTICE_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list)) return [];
+    const now = Date.now();
+    return list.filter((item) => item && item.subject && now - (Number(item.completedAt) || 0) <= 5 * 86400000);
+  } catch {
+    return [];
+  }
+}
+
+export function recordCompletedStudyTopic({ exam = "JUPEB", subject, topicId = null, topicTitle = null }) {
+  if (typeof window === "undefined" || !subject) return;
+  try {
+    // 1. Always clear from unfinished lessons so NBS NEVER tells them to re-study a finished lesson
+    clearUnfinishedTask({ subject, topicId, topicTitle });
+    // 2. Queue this topic for Guided Practice / Test next in NBS!
+    const key = `${exam}::${subject}::${topicId || topicTitle || "general"}`;
+    const list = readStudiedAwaitingPractice().filter((t) => t.key !== key);
+    list.unshift({
+      key,
+      exam,
+      subject,
+      topicId,
+      topicTitle,
+      completedAt: Date.now(),
+    });
+    window.localStorage.setItem(STUDIED_AWAITING_PRACTICE_KEY, JSON.stringify(list.slice(0, 8)));
+  } catch {}
+}
+
+export function clearStudiedAwaitingPractice(subject, exam = null) {
+  if (typeof window === "undefined" || !subject) return;
+  try {
+    const list = readStudiedAwaitingPractice().filter((t) => {
+      if (t.subject !== subject) return true;
+      if (exam && t.exam && t.exam !== exam) return true;
+      return false;
+    });
+    window.localStorage.setItem(STUDIED_AWAITING_PRACTICE_KEY, JSON.stringify(list));
+  } catch {}
+}
 
 export function readUnfinishedTasks() {
   if (typeof window === "undefined") return [];
@@ -270,6 +316,37 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
       speechText: "Pick up right\nwhere you left off.",
       qPose: "helpful",
       targetId: latest.key,
+    };
+  }
+
+  // ── 1c. Just finished studying a topic -> advance immediately to Guided Practice! ──
+  const studiedQueue = readStudiedAwaitingPractice().filter((t) => {
+    if (t.exam && !configuredExams.includes(t.exam)) return false;
+    // Check if the student already completed a practice/test session in this subject AFTER finishing the study lesson
+    const subjectSessions = filterHistoryForTrack(history, t.exam || configuredExams[0]).filter(
+      (s) => s.subject === t.subject
+    );
+    const practicedAfter = subjectSessions.some((s) => {
+      const ts = new Date(s.date || 0).getTime();
+      return !Number.isNaN(ts) && ts > Number(t.completedAt || 0);
+    });
+    return !practicedAfter;
+  });
+
+  if (studiedQueue.length > 0) {
+    const nextPractice = studiedQueue[0];
+    const ex = nextPractice.exam || configuredExams[0] || "JAMB";
+    return {
+      action: "PRACTISE_TOPIC",
+      exam: ex,
+      subject: nextPractice.subject,
+      topic: nextPractice.topicTitle || nextPractice.topicId || null,
+      title: `Practise ${nextPractice.topicTitle || nextPractice.subject}`,
+      reason: `${ex} · ${nextPractice.subject} · You finished studying this lesson — lock it in now with Guided Practice & exam questions.`,
+      ctaLabel: "START GUIDED PRACTICE",
+      speechText: "Now let's test\nwhat you learned.",
+      qPose: "proud",
+      targetId: nextPractice.key,
     };
   }
 

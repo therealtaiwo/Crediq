@@ -257,7 +257,7 @@ const MULTIPAGE_DIAGRAMS = {
 export function resolveDiagramRef(diagramRef) {
   if (!diagramRef) return [];
   const id = String(diagramRef).trim().replace(/^diagram-/, "");
-  if (!/^[A-Z]{3}-\\d{4}-T\\d{3}$/.test(id)) return [];
+  if (!/^[A-Z]{3}-\d{4}-T\d{3}$/.test(id)) return [];
   const files = MULTIPAGE_DIAGRAMS[id] || [`${id}.jpg`];
   return files.map((file) => `${CLOUDINARY_DIAGRAM_ROOT}${file}`);
 }

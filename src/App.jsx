@@ -2033,11 +2033,12 @@ function CrediQShareCard({
           )}
         </div>
 
-        {/* Full uncropped 3D Q mascot floating cleanly on the right (no overlapping circle!) */}
+        {/* Full uncropped 3D Q mascot floating cleanly on the right (bold hero scale, zero overlap!) */}
         <div
           style={{
-            width: 110,
-            height: 124,
+            width: 138,
+            height: 152,
+            marginRight: -6,
             flexShrink: 0,
             display: "flex",
             alignItems: "center",
@@ -2248,12 +2249,12 @@ async function exportCrediQReportCardPng({
       img.onerror = reject;
       img.src = `/images/q/384/${qPose}.webp`;
     });
-    const maxW = 340;
-    const maxH = 380;
+    const maxW = 430;
+    const maxH = 470;
     const scale = Math.min(maxW / qImg.width, maxH / qImg.height);
     const dw = qImg.width * scale;
     const dh = qImg.height * scale;
-    ctx.drawImage(qImg, W - 78 - dw, 140 + (maxH - dh) / 2, dw, dh);
+    ctx.drawImage(qImg, W - 50 - dw, 118 + (maxH - dh) / 2, dw, dh);
   } catch {}
 
   // 8. Frosted Coach Note Box (word-wrapped)

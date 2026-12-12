@@ -243,6 +243,25 @@ export const DIAGRAM_MANIFEST = {
   "content/questions/assets/jamb/biology/qasset_jamb_bio_2ec485a40ebb12b245c2.jpg": "/diagrams/q_ff6496d8.svg"
 };
 
+// Cloudinary assets referenced by the current JUPEB structured-theory question payloads.
+// Multi-page source questions retain their original page order.
+const CLOUDINARY_DIAGRAM_ROOT = "https://res.cloudinary.com/dpnwo465m/image/upload/crediq/diagrams/";
+const MULTIPAGE_DIAGRAMS = {
+  "ACC-2025-T001": ["ACC-2025-T001_p1.jpg", "ACC-2025-T001_p2.jpg"],
+  "CHE-2019-T007": ["CHE-2019-T007_p1.jpg", "CHE-2019-T007_p2.jpg"],
+  "CHE-2020-T003": ["CHE-2020-T003_p1.jpg", "CHE-2020-T003_p2.jpg"],
+  "MAT-2019-T007": ["MAT-2019-T007_p1.jpg", "MAT-2019-T007_p2.jpg"],
+  "PHY-2020-T005": ["PHY-2020-T005_p14.jpg", "PHY-2020-T005_p16.jpg", "PHY-2020-T005_p18.jpg"],
+};
+
+export function resolveDiagramRef(diagramRef) {
+  if (!diagramRef) return [];
+  const id = String(diagramRef).trim().replace(/^diagram-/, "");
+  if (!/^[A-Z]{3}-\\d{4}-T\\d{3}$/.test(id)) return [];
+  const files = MULTIPAGE_DIAGRAMS[id] || [`${id}.jpg`];
+  return files.map((file) => `${CLOUDINARY_DIAGRAM_ROOT}${file}`);
+}
+
 export function resolveDiagramUrl(assetPath) {
   if (!assetPath) return null;
   const trimmed = String(assetPath).trim();

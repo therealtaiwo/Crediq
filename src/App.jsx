@@ -8394,8 +8394,9 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
               <button onClick={()=>setTutorMode("theory")} className="btn-press"
                 style={{flex:1,padding:"10px 12px",borderRadius:11,border:"none",
                   background:tutorMode==="theory"?"#0B4644":"transparent",color:tutorMode==="theory"?"#FFFFFF":"#56645E",
-                  fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,cursor:"pointer"}}>
-                Theory Walkthrough
+                  fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                <span>Theory Chat</span>
+                <span style={{fontSize:9.5,fontWeight:800,padding:"2px 6px",borderRadius:999,background:tutorMode==="theory"?"#FAB008":"rgba(250,176,8,0.22)",color:"#0B4644",letterSpacing:"0.04em"}}>SOON</span>
               </button>
             </div>
           </div>
@@ -8422,7 +8423,41 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
         </div>
         )}
 
-        {tutorMode==="theory"&&!user.isPremium&&(
+        {tutorMode==="theory"&&(
+          <div style={{padding:20,maxWidth:760,margin:"0 auto",width:"100%"}}>
+            <div style={{position:"relative",borderRadius:22,overflow:"hidden",border:"1.5px solid #E4E8E3",background:"#FFFFFF"}}>
+              {/* Blurred preview backdrop */}
+              <div aria-hidden="true" style={{filter:"blur(4.5px)",opacity:0.45,pointerEvents:"none",userSelect:"none",padding:22}}>
+                <div style={{fontSize:11.5,fontWeight:800,color:"#56645E",letterSpacing:"0.07em",marginBottom:10}}>CHOOSE SUBJECT</div>
+                <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:18}}>
+                  {["Physics","Chemistry","Biology"].map(s=>(
+                    <span key={s} style={{padding:"9px 15px",borderRadius:999,border:"1.5px solid #E4E8E3",fontSize:13.5,fontWeight:700,color:"#0B4644"}}>{s}</span>
+                  ))}
+                </div>
+                <div style={{height:54,borderRadius:14,background:"#F4F6F3",marginBottom:12}}/>
+                <div style={{height:54,borderRadius:14,background:"#F4F6F3"}}/>
+              </div>
+              {/* Crisp Coming Soon Overlay */}
+              <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",padding:24,background:"rgba(255,252,243,0.72)",backdropFilter:"blur(3px)"}}>
+                <span style={{display:"inline-flex",alignItems:"center",padding:"4px 12px",borderRadius:999,background:"#FAB008",color:"#0B4644",fontSize:11,fontWeight:900,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>
+                  COMING SOON
+                </span>
+                <div style={{fontSize:19,fontWeight:800,color:"#0B4644",marginBottom:6}}>
+                  Theory Chat with Q<span className="cq-gold-dot">.</span>
+                </div>
+                <div style={{fontSize:13.5,color:"#56645E",lineHeight:1.5,maxWidth:320,marginBottom:16}}>
+                  Live part-by-part Theory Chat isn’t available yet. Practise Objective questions or Written Theory marking in the meantime.
+                </div>
+                <button type="button" onClick={()=>setTutorMode("mcq")} className="btn-press"
+                  style={{padding:"10px 18px",borderRadius:12,background:"#0B4644",color:"#FFFFFF",border:"none",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,cursor:"pointer"}}>
+                  Back to Objective Practice
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {false&&tutorMode==="theory"&&!user.isPremium&&(
           <div style={{padding:22,maxWidth:760,margin:"0 auto",width:"100%"}}>
             <div style={{background:"#FFFDF6",border:"1.5px solid #FAB008",borderRadius:20,padding:22,textAlign:"center"}}>
               <div style={{fontSize:18,fontWeight:800,color:"#0B4644",marginBottom:6}}>Unlock Theory Walkthrough<span className="cq-gold-dot">.</span></div>
@@ -8439,7 +8474,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
           </div>
         )}
 
-        {tutorMode==="theory"&&user.isPremium&&!selectedChatQuestion&&(
+        {false&&tutorMode==="theory"&&user.isPremium&&!selectedChatQuestion&&(
           <div style={{padding:18,maxWidth:760,margin:"0 auto",width:"100%"}}>
             <div style={{fontSize:11.5,fontWeight:800,color:"#56645E",letterSpacing:"0.07em",marginBottom:10}}>CHOOSE SUBJECT</div>
             <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:18}}>
@@ -8495,7 +8530,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
           </div>
         )}
 
-        {tutorMode==="theory"&&user.isPremium&&selectedChatQuestion&&(
+        {false&&tutorMode==="theory"&&user.isPremium&&selectedChatQuestion&&(
           <AnimatePresence>
             <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:0.15}}
               style={{position:"fixed",inset:0,zIndex:200,background:"#FFFCF3"}}>
@@ -12987,31 +13022,24 @@ function TheoryScreen({user,initialConfig=null,onEnd,onBack,T,onUpgrade}){
                           {canUseAI?(
                             <>
                               <textarea value={answerText[q.id]||""} onChange={e=>setAnswerText(prev=>({...prev,[q.id]:e.target.value}))}
-                                placeholder="Type your answer here or attach a photo of your notebook page below…"
+                                placeholder="Type your written answer here…"
                                 style={{width:"100%",minHeight:84,padding:"11px 13px",borderRadius:12,border:"1.5px solid #E4E8E3",
                                   background:"#FAFBF9",color:"#0B4644",fontSize:13.5,lineHeight:1.5,fontFamily:"'Onest',sans-serif",
                                   resize:"vertical",boxSizing:"border-box",outline:"none",margin:"8px 0 10px"}}/>
-                              <input ref={fileInputRef} type="file" accept="image/*" capture="environment"
-                                onChange={handlePhotoSelect} style={{display:"none"}}/>
-                              {currentPhoto?(
-                                <div style={{position:"relative",marginBottom:12}}>
-                                  <img src={currentPhoto.previewUrl} alt="Your handwritten answer"
-                                    style={{width:"100%",maxHeight:220,objectFit:"contain",borderRadius:14,border:"1.5px solid #E4E8E3",background:"#FFFFFF"}}/>
-                                  <button type="button" onClick={()=>setAnswerPhoto(prev=>{const n={...prev};delete n[q.id];return n;})}
-                                    style={{position:"absolute",top:10,right:10,background:"#0B4644",border:"none",
-                                      borderRadius:"50%",width:30,height:30,cursor:"pointer",color:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center"}}>
-                                    <X size={15}/>
-                                  </button>
-                                </div>
-                              ):(
-                                <button type="button" onClick={()=>fileInputRef.current?.click()}
-                                  style={{width:"100%",padding:"11px",borderRadius:12,marginBottom:10,
-                                    border:"1.5px dashed #C5D1CA",background:"#F9FAF8",color:"#0B4644",
-                                    cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8,fontSize:13,fontWeight:700,fontFamily:"'Onest',sans-serif"}}>
+                              {/* Notebook Photo Upload — blurred Coming Soon placeholder */}
+                              <div style={{position:"relative",marginBottom:10,borderRadius:12,overflow:"hidden"}}>
+                                <div aria-hidden="true" style={{filter:"blur(2.2px)",opacity:0.55,pointerEvents:"none",userSelect:"none",width:"100%",padding:"12px",borderRadius:12,
+                                  border:"1.5px dashed #C5D1CA",background:"#F9FAF8",color:"#0B4644",
+                                  display:"flex",alignItems:"center",justifyContent:"center",gap:8,fontSize:13,fontWeight:700,fontFamily:"'Onest',sans-serif"}}>
                                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16684A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                                   <span>Snap or attach notebook photo</span>
-                                </button>
-                              )}
+                                </div>
+                                <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(255,252,243,0.45)"}}>
+                                  <span style={{padding:"4px 11px",borderRadius:999,background:"#0B4644",color:"#FAB008",fontSize:10.5,fontWeight:800,letterSpacing:"0.07em",textTransform:"uppercase"}}>
+                                    Photo Marking · Coming Soon
+                                  </span>
+                                </div>
+                              </div>
 
                               {gradedResults[q.id]?(()=>{
                                 const graded=gradedResults[q.id];

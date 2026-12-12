@@ -725,13 +725,25 @@ export default function ProgressScreen({
         ? "Precision Finisher"
         : "Focused Builder";
 
-    // Monthly 30-day prep phase
-    const currentPhase =
-      !readinessSummary.hasData || totalWeak >= 3
-        ? 1
-        : readinessSummary.readinessPct < 75
-        ? 2
-        : 3;
+    // Monthly 30-day prep phase — strictly earned (never marks "Fix Weak Topics" done while weak topics remain or subjects are untouched!)
+    const practicedSubjectsCount = subjectBreakdown.filter((s) => s.sessionsCount > 0).length;
+    const minSubjectsForPhase2 = Math.min(
+      Math.max(1, subjectBreakdown.length),
+      Math.max(2, Math.ceil(subjectBreakdown.length * 0.6))
+    );
+    const hasClearedWeakTopics =
+      readinessSummary.hasData &&
+      totalWeak === 0 &&
+      totalQuestions >= 20 &&
+      practicedSubjectsCount >= minSubjectsForPhase2;
+
+    const currentPhase = !hasClearedWeakTopics
+      ? 1
+      : readinessSummary.readinessPct < 75 ||
+        practicedSubjectsCount < subjectBreakdown.length ||
+        totalMastered < 2
+      ? 2
+      : 3;
 
     return {
       totalSessions: allTrackHistory.length,

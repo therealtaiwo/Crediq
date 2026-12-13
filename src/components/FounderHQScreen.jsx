@@ -20,6 +20,7 @@ export default function FounderHQScreen({ onExit }) {
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [loadingStudent, setLoadingStudent] = useState(false);
+  const [studentLoadResult, setStudentLoadResult] = useState(null);
   const [grantEmail, setGrantEmail] = useState("");
   const [grantDays, setGrantDays] = useState(31);
 
@@ -114,11 +115,54 @@ export default function FounderHQScreen({ onExit }) {
   const loadStudent = async (learnerId) => {
     setLoadingStudent(true);
     setSelectedStudent(null);
+    setStudentLoadResult({ status: "loading", learnerId, message: "Requesting student record…" });
     try {
-      const data = await apiCall("GET", "/api/admin?view=student&id=" + encodeURIComponent(learnerId));
+      const token = session?.access_token;
+      if (!token) throw new Error("Not signed in. Refresh Founder HQ and sign in again.");
+      const path = "/api/admin?view=student&id=" + encodeURIComponent(learnerId);
+      const response = await fetch(path, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        cache: "no-store",
+      });
+      const requestId = response.headers.get("x-vercel-id") || response.headers.get("x-request-id") || null;
+      const raw = await response.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch { data = { error: raw || "The server returned an unreadable response." }; }
+      if (!response.ok) {
+        const error = new Error(data?.error || `Request failed (HTTP ${response.status})`);
+        error.status = response.status;
+        error.requestId = requestId;
+        throw error;
+      }
+      if (!data?.profile) {
+        const error = new Error("The server responded successfully, but no student profile was included.");
+        error.status = response.status;
+        error.requestId = requestId;
+        throw error;
+      }
       setSelectedStudent(data);
-    } catch (e) { notify(e.message, "err"); }
-    finally { setLoadingStudent(false); }
+      setStudentLoadResult({
+        status: "success",
+        learnerId,
+        requestId,
+        httpStatus: response.status,
+        message: "Student record loaded successfully.",
+      });
+    } catch (e) {
+      const result = {
+        status: "error",
+        learnerId,
+        httpStatus: e.status || null,
+        requestId: e.requestId || null,
+        message: e.message || "Unable to load this student record.",
+      };
+      setStudentLoadResult(result);
+      notify(result.message, "err");
+    } finally {
+      setLoadingStudent(false);
+    }
   };
   const loadPayments = useCallback(async () => {
     if (!session?.access_token) return;
@@ -672,7 +716,24 @@ export default function FounderHQScreen({ onExit }) {
                   <div style={{ textAlign: "center", color: "#56645E", padding: 20 }}>No students found.</div>
                 )}
               </div>
-              {loadingStudent && <div style={{ padding: 12 }}>Loading student record…</div>}
+              {studentLoadResult && (
+                <div role="status" aria-live="polite" style={{
+                  marginTop: 14, padding: 14, borderRadius: 12,
+                  background: studentLoadResult.status === "error" ? "#FEF2F2" : studentLoadResult.status === "success" ? "#E6F4EC" : "#F4F6F3",
+                  border: `1px solid ${studentLoadResult.status === "error" ? "#FECACA" : studentLoadResult.status === "success" ? "#B7E1C8" : "#D5E0D7"}`,
+                  color: studentLoadResult.status === "error" ? "#991B1B" : "#0B4644", fontSize: 13,
+                }}>
+                  <div style={{ fontWeight: 800, marginBottom: 4 }}>
+                    {studentLoadResult.status === "loading" ? "Loading student data…" : studentLoadResult.status === "success" ? "Student data loaded" : "Could not load student data"}
+                  </div>
+                  <div>{studentLoadResult.message}</div>
+                  {studentLoadResult.httpStatus && <div style={{ marginTop: 4 }}>HTTP status: {studentLoadResult.httpStatus}</div>}
+                  {studentLoadResult.requestId && <div style={{ marginTop: 4, overflowWrap: "anywhere" }}>Vercel request ID: {studentLoadResult.requestId}</div>}
+                  {studentLoadResult.status === "error" && !studentLoadResult.requestId && (
+                    <div style={{ marginTop: 4 }}>No response ID was received; this may be a browser/network-level failure.</div>
+                  )}
+                </div>
+              )}
               {selectedStudent && (
                 <div style={{ marginTop: 16, padding: 16, border: "1px solid #D5E0D7", borderRadius: 16, background: "#FFFCF3" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

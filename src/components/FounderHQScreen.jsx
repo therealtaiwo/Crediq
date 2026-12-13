@@ -18,6 +18,8 @@ export default function FounderHQScreen({ onExit }) {
   const [users, setUsers] = useState([]);
   const [userSearch, setUserSearch] = useState("");
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [loadingStudent, setLoadingStudent] = useState(false);
   const [grantEmail, setGrantEmail] = useState("");
   const [grantDays, setGrantDays] = useState(31);
 
@@ -109,6 +111,15 @@ export default function FounderHQScreen({ onExit }) {
     [session, apiCall]
   );
 
+  const loadStudent = async (learnerId) => {
+    setLoadingStudent(true);
+    setSelectedStudent(null);
+    try {
+      const data = await apiCall("GET", "/api/admin?view=student&id=" + encodeURIComponent(learnerId));
+      setSelectedStudent(data);
+    } catch (e) { notify(e.message, "err"); }
+    finally { setLoadingStudent(false); }
+  };
   const loadPayments = useCallback(async () => {
     if (!session?.access_token) return;
     setLoadingPayments(true);
@@ -626,6 +637,7 @@ export default function FounderHQScreen({ onExit }) {
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap" }}>
+                      <button type="button" disabled={loadingStudent} onClick={() => loadStudent(u.id)} style={S.smallGhostBtn}>View Data</button>
                       <button
                         type="button"
                         disabled={busy}

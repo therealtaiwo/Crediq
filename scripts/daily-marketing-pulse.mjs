@@ -117,6 +117,7 @@ async function sendTelegramMessage(text) {
       body: JSON.stringify({
         chat_id: TELEGRAM_CHAT_ID,
         text: chunk,
+        parse_mode: "HTML",
         disable_web_page_preview: true,
       }),
     });
@@ -223,7 +224,43 @@ ${leadsMd}
     <ol>${leads.map((l) => `<li><a href="${l.url}">${l.title}</a></li>`).join("") || `<li>Search "${leadQuery}"</li>`}</ol>
   </div>`;
 
-  await sendTelegramMessage(textReport);
+  const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(leadQuery)}`;
+  const telegramLeads =
+    leads.length > 0
+      ? leads.map((l, i) => `${i + 1}. <a href="${esc(l.url)}">${esc(l.title)}</a>`).join("\n")
+      : `🔎 <a href="${esc(searchUrl)}">Tap here to search "${esc(leadQuery)}" on Google</a>`;
+
+  const telegramReport = [
+    `🚀 <b>CREDIQ DAILY PULSE — ${esc(dateLabel)}</b>`,
+    ``,
+    `📊 <b>Scoreboard</b>`,
+    `• Students: <b>${studentCount.toLocaleString()} / 20,000</b>`,
+    `• Remaining: <b>${remaining.toLocaleString()}</b> (${daysLeft} days left)`,
+    `• Today's Target: <b>+${dailyNeeded.toLocaleString()} signups</b>`,
+    ``,
+    `🎯 <b>Today's Outreach Quota</b>`,
+    `☐ <b>30</b> Facebook Group Admin DMs <i>(10 Free Passes + 25% rev-share)</i>`,
+    `☐ <b>20</b> Telegram / WhatsApp TV DMs <i>(7 PM Mock Takeover)</i>`,
+    `☐ <b>10</b> Campus Class Reps / JUPEB Govs <i>(3 Free Passes + 20% ref)</i>`,
+    `☐ <b>5–8</b> Tutorial / CBT Centres <i>(₦200/paid student)</i>`,
+    `☐ <b>5</b> "Drop LINK" Facebook Group Posts`,
+    ``,
+    `🐦 <b>Today's X Post</b> <i>(tap to copy + 15s demo)</i>`,
+    `<pre>${esc(todaysX)}</pre>`,
+    ``,
+    todaysLinkedIn
+      ? `💼 <b>Today's LinkedIn Topic</b>\n<b>${esc(todaysLinkedIn.title)}</b>\n<i>${esc(todaysLinkedIn.angle)}</i>`
+      : `💼 <b>LinkedIn:</b> Rest day (reply to comments & DM leads).`,
+    ``,
+    `📘 <b>Facebook "Drop LINK" Hook</b> <i>(tap to copy)</i>`,
+    `<pre>${esc(todaysFb)}</pre>`,
+    ``,
+    `📍 <b>Fresh Public Leads</b>`,
+    telegramLeads,
+  ].join("\n");
+
+  await sendTelegramMessage(telegramReport);
 
   await sendEmailViaBrevo({
     subject: `CrediQ Pulse (${dateLabel}): +${dailyNeeded.toLocaleString()} target today`,

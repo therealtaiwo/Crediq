@@ -164,6 +164,20 @@ export default async function handler(req, res) {
         return res.status(200).json({ users });
       }
 
+      if (view === "student") {
+        const learnerId = String(req.query?.id || "").trim();
+        if (!learnerId) return res.status(400).json({ error: "Missing student id" });
+        const [profiles, entitlements, payments, sessions, authRes] = await Promise.all([
+          sbSelect("learner_profiles", `select=*&id=eq.${encodeURIComponent(learnerId)}&limit=1`),
+          sbSelect("entitlements", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=100`),
+          sbSelect("payments", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=100`),
+          sbSelect("learning_sessions", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=50`),
+          fetch(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(learnerId)}`, { headers: sbHeaders() }),
+        ]);
+        if (!profiles?.[0]) return res.status(404).json({ error: "Student profile not found" });
+        const authUser = authRes.ok ? await authRes.json().catch(() => null) : null;
+        return res.status(200).json({ profile: profiles[0], auth: authUser ? { id: authUser.id, email: authUser.email, emailConfirmedAt: authUser.email_confirmed_at, lastSignInAt: authUser.last_sign_in_at, createdAt: authUser.created_at, bannedUntil: authUser.banned_until, confirmed: Boolean(authUser.email_confirmed_at) } : null, entitlements: entitlements || [], payments: payments || [], sessions: sessions || [] });
+      }
       if (view === "payments") {
         const [payments, profiles] = await Promise.all([
           sbSelect(

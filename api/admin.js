@@ -167,16 +167,29 @@ export default async function handler(req, res) {
       if (view === "student") {
         const learnerId = String(req.query?.id || "").trim();
         if (!learnerId) return res.status(400).json({ error: "Missing student id" });
-        const [profiles, entitlements, payments, sessions, authRes] = await Promise.all([
-          sbSelect("learner_profiles", `select=*&id=eq.${encodeURIComponent(learnerId)}&limit=1`),
-          sbSelect("entitlements", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=100`),
-          sbSelect("payments", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=100`),
-          sbSelect("learning_sessions", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=50`),
-          fetch(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(learnerId)}`, { headers: sbHeaders() }),
+        // A missing optional table/column must not make the entire student record unusable.
+        const safeSelect = async (table, query) => {
+          try { return { data: await sbSelect(table, query), error: null }; }
+          catch (e) { return { data: [], error: e.message }; }
+        };
+        const [profileResult, entitlementResult, paymentResult, sessionResult, authResult] = await Promise.all([
+          safeSelect("learner_profiles", `select=*&id=eq.${encodeURIComponent(learnerId)}&limit=1`),
+          safeSelect("entitlements", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=100`),
+          safeSelect("payments", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=100`),
+          safeSelect("learning_sessions", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=50`),
+          fetch(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(learnerId)}`, { headers: sbHeaders() }).catch((e) => ({ ok: false, json: async () => null, error: e.message })),
         ]);
-        if (!profiles?.[0]) return res.status(404).json({ error: "Student profile not found" });
-        const authUser = authRes.ok ? await authRes.json().catch(() => null) : null;
-        return res.status(200).json({ profile: profiles[0], auth: authUser ? { id: authUser.id, email: authUser.email, emailConfirmedAt: authUser.email_confirmed_at, lastSignInAt: authUser.last_sign_in_at, createdAt: authUser.created_at, bannedUntil: authUser.banned_until, confirmed: Boolean(authUser.email_confirmed_at) } : null, entitlements: entitlements || [], payments: payments || [], sessions: sessions || [] });
+        if (profileResult.error) return res.status(500).json({ error: `Could not load learner profile: ${profileResult.error}` });
+        if (!profileResult.data?.[0]) return res.status(404).json({ error: "Student profile not found" });
+        const authUser = authResult.ok ? await authResult.json().catch(() => null) : null;
+        return res.status(200).json({
+          profile: profileResult.data[0],
+          auth: authUser ? { id: authUser.id, email: authUser.email, emailConfirmedAt: authUser.email_confirmed_at, lastSignInAt: authUser.last_sign_in_at, createdAt: authUser.created_at, bannedUntil: authUser.banned_until, confirmed: Boolean(authUser.email_confirmed_at) } : null,
+          entitlements: entitlementResult.data || [],
+          payments: paymentResult.data || [],
+          sessions: sessionResult.data || [],
+          sectionErrors: { entitlements: entitlementResult.error, payments: paymentResult.error, sessions: sessionResult.error, auth: authResult.ok ? null : (authResult.error || `Auth lookup failed (${authResult.status})`) },
+        });
       }
       if (view === "payments") {
         const [payments, profiles] = await Promise.all([

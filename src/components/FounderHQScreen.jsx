@@ -663,59 +663,6 @@ export default function FounderHQScreen({ onExit }) {
                 </button>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {users.map((u) => (
-                  <div key={u.id} style={S.rowCard}>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 800, color: "#0B4644", fontSize: 15, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                        <span>{u.display_name || "Unnamed Scholar"}</span>
-                        {u.is_test_account && <span style={S.badgeTest}>TEST</span>}
-                        {u.activePass && (
-                          <span style={S.badgeGold}>
-                            PRO · {u.activePass.expires_at ? new Date(u.activePass.expires_at).toLocaleDateString() : "Lifetime"}
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: 12.5, color: "#56645E", wordBreak: "break-all", marginTop: 2 }}>
-                        {u.email || "No email"} · {u.learner_group || u.course || "Student"}
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap" }}>
-                      <button type="button" disabled={loadingStudent} onClick={() => loadStudent(u.id)} style={S.smallGhostBtn}>View Data</button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleToggleTestAccount(u.id, u.is_test_account)}
-                        style={S.smallGhostBtn}
-                      >
-                        {u.is_test_account ? "Unmark Test" : "Mark Test"}
-                      </button>
-                      {!u.activePass ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleGrantPremium({ learnerId: u.id, days: 31 })}
-                          style={S.smallGreenBtn}
-                        >
-                          +31d Pass
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleRevokePremium(u.id)}
-                          style={S.smallDangerBtn}
-                        >
-                          Revoke
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {!loadingUsers && users.length === 0 && (
-                  <div style={{ textAlign: "center", color: "#56645E", padding: 20 }}>No students found.</div>
-                )}
-              </div>
               {studentLoadResult && (
                 <div role="status" aria-live="polite" style={{
                   marginTop: 14, padding: 14, borderRadius: 12,
@@ -752,6 +699,61 @@ export default function FounderHQScreen({ onExit }) {
                   <div style={S.cardSub}>Learning sessions ({selectedStudent.sessions?.length || 0})</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.sessions || [], null, 2)}</pre>
                 </div>
               )}
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {users.map((u) => (
+                  <div key={u.id} style={S.rowCard}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontWeight: 800, color: "#0B4644", fontSize: 15, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                        <span>{u.display_name || "Unnamed Scholar"}</span>
+                        {u.is_test_account && <span style={S.badgeTest}>TEST</span>}
+                        {u.activePass && (
+                          <span style={S.badgeGold}>
+                            PRO · {u.activePass.expires_at ? new Date(u.activePass.expires_at).toLocaleDateString() : "Lifetime"}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 12.5, color: "#56645E", wordBreak: "break-all", marginTop: 2 }}>
+                        {u.email || "No email"} · {u.learner_group || u.course || "Student"}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap" }}>
+                      <button type="button" disabled={loadingStudent} onClick={() => loadStudent(u.id)} style={S.smallGhostBtn}>{loadingStudent ? "Loading…" : "View Data"}</button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleToggleTestAccount(u.id, u.is_test_account)}
+                        style={S.smallGhostBtn}
+                      >
+                        {u.is_test_account ? "Unmark Test" : "Mark Test"}
+                      </button>
+                      {!u.activePass ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleGrantPremium({ learnerId: u.id, days: 31 })}
+                          style={S.smallGreenBtn}
+                        >
+                          +31d Pass
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleRevokePremium(u.id)}
+                          style={S.smallDangerBtn}
+                        >
+                          Revoke
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {!loadingUsers && users.length === 0 && (
+                  <div style={{ textAlign: "center", color: "#56645E", padding: 20 }}>No students found.</div>
+                )}
+              </div>
+
             </div>
           </div>
         )}

@@ -12,6 +12,7 @@ export default function FounderHQScreen({ onExit }) {
   const [overview, setOverview] = useState(null);
   const [loadingOverview, setLoadingOverview] = useState(false);
   const [paystackPing, setPaystackPing] = useState(null);
+  const [telegramTest, setTelegramTest] = useState(null);
 
   // Users + Test Account state
   const [users, setUsers] = useState([]);
@@ -153,6 +154,26 @@ export default function FounderHQScreen({ onExit }) {
         res.ok ? "ok" : "err"
       );
     } catch (e) {
+      notify(e.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTestTelegram = async () => {
+    setBusy(true);
+    setTelegramTest(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("app-monitor", {
+        body: { action: "test_telegram_alert" },
+        headers: { Authorization: `Bearer ${session?.access_token || ""}` },
+      });
+      if (error) throw new Error(error.message || "Telegram test request failed");
+      if (!data?.ok) throw new Error(data?.error || "Telegram test message was not delivered");
+      setTelegramTest(data);
+      notify("Telegram test alert delivered successfully.", "ok");
+    } catch (e) {
+      setTelegramTest({ ok: false, error: e.message });
       notify(e.message, "err");
     } finally {
       setBusy(false);
@@ -440,6 +461,9 @@ export default function FounderHQScreen({ onExit }) {
                   <button type="button" onClick={handleTestPaystack} disabled={busy} style={S.goldBtn}>
                     {busy ? "Testing…" : "Ping Paystack Live →"}
                   </button>
+                  <button type="button" onClick={handleTestTelegram} disabled={busy} style={S.ghostBtn}>
+                    {busy ? "Testing…" : "Test Telegram Alert"}
+                  </button>
                 </div>
               </div>
 
@@ -456,6 +480,11 @@ export default function FounderHQScreen({ onExit }) {
                 <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: "#F4F6F3", fontSize: 13, color: "#0B4644", border: "1px solid #D5E0D7" }}>
                   <strong>Paystack Ping ({paystackPing.mode}):</strong>{" "}
                   {paystackPing.ok ? "Connected & responding cleanly" : paystackPing.error || paystackPing.message} · Recent transactions visible: {paystackPing.recentCount}
+                </div>
+              )}
+              {telegramTest && (
+                <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: telegramTest.ok ? "#E6F4EC" : "#FEF2F2", fontSize: 13, color: "#0B4644", border: `1px solid ${telegramTest.ok ? "#B7E1C8" : "#FECACA"}` }}>
+                  <strong>Telegram test:</strong> {telegramTest.ok ? "Message delivered to your configured Telegram chat." : telegramTest.error || "Delivery failed."}
                 </div>
               )}
             </div>

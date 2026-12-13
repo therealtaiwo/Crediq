@@ -672,6 +672,25 @@ export default function FounderHQScreen({ onExit }) {
                   <div style={{ textAlign: "center", color: "#56645E", padding: 20 }}>No students found.</div>
                 )}
               </div>
+              {loadingStudent && <div style={{ padding: 12 }}>Loading student record…</div>}
+              {selectedStudent && (
+                <div style={{ marginTop: 16, padding: 16, border: "1px solid #D5E0D7", borderRadius: 16, background: "#FFFCF3" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <div style={S.cardTitle}>Student record: {selectedStudent.profile?.display_name || selectedStudent.profile?.email}</div>
+                    <button type="button" onClick={() => setSelectedStudent(null)} style={S.ghostBtn}>Close</button>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
+                    <button type="button" disabled={busy} onClick={() => handleRevokePremium(selectedStudent.profile.id)} style={S.smallDangerBtn}>Revoke active passes</button>
+                    <button type="button" disabled={busy} onClick={() => handleGrantPremium({ learnerId: selectedStudent.profile.id, days: 31 })} style={S.smallGreenBtn}>Grant 31-day pass</button>
+                    <button type="button" disabled={busy} onClick={() => handleToggleTestAccount(selectedStudent.profile.id, Boolean(selectedStudent.profile.is_test_account))} style={S.smallGhostBtn}>{selectedStudent.profile.is_test_account ? "Unmark test account" : "Mark test account"}</button>
+                  </div>
+                  <div style={S.cardSub}>Authentication and sign-in</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.auth || {}, null, 2)}</pre>
+                  <div style={S.cardSub}>Learner profile</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.profile || {}, null, 2)}</pre>
+                  <div style={S.cardSub}>Premium entitlements ({selectedStudent.entitlements?.length || 0})</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.entitlements || [], null, 2)}</pre>
+                  <div style={S.cardSub}>Payments ({selectedStudent.payments?.length || 0})</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.payments || [], null, 2)}</pre>
+                  <div style={S.cardSub}>Learning sessions ({selectedStudent.sessions?.length || 0})</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.sessions || [], null, 2)}</pre>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -898,6 +917,7 @@ const S = {
   card: { background: "#FFFFFF", border: "1px solid #E4E8E3", borderRadius: 20, padding: 18, boxShadow: "0 2px 10px rgba(11,70,68,0.04)" },
   cardTitle: { fontSize: 16, fontWeight: 800, color: "#0B4644" },
   cardSub: { fontSize: 13, color: "#56645E", marginTop: 2 },
+  dataBlock: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 260, overflowY: "auto", padding: 12, borderRadius: 10, background: "#F4F6F3", color: "#263B35", fontSize: 11.5, margin: "6px 0 14px" },
   rowCard: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: "#F9FAF8", border: "1px solid #E4E8E3", flexWrap: "wrap" },
   input: { height: 42, borderRadius: 12, border: "1px solid #D5E0D7", padding: "0 12px", fontSize: 14, color: "#0B4644", background: "#FFFFFF", outline: "none" },
   primaryBtn: { height: 42, padding: "0 16px", borderRadius: 12, border: "none", background: "#0B4644", color: "#FFFDF8", fontWeight: 800, fontSize: 13.5, cursor: "pointer" },

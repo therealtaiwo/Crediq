@@ -527,8 +527,8 @@ export const JAMB_STUDY_CURRICULUM = {
         },
         {
           id: "ENG-101-04",
-          title: "Prescribed Text: The Lekki Headmaster",
-          summary: "Character analysis, plot events, themes, and key episodes in Kabir Alabi Garba's novel.",
+          title: "Prescribed Text: Wounds to Wings",
+          summary: "Character analysis, 11-chapter plot, themes, and key events in Samuel Adekoya's Wounds to Wings (2027 UTME).",
           jambSpecific: true,
         },
       ],

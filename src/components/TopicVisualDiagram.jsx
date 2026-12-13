@@ -57,7 +57,7 @@ export function resolveTopicScene(topicTitle = "", topicId = "", fallbackType = 
   if (t.includes("oral") || t.includes("vowel") || t.includes("consonant") || t.includes("stress") || t.includes("intonation")) return "phonetics";
   if (t.includes("lexis") || t.includes("concord") || t.includes("tense") || t.includes("idiom")) return "lexis";
   if (t.includes("comprehension") || t.includes("summary")) return "comprehension";
-  if (t.includes("lekki") || t.includes("prescribed") || t.includes("prose") || t.includes("narrative") || t.includes("drama")) return "literature";
+  if (t.includes("wounds") || t.includes("wings") || t.includes("lekki") || t.includes("prescribed") || t.includes("prose") || t.includes("narrative") || t.includes("drama")) return "literature";
 
   // ── ECONOMICS, GOVERNMENT, ACCOUNTING ──
   if (t.includes("scarcity") || t.includes("choice")) return "ppf";

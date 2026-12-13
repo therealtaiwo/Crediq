@@ -50,7 +50,7 @@ const STARTER_TOPICS = {
     "Comprehension and Summary",
     "Lexis and Structure",
     "Oral Forms and Phonetics",
-    "The Lekki Headmaster",
+    "Wounds to Wings",
   ],
   Mathematics: [
     "Sets, Operations and Venn Diagrams",

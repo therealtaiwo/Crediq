@@ -27,6 +27,7 @@ export default function FounderHQScreen({ onExit }) {
   const [testPassword, setTestPassword] = useState("CrediqTest2026!");
   const [testTrack, setTestTrack] = useState("JUPEB");
   const [testWithPro, setTestWithPro] = useState(false);
+  const [testAccountResult, setTestAccountResult] = useState(null);
 
   // Payments state
   const [payments, setPayments] = useState([]);
@@ -234,9 +235,16 @@ export default function FounderHQScreen({ onExit }) {
   };
 
   const handleCreateTestAccount = async (e) => {
-    e.preventDefault();
-    if (!testEmail.trim() || !testPassword.trim()) return;
+    e?.preventDefault?.();
+    setTestAccountResult(null);
+    if (!testEmail.trim() || !testPassword.trim()) {
+      const message = "Enter an email address and a password of at least 6 characters.";
+      setTestAccountResult({ ok: false, message });
+      notify(message, "err");
+      return;
+    }
     setBusy(true);
+    notify("Creating test account…", "info");
     try {
       const res = await apiCall("POST", "/api/admin", {
         action: "create_test_account",
@@ -247,11 +255,14 @@ export default function FounderHQScreen({ onExit }) {
         withPremium: testWithPro,
         days: 31,
       });
-      notify(`Test account created (${res.email}) — ready to sign in immediately!`);
+      const message = `Test account created: ${res.email}. It is ready to sign in.`;
+      setTestAccountResult({ ok: true, message, email: res.email, id: res.id });
+      notify(message);
       setTestEmail("");
       loadUsers(userSearch);
       loadOverview();
     } catch (err) {
+      setTestAccountResult({ ok: false, message: err.message || "Could not create test account." });
       notify(err.message, "err");
     } finally {
       setBusy(false);
@@ -527,7 +538,7 @@ export default function FounderHQScreen({ onExit }) {
             </div>
 
             {/* Create Ready-to-Login Test Account */}
-            <form onSubmit={handleCreateTestAccount} style={S.card}>
+            <div style={S.card}>
               <div style={S.cardTitle}>Create Instant Test Account (QA Sandbox)</div>
               <div style={S.cardSub}>
                 Spins up a pre-confirmed Supabase account tagged as <code>TEST</code> so you can QA Free vs Pro, JAMB vs JUPEB without polluting real metrics.
@@ -540,12 +551,14 @@ export default function FounderHQScreen({ onExit }) {
                   style={S.input}
                 />
                 <input
+                  type="email"
                   value={testEmail}
                   onChange={(e) => setTestEmail(e.target.value)}
                   placeholder="test1@crediq.test"
                   style={S.input}
                 />
                 <input
+                  type="password"
                   value={testPassword}
                   onChange={(e) => setTestPassword(e.target.value)}
                   placeholder="Password (6+ chars)"
@@ -570,11 +583,16 @@ export default function FounderHQScreen({ onExit }) {
                   />
                   Start this test account with active CrediQ Pass (Pro)
                 </label>
-                <button type="submit" disabled={busy || !testEmail.trim()} style={S.primaryBtn}>
-                  + Create Test Account
+                <button type="button" disabled={busy} onClick={() => handleCreateTestAccount()} style={S.primaryBtn}>
+                  {busy ? "Creating account…" : "+ Create Test Account"}
                 </button>
               </div>
-            </form>
+            {testAccountResult && (
+              <div role="status" style={{ marginTop: 12, padding: 12, borderRadius: 12, background: testAccountResult.ok ? "#E6F4EC" : "#FEF2F2", color: testAccountResult.ok ? "#0B4644" : "#991B1B", border: `1px solid ${testAccountResult.ok ? "#B7E1C8" : "#FECACA"}`, fontSize: 13, fontWeight: 700 }}>
+                {testAccountResult.message}
+              </div>
+            )}
+            </div>
 
             {/* Student Directory */}
             <div style={S.card}>

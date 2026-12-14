@@ -682,21 +682,39 @@ export default function FounderHQScreen({ onExit }) {
                 </div>
               )}
               {selectedStudent && (
-                <div style={{ marginTop: 16, padding: 16, border: "1px solid #D5E0D7", borderRadius: 16, background: "#FFFCF3" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <div style={S.cardTitle}>Student record: {selectedStudent.profile?.display_name || selectedStudent.profile?.email}</div>
-                    <button type="button" onClick={() => setSelectedStudent(null)} style={S.ghostBtn}>Close</button>
-                  </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
-                    <button type="button" disabled={busy} onClick={() => handleRevokePremium(selectedStudent.profile.id)} style={S.smallDangerBtn}>Revoke active passes</button>
-                    <button type="button" disabled={busy} onClick={() => handleGrantPremium({ learnerId: selectedStudent.profile.id, days: 31 })} style={S.smallGreenBtn}>Grant 31-day pass</button>
-                    <button type="button" disabled={busy} onClick={() => handleToggleTestAccount(selectedStudent.profile.id, Boolean(selectedStudent.profile.is_test_account))} style={S.smallGhostBtn}>{selectedStudent.profile.is_test_account ? "Unmark test account" : "Mark test account"}</button>
-                  </div>
-                  <div style={S.cardSub}>Authentication and sign-in</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.auth || {}, null, 2)}</pre>
-                  <div style={S.cardSub}>Learner profile</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.profile || {}, null, 2)}</pre>
-                  <div style={S.cardSub}>Premium entitlements ({selectedStudent.entitlements?.length || 0})</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.entitlements || [], null, 2)}</pre>
-                  <div style={S.cardSub}>Payments ({selectedStudent.payments?.length || 0})</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.payments || [], null, 2)}</pre>
-                  <div style={S.cardSub}>Learning sessions ({selectedStudent.sessions?.length || 0})</div><pre style={S.dataBlock}>{JSON.stringify(selectedStudent.sessions || [], null, 2)}</pre>
+                <div
+                  role="presentation"
+                  onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedStudent(null); }}
+                  style={S.modalBackdrop}
+                >
+                  <section role="dialog" aria-modal="true" aria-labelledby="student-modal-title" style={S.studentModal}>
+                    <header style={S.modalHeader}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={S.modalEyebrow}>CREDIQ · STUDENT PROFILE</div>
+                        <h2 id="student-modal-title" style={S.modalTitle}>{selectedStudent.profile?.display_name || selectedStudent.profile?.email || "Student record"}</h2>
+                        <div style={S.modalSub}>{selectedStudent.profile?.email || selectedStudent.auth?.email || "No email address"} · {selectedStudent.profile?.learner_group || selectedStudent.profile?.course || "Student"}</div>
+                      </div>
+                      <button type="button" aria-label="Close student details" onClick={() => setSelectedStudent(null)} style={S.modalClose}>×</button>
+                    </header>
+
+                    <div style={S.modalActions}>
+                      <button type="button" disabled={busy} onClick={() => handleRevokePremium(selectedStudent.profile.id)} style={S.smallDangerBtn}>Revoke active passes</button>
+                      <button type="button" disabled={busy} onClick={() => handleGrantPremium({ learnerId: selectedStudent.profile.id, days: 31 })} style={S.smallGreenBtn}>Grant 31-day pass</button>
+                      <button type="button" disabled={busy} onClick={() => handleToggleTestAccount(selectedStudent.profile.id, Boolean(selectedStudent.profile.is_test_account))} style={S.smallGhostBtn}>{selectedStudent.profile.is_test_account ? "Unmark test account" : "Mark test account"}</button>
+                    </div>
+
+                    <div style={S.modalBody}>
+                      <StudentDataSection title="Authentication & sign-in" subtitle="Account identity and sign-in timestamps" data={selectedStudent.auth || {}} />
+                      <StudentDataSection title="Learner profile" subtitle="Student details and study information" data={selectedStudent.profile || {}} />
+                      <StudentDataSection title={`Premium entitlements · ${selectedStudent.entitlements?.length || 0}`} data={{ records: selectedStudent.entitlements || [] }} />
+                      <StudentDataSection title={`Payments · ${selectedStudent.payments?.length || 0}`} data={{ records: selectedStudent.payments || [] }} />
+                      <StudentDataSection title={`Learning sessions · ${selectedStudent.sessions?.length || 0}`} data={{ records: selectedStudent.sessions || [] }} />
+                    </div>
+                    <footer style={S.modalFooter}>
+                      <span>Student ID: <code>{selectedStudent.profile?.id || "—"}</code></span>
+                      <button type="button" onClick={() => setSelectedStudent(null)} style={S.primaryBtn}>Done</button>
+                    </footer>
+                  </section>
                 </div>
               )}
 
@@ -890,6 +908,36 @@ export default function FounderHQScreen({ onExit }) {
   );
 }
 
+
+function StudentDataSection({ title, subtitle, data }) {
+  const entries = Object.entries(data || {});
+  return (
+    <section style={S.dataSection}>
+      <div style={{ marginBottom: 10 }}>
+        <h3 style={S.dataSectionTitle}>{title}</h3>
+        {subtitle && <p style={S.dataSectionSub}>{subtitle}</p>}
+      </div>
+      {entries.length === 0 ? (
+        <div style={S.emptyData}>No records available.</div>
+      ) : (
+        <div style={S.dataGrid}>
+          {entries.map(([key, value]) => {
+            const display = value === null || value === undefined || value === ""
+              ? "—"
+              : typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
+            return (
+              <div key={key} style={S.dataField}>
+                <div style={S.dataLabel}>{key.replace(/_/g, " ")}</div>
+                <div style={typeof value === "object" && value !== null ? S.dataValueCode : S.dataValue}>{display}</div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function KpiCard({ label, value, warn = false }) {
   return (
     <div
@@ -980,6 +1028,26 @@ const S = {
   card: { background: "#FFFFFF", border: "1px solid #E4E8E3", borderRadius: 20, padding: 18, boxShadow: "0 2px 10px rgba(11,70,68,0.04)" },
   cardTitle: { fontSize: 16, fontWeight: 800, color: "#0B4644" },
   cardSub: { fontSize: 13, color: "#56645E", marginTop: 2 },
+
+  modalBackdrop: { position: "fixed", inset: 0, zIndex: 10000, display: "flex", alignItems: "center", justifyContent: "center", padding: "18px", background: "rgba(7, 28, 26, 0.68)", backdropFilter: "blur(5px)" },
+  studentModal: { width: "min(920px, 100%)", maxHeight: "min(90dvh, 900px)", display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: 22, background: "#FFFCF3", border: "1px solid rgba(255,255,255,0.7)", boxShadow: "0 28px 90px rgba(0,0,0,0.32)" },
+  modalHeader: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, padding: "22px 24px 18px", background: "#FFFFFF", borderBottom: "1px solid #E4E8E3" },
+  modalEyebrow: { fontSize: 10.5, fontWeight: 900, letterSpacing: "0.12em", color: "#1B9E5A", marginBottom: 7 },
+  modalTitle: { margin: 0, fontSize: 23, lineHeight: 1.2, color: "#0B4644", fontWeight: 850, overflowWrap: "anywhere" },
+  modalSub: { marginTop: 6, color: "#64736B", fontSize: 13, overflowWrap: "anywhere" },
+  modalClose: { flexShrink: 0, width: 38, height: 38, borderRadius: 12, border: "1px solid #D5E0D7", background: "#F7F9F6", color: "#0B4644", fontSize: 25, lineHeight: 1, cursor: "pointer" },
+  modalActions: { display: "flex", flexWrap: "wrap", gap: 8, padding: "14px 24px", background: "#F7F9F6", borderBottom: "1px solid #E4E8E3" },
+  modalBody: { overflowY: "auto", overscrollBehavior: "contain", padding: "18px 24px", display: "flex", flexDirection: "column", gap: 14 },
+  dataSection: { padding: 16, borderRadius: 16, background: "#FFFFFF", border: "1px solid #E4E8E3" },
+  dataSectionTitle: { margin: 0, color: "#0B4644", fontSize: 15, fontWeight: 850 },
+  dataSectionSub: { margin: "3px 0 0", color: "#7A8981", fontSize: 12 },
+  dataGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 9 },
+  dataField: { minWidth: 0, padding: "10px 12px", borderRadius: 11, background: "#F7F9F6", border: "1px solid #EDF0EB" },
+  dataLabel: { marginBottom: 5, color: "#7A8981", fontSize: 10.5, fontWeight: 800, textTransform: "capitalize", letterSpacing: "0.04em" },
+  dataValue: { color: "#263B35", fontSize: 12.5, lineHeight: 1.5, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
+  dataValueCode: { color: "#263B35", fontSize: 11, lineHeight: 1.45, overflowWrap: "anywhere", whiteSpace: "pre-wrap", fontFamily: "ui-monospace, SFMono-Regular, monospace" },
+  emptyData: { padding: 12, color: "#7A8981", fontSize: 13, background: "#F7F9F6", borderRadius: 10 },
+  modalFooter: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "14px 24px", borderTop: "1px solid #E4E8E3", background: "#FFFFFF", color: "#7A8981", fontSize: 11.5 },
   dataBlock: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 260, overflowY: "auto", padding: 12, borderRadius: 10, background: "#F4F6F3", color: "#263B35", fontSize: 11.5, margin: "6px 0 14px" },
   rowCard: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: "#F9FAF8", border: "1px solid #E4E8E3", flexWrap: "wrap" },
   input: { height: 42, borderRadius: 12, border: "1px solid #D5E0D7", padding: "0 12px", fontSize: 14, color: "#0B4644", background: "#FFFFFF", outline: "none" },

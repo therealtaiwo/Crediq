@@ -11,17 +11,17 @@ export function resolveTopicScene(topicTitle = "", topicId = "", fallbackType = 
   // ── PHYSICS ──
   if (t.includes("unit") || t.includes("measurement") || t.includes("dimension")) return "units";
   if (t.includes("scalar") || t.includes("vector") || t.includes("equilibrium of force")) return "vectors";
-  if (t.includes("projectile") || t.includes("linear and projectile")) return "trajectory";
+  if (t.includes("projectile") || t.includes("linear and projectile") || t.includes("motion")) return "trajectory";
   if (t.includes("circular")) return "circular";
-  if (t.includes("newton") || t.includes("momentum") || t.includes("collision")) return "momentum";
-  if (t.includes("work") || t.includes("energy") || t.includes("machine") || t.includes("power")) return "energy";
+  if (t.includes("newton") || t.includes("momentum") || t.includes("collision") || t.includes("friction")) return "momentum";
+  if (t.includes("work") || t.includes("energy") || t.includes("machine") || t.includes("power") || t.includes("elasticity") || t.includes("pressure") || t.includes("liquid") || t.includes("gravitational")) return "energy";
   if ((t.includes("gas") || t.includes("kinetic")) && t.includes("phy")) return "gas_laws";
-  if (t.includes("thermodynamic") || t.includes("heat") || t.includes("thermal")) return "thermo";
-  if (t.includes("optic") || t.includes("lens") || t.includes("mirror") || t.includes("refract")) return "optics";
+  if (t.includes("thermodynamic") || t.includes("heat") || t.includes("thermal") || t.includes("temperature") || t.includes("expansion") || t.includes("vapour") || t.includes("change of state")) return "thermo";
+  if (t.includes("optic") || t.includes("lens") || t.includes("mirror") || t.includes("refract") || t.includes("reflection") || t.includes("light") || t.includes("dispersion")) return "optics";
   if (t.includes("wave") || t.includes("sound") || t.includes("acoustic")) return "waves";
   if (t.includes("electrostat") || (t.includes("capacit") && !t.includes("current"))) return "electrostatics";
   if (t.includes("magnetic") || t.includes("induction") || t.includes("electromagnet")) return "magnetism";
-  if (t.includes("current") || t.includes("kirchhoff") || t.includes("circuit")) return "circuit";
+  if (t.includes("current") || t.includes("kirchhoff") || t.includes("circuit") || t.includes("electric cell") || t.includes("conduction")) return "circuit";
   if (t.includes("photoelectric") || (t.includes("atomic") && t.includes("phy"))) return "quantum";
   if (t.includes("radioactiv") || t.includes("nuclear")) return "nuclear";
   if (t.includes("semiconductor") || t.includes("electronic") || t.includes("diode")) return "semiconductor";
@@ -849,7 +849,44 @@ export default function TopicVisualDiagram({
           </svg>
         );
 
-      // 43. PROJECTILE & LINEAR MOTION (Signature Cliff Launch)
+      // 43. COMMERCE & AIDS-TO-TRADE
+      case "commerce_trade":
+        return (
+          <svg viewBox="0 0 400 210" width="100%" height="auto" style={{ display: "block" }}>
+            <rect width="400" height="210" fill="#FBF8ED" />
+            <rect x="42" y="42" width="118" height="58" rx="14" fill="#FFFFFF" stroke="#0B4644" strokeWidth="2.5" />
+            <text x="101" y="68" textAnchor="middle" fill="#0B4644" fontSize="13" fontWeight="800">Producer</text>
+            <text x="101" y="85" textAnchor="middle" fill="#1B9E5A" fontSize="11" fontWeight="700">Goods &amp; Services</text>
+            <rect x="240" y="42" width="118" height="58" rx="14" fill="#FFFFFF" stroke="#0B4644" strokeWidth="2.5" />
+            <text x="299" y="68" textAnchor="middle" fill="#0B4644" fontSize="13" fontWeight="800">Consumer</text>
+            <text x="299" y="85" textAnchor="middle" fill="#B47800" fontSize="11" fontWeight="700">Home &amp; Foreign</text>
+            <path d="M164 71 H234" stroke="#1B9E5A" strokeWidth="3" strokeLinecap="round" />
+            <polygon points="234,65 244,71 234,77" fill="#1B9E5A" />
+            <rect x="74" y="122" width="252" height="50" rx="12" fill="#0B4644" />
+            <text x="200" y="144" textAnchor="middle" fill="#FAB008" fontSize="12" fontWeight="800">AIDS TO TRADE</text>
+            <text x="200" y="161" textAnchor="middle" fill="#FFFDF8" fontSize="11" fontWeight="600">Banking • Insurance • Transport • Warehousing</text>
+          </svg>
+        );
+
+      // 44. CRS (CHRISTIAN RELIGIOUS STUDIES)
+      case "crs_scripture":
+        return (
+          <svg viewBox="0 0 400 210" width="100%" height="auto" style={{ display: "block" }}>
+            <rect width="400" height="210" fill="#FBF8ED" />
+            <rect x="46" y="44" width="136" height="96" rx="14" fill="#FFFFFF" stroke="#0B4644" strokeWidth="2.5" />
+            <text x="114" y="72" textAnchor="middle" fill="#1B9E5A" fontSize="12" fontWeight="800">OLD TESTAMENT</text>
+            <text x="114" y="94" textAnchor="middle" fill="#0B4644" fontSize="12" fontWeight="700">Covenant &amp; Law</text>
+            <text x="114" y="114" textAnchor="middle" fill="#0B4644" fontSize="11" opacity="0.75">Prophets &amp; Kings</text>
+            <rect x="218" y="44" width="136" height="96" rx="14" fill="#0B4644" />
+            <text x="286" y="72" textAnchor="middle" fill="#FAB008" fontSize="12" fontWeight="800">NEW TESTAMENT</text>
+            <text x="286" y="94" textAnchor="middle" fill="#FFFDF8" fontSize="12" fontWeight="700">Gospels &amp; Grace</text>
+            <text x="286" y="114" textAnchor="middle" fill="#FFFDF8" fontSize="11" opacity="0.85">Acts &amp; Epistles</text>
+            <path d="M186 92 H214" stroke="#FAB008" strokeWidth="3" strokeLinecap="round" />
+            <text x="200" y="176" textAnchor="middle" fill="#0B4644" fontSize="12.5" fontWeight="800">Faith • Leadership • Moral Responsibility</text>
+          </svg>
+        );
+
+      // 45. PROJECTILE & LINEAR MOTION (Signature Cliff Launch)
       case "trajectory":
         return (
           <svg viewBox="0 0 400 220" width="100%" height="auto" style={{ display: "block" }}>

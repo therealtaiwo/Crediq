@@ -767,7 +767,6 @@ export function getCurriculumForSubject(examTrack = "JUPEB", subject = "Physics"
     "Christian Religious Studies": "CRS",
     Accounting: "Principles of Accounts",
     "Financial Accounting": "Principles of Accounts",
-    "Agricultural Science": "Agriculture",
   };
   const cleanSub = aliasMap[subject] || subject;
 

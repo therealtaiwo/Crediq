@@ -193,6 +193,21 @@ export function installGlobalMonitoring() {
 
     try {
       const response = await originalFetch(...args);
+      const isKeyWorkflow = /\/auth\/v1\/(signup|token)|\/rest\/v1\/rpc\/|^\/api\//.test(endpoint.path);
+      if (response.ok && isKeyWorkflow && endpoint.path !== "/functions/v1/app-monitor") {
+        reportAppEvent({
+          eventName: "app_http_success",
+          severity: "info",
+          feature: endpoint.host.includes("supabase") ? "supabase_api" : "application_api",
+          metadata: {
+            ...endpoint,
+            method,
+            http_status: response.status,
+            duration_ms: Date.now() - startedAt,
+            outcome: "success",
+          },
+        });
+      }
       if (!response.ok && endpoint.path !== "/functions/v1/app-monitor") {
         void (async () => {
           let bodyText = "";

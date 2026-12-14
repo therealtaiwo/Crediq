@@ -8223,6 +8223,8 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   const[selectedOpt,setSelectedOpt]=useState(null);
   const[revealed,setRevealed]=useState(false);
   const[showReport,setShowReport]=useState(false);
+  const[showSummary,setShowSummary]=useState(false);
+  const[answersByIndex,setAnswersByIndex]=useState({});
   const[showCalc,setShowCalc]=useState(false);
   const[tutorMode,setTutorMode]=useState("mcq");
   const[theorySubject,setTheorySubject]=useState(initialSubject||userSubjects[0]||"");
@@ -8247,6 +8249,8 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
         setIdx(0);
         setSelectedOpt(null);
         setRevealed(false);
+        setAnswersByIndex({});
+        setShowSummary(false);
       }
     }
   },[initialSubject,qbLoaded,QB,session,resumeSession]);
@@ -8283,6 +8287,8 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
       setIdx(resumeSession.idx||0);
       setSelectedOpt(resumeSession.selectedOpt??null);
       setRevealed(!!resumeSession.revealed);
+      setAnswersByIndex(resumeSession.answersByIndex||{});
+      setShowSummary(false);
       onResumeConsumed&&onResumeConsumed();
     }
   },[resumeSession]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -8294,16 +8300,16 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
       uid:user?.uid||null,
       subject:selSub,mode:"tutor",
       questionIds:session.map(q=>q.id),
-      current:idx,selectedOpt,revealed,
+      current:idx,selectedOpt,revealed,answersByIndex,
       savedAt:Date.now(),
     });
-  },[session,idx,selectedOpt,revealed]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[session,idx,selectedOpt,revealed,answersByIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startSession=()=>{
     const all=getAllQuestionsForSubject(QB,selSub);
     if(!all||all.length===0)return;
     const shuffled=[...all].sort(()=>Math.random()-0.5).slice(0,10);
-    setSession(shuffled);setIdx(0);setSelectedOpt(null);setRevealed(false);
+    setSession(shuffled);setIdx(0);setSelectedOpt(null);setRevealed(false);setAnswersByIndex({});setShowSummary(false);
   };
 
   // Loads a lightweight, unfiltered batch of this subject's theory questions
@@ -8337,6 +8343,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   const pickOption=letter=>{
     if(revealed)return;
     setSelectedOpt(letter);setRevealed(true);
+    setAnswersByIndex(prev=>({...prev,[idx]:letter}));
     const curQ=session?.[idx];
     const right=curQ&&answersMatch(letter,curQ.correctAnswer);
     if(right){
@@ -8352,10 +8359,45 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
     }
   };
 
-  const next=()=>{
-    if(idx+1>=session.length){endSession();return;}
-    setIdx(idx+1);setSelectedOpt(null);setRevealed(false);
+  const previous=()=>{
+    if(idx<=0)return;
+    const prevIdx=idx-1;
+    setIdx(prevIdx);
+    setSelectedOpt(answersByIndex[prevIdx]??null);
+    setRevealed(answersByIndex[prevIdx]!=null);
   };
+
+  const next=()=>{
+    if(idx+1>=session.length){clearResumeSnapshot();setShowSummary(true);return;}
+    const nextIdx=idx+1;
+    setIdx(nextIdx);
+    setSelectedOpt(answersByIndex[nextIdx]??null);
+    setRevealed(answersByIndex[nextIdx]!=null);
+  };
+
+  // ── Completed session summary ──
+  if(session&&showSummary){
+    const correct=session.reduce((n,item,i)=>n+(answersMatch(answersByIndex[i],item.correctAnswer)?1:0),0);
+    return(
+      <div className="screen-enter" style={{minHeight:"100dvh",background:"#FFFCF3",color:"#0B4644",padding:"28px 18px 96px",fontFamily:"Onest,sans-serif"}}>
+        <div style={{maxWidth:620,margin:"0 auto",textAlign:"center"}}>
+          <div style={{fontSize:12,fontWeight:800,color:"#16684A",letterSpacing:".08em",marginBottom:12}}>GUIDED PRACTICE COMPLETE</div>
+          <div style={{fontSize:30,fontWeight:900}}>Well done<span className="cq-gold-dot">.</span></div>
+          <div style={{fontSize:15,color:"#56645E",marginTop:8}}>{selSub} · {session.length} questions</div>
+          <div style={{margin:"26px 0 18px",padding:24,borderRadius:24,background:"#FFFFFF",border:"1.5px solid #E4E8E3"}}>
+            <div style={{fontSize:48,fontWeight:900,color:"#0B4644"}}>{correct}/{session.length}</div>
+            <div style={{fontSize:14,fontWeight:700,color:"#56645E"}}>Correct answers</div>
+            <div style={{display:"flex",justifyContent:"center",gap:22,marginTop:18,fontSize:13,fontWeight:700}}><span style={{color:"#16684A"}}>{correct} correct</span><span style={{color:"#C93B2B"}}>{session.length-correct} incorrect</span></div>
+            <div style={{height:9,background:"#F0F2ED",borderRadius:99,overflow:"hidden",marginTop:18}}><div style={{height:"100%",width:(Math.round(correct/session.length*100))+"%",background:"#16684A",borderRadius:99}}/></div>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            <BtnPrimary onClick={()=>{setSession(null);setShowSummary(false);setAnswersByIndex({});setIdx(0);setSelectedOpt(null);setRevealed(false);}}>Practise another subject →</BtnPrimary>
+            <button className="btn-press" onClick={()=>{setIdx(0);setSelectedOpt(answersByIndex[0]??null);setRevealed(answersByIndex[0]!=null);setShowSummary(false);}} style={{height:48,borderRadius:14,border:"1.5px solid #DDE5DE",background:"#FFFFFF",color:"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>Review answers</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // ── Subject picker (before a session starts) ──
   if(!session){
@@ -8674,10 +8716,11 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
             <AiTutorButton user={user} question={q} questionId={q.id} studentAnswer={selectedOpt} onUpgrade={onUpgrade} T={T} remainingToday={remainingToday} setRemainingToday={setRemainingToday}/>
             <TopicNotesButton user={user} subject={q.subject||selSub} topic={q.topic} T={T} onUpgrade={onUpgrade} onOpenStudy={onOpenStudy}/>
 
-            <div style={{marginTop:16}}>
-              <BtnPrimary onClick={next}>
+            <div style={{display:"flex",gap:10,marginTop:16}}>
+              <button className="btn-press" onClick={previous} disabled={idx===0} style={{flex:"0 0 112px",height:52,borderRadius:14,border:"1.5px solid #DDE5DE",background:idx===0?"#F4F6F3":"#FFFFFF",color:idx===0?"#AAB4AD":"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:idx===0?"not-allowed":"pointer"}}>← Previous</button>
+              <div style={{flex:1}}><BtnPrimary onClick={next}>
                 {idx+1>=session.length?"Finish Practice":"Next Question →"}
-              </BtnPrimary>
+              </BtnPrimary></div>
             </div>
           </div>
         )}

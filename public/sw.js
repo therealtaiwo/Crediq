@@ -104,19 +104,26 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Immutable Vite hashed assets (/assets/*) and images/icons: cache-first
+  // Network-first for versioned JS/CSS assets to avoid stale deployment chunks.
+  // Cached copies are fallback only for network exceptions, never HTTP error responses.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const isBuildScript = url.pathname.startsWith("/assets/") && /\.(?:m?js|css)$/i.test(url.pathname);
+      const cached = await cache.match(request);
+      if (isBuildScript) {
+        try {
+          const response = await fetch(new Request(request, { cache: "no-store" }));
+          if (response && response.status === 200) await cache.put(request, response.clone());
           return response;
-        })
-        .catch(() => cached);
+        } catch (error) {
+          if (cached) return cached;
+          throw error;
+        }
+      }
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response && response.status === 200) await cache.put(request, response.clone());
+      return response;
     })
   );
 });

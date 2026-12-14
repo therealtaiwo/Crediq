@@ -2,10 +2,25 @@
 // Source of truth: CrediQ_JAMB_Syllabus_Implementation_Pack.md (12 PDFs + Commerce)
 // Maps Subject -> Course Section/Unit -> Main Topic -> Subtopics & Candidate Objectives.
 
+const cleanHeading = (s) =>
+  String(s || "").replace(/^([0-9]+(?:[–-][0-9]+)?|[A-Z](?:[–-][A-Z]+)?)\.\s+/, "").trim();
+
+const cleanSub = (s) =>
+  String(s || "").replace(/^\([a-z0-9ivx]+\)\s*/i, "").trim();
+
+const makePlainIntro = (objectives, subtopics) => {
+  if (Array.isArray(objectives) && objectives.length > 0) {
+    const first = objectives[0].charAt(0).toLowerCase() + objectives[0].slice(1);
+    return `You'll learn how to ${first.replace(/\.$/, "")}.`;
+  }
+  const clean = (subtopics || []).slice(0, 2).map(cleanSub).join(" and ");
+  return clean ? `Master ${clean.toLowerCase()} with step-by-step examples.` : "";
+};
+
 const t = (id, title, subtopics, objectives, extra = {}) => ({
   id,
-  title,
-  summary: subtopics.slice(0, 3).join("; ") + (subtopics.length > 3 ? ` (+${subtopics.length - 3} more)` : ""),
+  title: cleanHeading(title),
+  summary: extra.summary || makePlainIntro(objectives, subtopics),
   subtopics,
   objectives,
   ...extra,

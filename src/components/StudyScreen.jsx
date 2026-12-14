@@ -948,6 +948,58 @@ export default function StudyScreen({
                 {topic.summary}
               </p>
 
+              {Array.isArray(topic.objectives) && topic.objectives.length > 0 && (
+                <div
+                  style={{
+                    background: "rgba(11, 70, 68, 0.045)",
+                    borderRadius: "14px",
+                    padding: "12px 14px",
+                    marginBottom: "14px",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: "#0B4644",
+                      opacity: 0.75,
+                      marginBottom: "6px",
+                    }}
+                  >
+                    What you'll master
+                  </div>
+                  <ul
+                    style={{
+                      margin: 0,
+                      paddingLeft: "18px",
+                      fontSize: "13.5px",
+                      color: "#0B4644",
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {topic.objectives.slice(0, 4).map((obj, idx) => (
+                      <li key={idx} style={{ marginBottom: "3px" }}>
+                        {obj}
+                      </li>
+                    ))}
+                  </ul>
+                  {Array.isArray(topic.subtopics) && topic.subtopics.length > 0 && (
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        fontSize: "12px",
+                        color: "#0B4644",
+                        opacity: 0.8,
+                      }}
+                    >
+                      <strong>Subtopics:</strong> {topic.subtopics.join(" • ")}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div
                 style={{
                   background: "#EFECE1",

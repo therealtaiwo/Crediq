@@ -1,8 +1,6 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config/supabase.js";
 
 const APP_VERSION = import.meta.env?.VITE_APP_VERSION || "web";
-const SUPABASE_URL = import.meta.env?.VITE_SUPABASE_URL || "https://glkzjciuoqdcfkkavioj.supabase.co";
-const SUPABASE_ANON_KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInR5cCI6IkpXVCJ9";
 const MONITOR_URL = `${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/app-monitor`;
 const nativeFetch = typeof window !== "undefined" ? window.fetch.bind(window) : fetch;
 let installed = false;

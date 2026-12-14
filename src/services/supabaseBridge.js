@@ -281,14 +281,58 @@ export async function fetchQuestionsFromSupabase(uiSubject, examTrack = "JUPEB")
     p_subject_code: canonicalCode,
   });
 
-  if (error || !Array.isArray(data)) {
-    console.warn(`[Supabase Question Fetch] ${track} ${canonicalCode}:`, error?.message);
-    return [];
+  // Do not turn transport/RPC failures into an empty question bank. The caller
+  // needs the original error so monitoring can distinguish a failed fetch from
+  // a genuinely empty or malformed response.
+  if (error) {
+    const fetchError = new Error(error.message || `Question RPC failed for ${track} ${canonicalCode}`);
+    fetchError.name = "QuestionRpcError";
+    fetchError.code = error.code || "QUESTION_RPC_ERROR";
+    fetchError.details = error.details || null;
+    fetchError.hint = error.hint || null;
+    fetchError.examTrack = track;
+    fetchError.subjectCode = canonicalCode;
+    throw fetchError;
   }
 
-  const normalized = data
-    .map((row) => normalizeSupabaseQuestion(row, uiSubject))
-    .filter(Boolean);
+  // PostgREST should return the JSONB array produced by this RPC. If its shape
+  // changes, fail loudly with safe shape metadata instead of silently caching [].
+  if (!Array.isArray(data)) {
+    const responseType = data === null ? "null" : Array.isArray(data) ? "array" : typeof data;
+    const responseKeys = data && typeof data === "object" ? Object.keys(data).slice(0, 12) : [];
+    const shapeError = new Error(`Unexpected question RPC response: expected array, received ${responseType}`);
+    shapeError.name = "QuestionResponseShapeError";
+    shapeError.code = "QUESTION_RESPONSE_NOT_ARRAY";
+    shapeError.examTrack = track;
+    shapeError.subjectCode = canonicalCode;
+    shapeError.responseType = responseType;
+    shapeError.responseKeys = responseKeys;
+    throw shapeError;
+  }
+
+  const normalized = [];
+  let rejectedCount = 0;
+  for (const row of data) {
+    try {
+      const question = normalizeSupabaseQuestion(row, uiSubject);
+      if (question) normalized.push(question);
+      else rejectedCount += 1;
+    } catch (normalizationError) {
+      rejectedCount += 1;
+      console.warn("[Supabase Question Normalize] A question row could not be normalized:", normalizationError);
+    }
+  }
+
+  if (data.length > 0 && normalized.length === 0) {
+    const normalizeError = new Error(`All ${data.length} returned question rows were rejected during normalization`);
+    normalizeError.name = "QuestionNormalizationError";
+    normalizeError.code = "ALL_QUESTIONS_REJECTED";
+    normalizeError.examTrack = track;
+    normalizeError.subjectCode = canonicalCode;
+    normalizeError.rawCount = data.length;
+    normalizeError.rejectedCount = rejectedCount;
+    throw normalizeError;
+  }
 
   if (normalized.length > 0) {
     memoryQuestionCache.set(cacheKey, normalized);

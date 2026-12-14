@@ -244,6 +244,9 @@ function getTopicStatusLabel(topicTitle, statusMap) {
 
 function renderInlineRichText(text, subject = "") {
   if (!text) return null;
+  if (typeof text === "string" && (text.includes("|---") || /\n\|/.test(text))) {
+    return <ContentRenderer content={text} subject={subject} validate={true} />;
+  }
   return <InlineContent text={text} subject={subject} />;
 }
 
@@ -640,7 +643,12 @@ export default function StudyScreen({
           courseName: topic.title,
           examTrack: activeTrack,
           studyStyle: "textbook",
-          keywords: [],
+          keywords: [
+            ...(Array.isArray(topic.subtopics) ? topic.subtopics : []),
+            ...(Array.isArray(topic.objectives) ? topic.objectives : []),
+          ],
+          subtopics: topic.subtopics || [],
+          objectives: topic.objectives || [],
         }),
         new Promise((resolve) => setTimeout(() => resolve({ text: null, blocked: "timeout" }), 25000)),
       ]);

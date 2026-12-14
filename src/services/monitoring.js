@@ -168,6 +168,41 @@ export function installGlobalMonitoring() {
       }
       return response;
     } catch (error) {
+      // Mobile connections can briefly drop while a request is in flight.
+      // Retry safe reads once before reporting a critical network failure.
+      // Never retry writes, aborted requests, or the monitoring endpoint itself.
+      const isSafeRead = method === "GET" || method === "HEAD";
+      const canRetry = isSafeRead &&
+        endpoint.path !== "/functions/v1/app-monitor" &&
+        !init.signal?.aborted &&
+        error?.name !== "AbortError";
+
+      if (canRetry) {
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          return await originalFetch(...args);
+        } catch (retryError) {
+          if (endpoint.path !== "/functions/v1/app-monitor") {
+            reportAppEvent({
+              eventName: "app_network_error",
+              severity: "critical",
+              feature: "network",
+              errorCode: "FETCH_FAILED_AFTER_RETRY",
+              errorMessage: retryError?.message || error?.message || "Network request failed after retry",
+              metadata: {
+                ...endpoint,
+                method,
+                duration_ms: Date.now() - startedAt,
+                retry_attempted: true,
+                first_error: error?.message || "Network request failed",
+                online: typeof navigator !== "undefined" ? navigator.onLine : null,
+              },
+            });
+          }
+          throw retryError;
+        }
+      }
+
       if (endpoint.path !== "/functions/v1/app-monitor") {
         reportAppEvent({
           eventName: "app_network_error",
@@ -175,7 +210,13 @@ export function installGlobalMonitoring() {
           feature: "network",
           errorCode: "FETCH_FAILED",
           errorMessage: error?.message || "Network request failed",
-          metadata: { ...endpoint, method, duration_ms: Date.now() - startedAt },
+          metadata: {
+            ...endpoint,
+            method,
+            duration_ms: Date.now() - startedAt,
+            retry_attempted: false,
+            online: typeof navigator !== "undefined" ? navigator.onLine : null,
+          },
         });
       }
       throw error;

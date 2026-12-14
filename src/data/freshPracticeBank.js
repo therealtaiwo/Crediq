@@ -14,7 +14,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "10 m", B: "20 m", C: "40 m", D: "80 m" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "Maximum height $H = \\frac{u^2 \\sin^2\\theta}{2g} = \\frac{40^2 \\times (0.5)^2}{2 \\times 10} = \\frac{1600 \\times 0.25}{20} = 20\\text{ m}$. Exam trap: remember to square $\\sin 30^\\circ$!",
+      explanation: "Maximum height H = (u^2 sin^2θ)/(2g) = (40^2 × (0.5)^2)/(2 × 10) = (1600 × 0.25)/(20) = 20 m. Exam trap: remember to square sin 30^\\circ!",
     },
     {
       id: "cq_fp_phy_02",
@@ -25,7 +25,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "4 N", B: "8 N", C: "12 N", D: "24 N" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "Deceleration $a = \\frac{v - u}{t} = \\frac{0 - 6}{3} = -2\\text{ m/s}^2$. Magnitude of force $F = ma = 4 \\times 2 = 8\\text{ N}$.",
+      explanation: "Deceleration a = (v - u)/(t) = (0 - 6)/(3) = -2 m/s^2. Magnitude of force F = ma = 4 × 2 = 8 N.",
     },
     {
       id: "cq_fp_phy_03",
@@ -36,7 +36,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "2 A", B: "4 A", C: "6 A", D: "18 A" },
       correctAnswer: "C",
       answer: "C",
-      explanation: "For three identical 6 Ω resistors in parallel, $R_{eff} = \\frac{6}{3} = 2\\ \\Omega$. Total current $I = \\frac{V}{R_{eff}} = \\frac{12}{2} = 6\\text{ A}$.",
+      explanation: "For three identical 6 Ω resistors in parallel, R_{eff} = (6)/(3) = 2\\ Ω. Total current I = (V)/(R_{eff)} = (12)/(2) = 6 A.",
     },
     {
       id: "cq_fp_phy_04",
@@ -47,7 +47,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "0.5 s", B: "1.5 s", C: "2.0 s", D: "4.0 s" },
       correctAnswer: "C",
       answer: "C",
-      explanation: "Wave speed $v = f\\lambda = 250 \\times 1.4 = 350\\text{ m/s}$. Time $t = \\frac{d}{v} = \\frac{700}{350} = 2.0\\text{ s}$.",
+      explanation: "Wave speed v = fλ = 250 × 1.4 = 350 m/s. Time t = (d)/(v) = (700)/(350) = 2.0 s.",
     },
     {
       id: "cq_fp_phy_05",
@@ -58,7 +58,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "1/4", B: "1/8", C: "1/16", D: "1/32" },
       correctAnswer: "C",
       answer: "C",
-      explanation: "Number of half-lives $n = \\frac{24}{6} = 4$. Remaining fraction $= (\\frac{1}{2})^4 = \\frac{1}{16}$. Exam trap: watch whether the question asks for fraction *remaining* ($1/16$) or *decayed* ($15/16$).",
+      explanation: "Number of half-lives n = (24)/(6) = 4. Remaining fraction = ((1)/(2))^4 = (1)/(16). Exam trap: watch whether the question asks for fraction *remaining* (1/16) or *decayed* (15/16).",
     },
   ],
   Chemistry: [
@@ -71,7 +71,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "2.0 g", B: "4.0 g", C: "8.0 g", D: "16.0 g" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "Molar mass of NaOH $= 23 + 16 + 1 = 40\\text{ g/mol}$. Moles $n = C \\times V = 0.4 \\times 0.25 = 0.1\\text{ mol}$. Mass $= 0.1 \\times 40 = 4.0\\text{ g}$. Always convert cm³ to dm³ by dividing by 1000!",
+      explanation: "Molar mass of NaOH = 23 + 16 + 1 = 40 g/mol. Moles n = C × V = 0.4 × 0.25 = 0.1 mol. Mass = 0.1 × 40 = 4.0 g. Always convert cm³ to dm³ by dividing by 1000!",
     },
     {
       id: "cq_fp_chm_02",
@@ -82,7 +82,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "1.0", B: "2.0", C: "2.3", D: "3.0" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "H₂SO₄ is dibasic, so $[\\text{H}^+] = 2 \\times 0.005 = 0.01 = 10^{-2}\\text{ mol/dm}^3$. Thus $\\text{pH} = -\\log(10^{-2}) = 2.0$. Exam trap: never forget the factor of 2 for H₂SO₄!",
+      explanation: "H₂SO₄ is dibasic, so [H^+] = 2 × 0.005 = 0.01 = 10^{-2} mol/dm^3. Thus pH = -log(10^{-2}) = 2.0. Exam trap: never forget the factor of 2 for H₂SO₄!",
     },
     {
       id: "cq_fp_chm_03",
@@ -104,7 +104,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "0.32 g", B: "0.64 g", C: "1.28 g", D: "6.40 g" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "Charge $Q = It = 2 \\times 965 = 1930\\text{ C}$. Since $\\text{Cu}^{2+} + 2e^- \\rightarrow \\text{Cu}$ requires $2F = 193000\\text{ C}$ for 64 g, mass $= \\frac{1930}{193000} \\times 64 = 0.64\\text{ g}$.",
+      explanation: "Charge Q = It = 2 × 965 = 1930 C. Since Cu^{2+} + 2e^- → Cu requires 2F = 193000 C for 64 g, mass = (1930)/(193000) × 64 = 0.64 g.",
     },
     {
       id: "cq_fp_chm_05",
@@ -185,7 +185,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "2", B: "3", C: "4", D: "9" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "Combine logs: $\\log_2[(x-1)(x+1)] = 3 \\Rightarrow x^2 - 1 = 2^3 = 8 \\Rightarrow x^2 = 9$. Since $x - 1 > 0$, $x = 3$ (reject $-3$).",
+      explanation: "Combine logs: log_2[(x-1)(x+1)] = 3 ⇒ x^2 - 1 = 2^3 = 8 ⇒ x^2 = 9. Since x - 1 > 0, x = 3 (reject -3).",
     },
     {
       id: "cq_fp_mth_02",
@@ -196,7 +196,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "1", B: "3", C: "4", D: "7" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "$a + 2d = 11$ and $a + 6d = 27$. Subtracting gives $4d = 16 \\Rightarrow d = 4$. Thus $a = 11 - 2(4) = 3$.",
+      explanation: "a + 2d = 11 and a + 6d = 27. Subtracting gives 4d = 16 ⇒ d = 4. Thus a = 11 - 2(4) = 3.",
     },
     {
       id: "cq_fp_mth_03",
@@ -207,7 +207,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "11", B: "19", C: "24", D: "29" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "$\\frac{dy}{dx} = 6x^2 - 5$. At $x = 2$, gradient $= 6(2^2) - 5 = 24 - 5 = 19$.",
+      explanation: "(dy)/(dx) = 6x^2 - 5. At x = 2, gradient = 6(2^2) - 5 = 24 - 5 = 19.",
     },
     {
       id: "cq_fp_mth_04",
@@ -218,7 +218,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "1", B: "2", C: "3", D: "8" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "A singular matrix has determinant 0: $6k - (4 \\times 3) = 0 \\Rightarrow 6k = 12 \\Rightarrow k = 2$.",
+      explanation: "A singular matrix has determinant 0: 6k - (4 × 3) = 0 ⇒ 6k = 12 ⇒ k = 2.",
     },
     {
       id: "cq_fp_mth_05",
@@ -229,7 +229,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "8", B: "10", C: "12", D: "16" },
       correctAnswer: "C",
       answer: "C",
-      explanation: "Antiderivative is $[x^3 + x^2]_0^2 = (8 + 4) - 0 = 12$.",
+      explanation: "Antiderivative is [x^3 + x^2]_0^2 = (8 + 4) - 0 = 12.",
     },
   ],
   "Use of English": [
@@ -849,7 +849,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "0.4 (inelastic)", B: "2.5 (elastic)", C: "1.0 (unitary)", D: "15.0 (perfectly elastic)" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "$PED = \\frac{\\%\\Delta Q}{\\%\\Delta P} = \\frac{25\\%}{10\\%} = 2.5$. Since $2.5 > 1$, demand is elastic.",
+      explanation: "PED = (\\%Δ Q)/(\\%Δ P) = (25\\%)/(10\\%) = 2.5. Since 2.5 > 1, demand is elastic.",
     },
     {
       id: "cq_fp_eco_02",
@@ -893,7 +893,7 @@ export const FRESH_PRACTICE_BANK = {
       options: { A: "AR = AC", B: "MC = MR (with MC rising)", C: "TR = TC", D: "P = AVC" },
       correctAnswer: "B",
       answer: "B",
-      explanation: "Profit maximization universally requires Marginal Cost = Marginal Revenue ($MC = MR$) with MC cutting MR from below.",
+      explanation: "Profit maximization universally requires Marginal Cost = Marginal Revenue (MC = MR) with MC cutting MR from below.",
     },
   ],
   Government: [

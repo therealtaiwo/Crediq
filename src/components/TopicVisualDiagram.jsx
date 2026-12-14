@@ -60,11 +60,18 @@ export function resolveTopicScene(topicTitle = "", topicId = "", fallbackType = 
   if (t.includes("wounds") || t.includes("wings") || t.includes("lekki") || t.includes("prescribed") || t.includes("prose") || t.includes("narrative") || t.includes("drama")) return "literature";
 
   // ── ECONOMICS, GOVERNMENT, ACCOUNTING ──
+  if (t.includes("marketing")) return "commerce_marketing";
   if (t.includes("scarcity") || t.includes("choice")) return "ppf";
   if (t.includes("demand") || t.includes("supply") || t.includes("consumer") || t.includes("market")) return "supply_demand";
   if (t.includes("national income") || t.includes("public finance")) return "macro";
   if (t.includes("state") || t.includes("government") || t.includes("constitution") || t.includes("party") || t.includes("election")) return "government";
   if (t.includes("bookkeeping") || t.includes("double entry") || t.includes("reconciliation") || t.includes("account")) return "accounting";
+  if (t.includes("stock exchange") || t.includes("financing") || t.includes("money")) return "commerce_finance";
+  if (t.includes("business") || t.includes("legal") || t.includes("management") || t.includes("occupation") || t.includes("trade association") || t.includes("ict")) return "commerce_business";
+  if (t.includes("commerce") || t.includes("trade") || t.includes("purchase") || t.includes("aids-to-trade")) return "commerce_trade";
+  if (t.includes("sovereignty") || t.includes("covenant") || t.includes("leadership") || t.includes("parental") || t.includes("david") || t.includes("greed") || t.includes("exile") || t.includes("justice")) return "crs_ot";
+  if (t.includes("birth") || t.includes("miracle") || t.includes("sermon") || t.includes("passion")) return "crs_gospels";
+  if (t.includes("early church") || t.includes("justification") || t.includes("forgiveness") || t.includes("second coming")) return "crs_epistles";
 
   if (fallbackType && fallbackType !== "concept") return fallbackType;
   return "concept_map";
@@ -865,6 +872,91 @@ export default function TopicVisualDiagram({
             <rect x="74" y="122" width="252" height="50" rx="12" fill="#0B4644" />
             <text x="200" y="144" textAnchor="middle" fill="#FAB008" fontSize="12" fontWeight="800">AIDS TO TRADE</text>
             <text x="200" y="161" textAnchor="middle" fill="#FFFDF8" fontSize="11" fontWeight="600">Banking • Insurance • Transport • Warehousing</text>
+          </svg>
+        );
+
+      case "commerce_marketing":
+        return (
+          <svg viewBox="0 0 400 210" width="100%" height="auto" style={{ display: "block" }}>
+            <rect width="400" height="210" fill="#FBF8ED" />
+            <rect x="44" y="34" width="144" height="58" rx="12" fill="#FFFFFF" stroke="#0B4644" strokeWidth="2.5" />
+            <text x="116" y="60" textAnchor="middle" fill="#0B4644" fontSize="13" fontWeight="800">PRODUCT</text>
+            <text x="116" y="77" textAnchor="middle" fill="#1B9E5A" fontSize="11" fontWeight="700">Quality &amp; Branding</text>
+            <rect x="212" y="34" width="144" height="58" rx="12" fill="#FFFFFF" stroke="#0B4644" strokeWidth="2.5" />
+            <text x="284" y="60" textAnchor="middle" fill="#0B4644" fontSize="13" fontWeight="800">PRICE</text>
+            <text x="284" y="77" textAnchor="middle" fill="#B47800" fontSize="11" fontWeight="700">Value &amp; Margin</text>
+            <rect x="44" y="106" width="144" height="58" rx="12" fill="#FFFFFF" stroke="#0B4644" strokeWidth="2.5" />
+            <text x="116" y="132" textAnchor="middle" fill="#0B4644" fontSize="13" fontWeight="800">PLACE</text>
+            <text x="116" y="149" textAnchor="middle" fill="#1B9E5A" fontSize="11" fontWeight="700">Channels &amp; Reach</text>
+            <rect x="212" y="106" width="144" height="58" rx="12" fill="#0B4644" />
+            <text x="284" y="132" textAnchor="middle" fill="#FAB008" fontSize="13" fontWeight="800">PROMOTION</text>
+            <text x="284" y="149" textAnchor="middle" fill="#FFFDF8" fontSize="11" fontWeight="600">PR &amp; Advertising</text>
+            <text x="200" y="192" textAnchor="middle" fill="#0B4644" fontSize="12.5" fontWeight="800">The 4 Ps of Marketing Mix</text>
+          </svg>
+        );
+
+      case "commerce_finance":
+        return (
+          <svg viewBox="0 0 400 210" width="100%" height="auto" style={{ display: "block" }}>
+            <rect width="400" height="210" fill="#FBF8ED" />
+            <rect x="44" y="38" width="312" height="120" rx="14" fill="#FFFFFF" stroke="#0B4644" strokeWidth="2.5" />
+            <polyline points="68,132 132,102 196,114 260,72 332,56" fill="none" stroke="#1B9E5A" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="332" cy="56" r="5" fill="#FAB008" stroke="#0B4644" strokeWidth="2" />
+            <text x="200" y="186" textAnchor="middle" fill="#0B4644" fontSize="12.5" fontWeight="800">Capital • Shares • Stock Exchange • Money</text>
+          </svg>
+        );
+
+      case "commerce_business":
+        return (
+          <svg viewBox="0 0 400 210" width="100%" height="auto" style={{ display: "block" }}>
+            <rect width="400" height="210" fill="#FBF8ED" />
+            <rect x="128" y="28" width="144" height="44" rx="12" fill="#0B4644" />
+            <text x="200" y="55" textAnchor="middle" fill="#FAB008" fontSize="12.5" fontWeight="800">BUSINESS UNIT</text>
+            <line x1="200" y1="72" x2="200" y2="96" stroke="#0B4644" strokeWidth="2.5" />
+            <line x1="90" y1="96" x2="310" y2="96" stroke="#0B4644" strokeWidth="2.5" />
+            <rect x="34" y="108" width="104" height="52" rx="10" fill="#FFFFFF" stroke="#1B9E5A" strokeWidth="2" />
+            <text x="86" y="138" textAnchor="middle" fill="#0B4644" fontSize="11.5" fontWeight="800">Sole / Partner</text>
+            <rect x="148" y="108" width="104" height="52" rx="10" fill="#FFFFFF" stroke="#1B9E5A" strokeWidth="2" />
+            <text x="200" y="138" textAnchor="middle" fill="#0B4644" fontSize="11.5" fontWeight="800">Limited Co.</text>
+            <rect x="262" y="108" width="104" height="52" rx="10" fill="#FFFFFF" stroke="#1B9E5A" strokeWidth="2" />
+            <text x="314" y="138" textAnchor="middle" fill="#0B4644" fontSize="11.5" fontWeight="800">Contracts &amp; Law</text>
+            <text x="200" y="188" textAnchor="middle" fill="#0B4644" fontSize="12" fontWeight="800">Ownership • Management • Legal Framework</text>
+          </svg>
+        );
+
+      case "crs_ot":
+        return (
+          <svg viewBox="0 0 400 210" width="100%" height="auto" style={{ display: "block" }}>
+            <rect width="400" height="210" fill="#FBF8ED" />
+            <rect x="44" y="42" width="312" height="114" rx="14" fill="#FFFFFF" stroke="#0B4644" strokeWidth="2.5" />
+            <text x="200" y="72" textAnchor="middle" fill="#1B9E5A" fontSize="12" fontWeight="800">OLD TESTAMENT</text>
+            <text x="200" y="100" textAnchor="middle" fill="#0B4644" fontSize="14" fontWeight="800">Creation → Covenant → Kingdom → Exile</text>
+            <text x="200" y="128" textAnchor="middle" fill="#B47800" fontSize="11.5" fontWeight="700">Noah • Abraham • Moses • David • Prophets</text>
+            <text x="200" y="186" textAnchor="middle" fill="#0B4644" fontSize="12.5" fontWeight="800">Sovereignty, Obedience &amp; Social Justice</text>
+          </svg>
+        );
+
+      case "crs_gospels":
+        return (
+          <svg viewBox="0 0 400 210" width="100%" height="auto" style={{ display: "block" }}>
+            <rect width="400" height="210" fill="#FBF8ED" />
+            <rect x="44" y="42" width="312" height="114" rx="14" fill="#0B4644" />
+            <text x="200" y="72" textAnchor="middle" fill="#FAB008" fontSize="12" fontWeight="800">THE FOUR GOSPELS</text>
+            <text x="200" y="100" textAnchor="middle" fill="#FFFDF8" fontSize="14" fontWeight="800">Ministry • Parables • Miracles • Cross</text>
+            <text x="200" y="128" textAnchor="middle" fill="#A8D8B9" fontSize="11.5" fontWeight="700">Matthew • Mark • Luke • John</text>
+            <text x="200" y="186" textAnchor="middle" fill="#0B4644" fontSize="12.5" fontWeight="800">Discipleship, Compassion &amp; Resurrection</text>
+          </svg>
+        );
+
+      case "crs_epistles":
+        return (
+          <svg viewBox="0 0 400 210" width="100%" height="auto" style={{ display: "block" }}>
+            <rect width="400" height="210" fill="#FBF8ED" />
+            <rect x="44" y="42" width="312" height="114" rx="14" fill="#FFFFFF" stroke="#1B9E5A" strokeWidth="2.5" />
+            <text x="200" y="72" textAnchor="middle" fill="#1B9E5A" fontSize="12" fontWeight="800">ACTS &amp; EPISTLES</text>
+            <text x="200" y="100" textAnchor="middle" fill="#0B4644" fontSize="14" fontWeight="800">Pentecost → Gentiles → Justification</text>
+            <text x="200" y="128" textAnchor="middle" fill="#B47800" fontSize="11.5" fontWeight="700">Faith • Grace • Humility • Forgiveness</text>
+            <text x="200" y="186" textAnchor="middle" fill="#0B4644" fontSize="12.5" fontWeight="800">Early Church Mission &amp; Christian Living</text>
           </svg>
         );
 

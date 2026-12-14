@@ -8684,6 +8684,10 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
           );
         })}
 
+        {idx>0&&(
+          <button className="btn-press" onClick={previous} style={{height:46,padding:"0 16px",margin:"8px 0 4px",borderRadius:14,border:"1.5px solid #DDE5DE",background:"#FFFFFF",color:"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>← Previous question</button>
+        )}
+
         {revealed&&(
           <div className="fi1" style={{marginTop:16}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10,marginBottom:12}}>
@@ -8716,11 +8720,10 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
             <AiTutorButton user={user} question={q} questionId={q.id} studentAnswer={selectedOpt} onUpgrade={onUpgrade} T={T} remainingToday={remainingToday} setRemainingToday={setRemainingToday}/>
             <TopicNotesButton user={user} subject={q.subject||selSub} topic={q.topic} T={T} onUpgrade={onUpgrade} onOpenStudy={onOpenStudy}/>
 
-            <div style={{display:"flex",gap:10,marginTop:16}}>
-              <button className="btn-press" onClick={previous} disabled={idx===0} style={{flex:"0 0 112px",height:52,borderRadius:14,border:"1.5px solid #DDE5DE",background:idx===0?"#F4F6F3":"#FFFFFF",color:idx===0?"#AAB4AD":"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:idx===0?"not-allowed":"pointer"}}>← Previous</button>
-              <div style={{flex:1}}><BtnPrimary onClick={next}>
+            <div style={{marginTop:16}}>
+              <BtnPrimary onClick={next}>
                 {idx+1>=session.length?"Finish Practice":"Next Question →"}
-              </BtnPrimary></div>
+              </BtnPrimary>
             </div>
           </div>
         )}

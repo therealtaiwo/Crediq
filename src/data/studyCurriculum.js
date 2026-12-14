@@ -5,6 +5,8 @@
 // - Marks verified HIGH-confidence Shared Foundations and explicit JUPEB extensions.
 // - Provides topic identifiers matching the screenshot format (e.g. PHY-001-01 to PHY-001-06).
 
+import { JAMB_SYLLABUS_PACK } from "./jambSyllabusPack.js";
+
 export const JUPEB_STUDY_CURRICULUM = {
   Physics: [
     {
@@ -760,17 +762,21 @@ function enrichTopicMetadata(topic, subject, examTrack) {
 }
 
 export function getCurriculumForSubject(examTrack = "JUPEB", subject = "Physics") {
-  const cleanSub =
-    subject === "Literature-in-English"
-      ? "Literature in English"
-      : subject === "Christian Religious Studies" && examTrack === "JUPEB"
-      ? "CRS"
-      : subject;
+  const aliasMap = {
+    "Literature-in-English": "Literature in English",
+    "Christian Religious Studies": "CRS",
+    Accounting: "Principles of Accounts",
+    "Financial Accounting": "Principles of Accounts",
+    "Agricultural Science": "Agriculture",
+  };
+  const cleanSub = aliasMap[subject] || subject;
 
   let rawCourses = null;
 
   if (examTrack === "JAMB") {
-    if (JAMB_STUDY_CURRICULUM[cleanSub]) {
+    if (JAMB_SYLLABUS_PACK[cleanSub]) {
+      rawCourses = JAMB_SYLLABUS_PACK[cleanSub];
+    } else if (JAMB_STUDY_CURRICULUM[cleanSub]) {
       rawCourses = JAMB_STUDY_CURRICULUM[cleanSub];
     } else if (JUPEB_STUDY_CURRICULUM[cleanSub]) {
       rawCourses = JUPEB_STUDY_CURRICULUM[cleanSub].map((c, idx) => ({

@@ -1,4 +1,4 @@
-import supabase from "../config/supabase.js";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config/supabase.js";
 
 const APP_VERSION = import.meta.env?.VITE_APP_VERSION || "web";
 const SUPABASE_URL = import.meta.env?.VITE_SUPABASE_URL || "https://glkzjciuoqdcfkkavioj.supabase.co";

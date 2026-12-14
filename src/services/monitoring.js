@@ -182,31 +182,86 @@ export function installGlobalMonitoring() {
   });
 
   const originalFetch = window.fetch.bind(window);
+  const isSupabaseRead = (endpoint, method) =>
+    endpoint.host.endsWith(".supabase.co") &&
+    (endpoint.path.startsWith("/rest/v1/") || endpoint.path.startsWith("/auth/v1/")) &&
+    (method === "GET" || method === "HEAD");
+
+  async function fetchWithDeadline(args, timeoutMs, externalSignal) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const abortFromCaller = () => controller.abort(externalSignal?.reason);
+    if (externalSignal?.aborted) abortFromCaller();
+    else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort(new DOMException("Supabase read timed out", "TimeoutError"));
+    }, timeoutMs);
+    try {
+      const [input, init = {}] = args;
+      return await originalFetch(input, { ...init, signal: controller.signal });
+    } catch (error) {
+      error.cqTimedOut = timedOut;
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      externalSignal?.removeEventListener("abort", abortFromCaller);
+    }
+  }
+
   window.fetch = async (...args) => {
     const input = args[0];
     const init = args[1] || {};
     const startedAt = Date.now();
     const endpoint = safeEndpoint(input);
     const method = String(init.method || input?.method || "GET").toUpperCase();
+    const externalSignal = init.signal || input?.signal || null;
+    const monitored = endpoint.path !== "/functions/v1/app-monitor";
+    const useDeadline = isSupabaseRead(endpoint, method) && !externalSignal?.aborted;
+    const timeoutMs = 25_000;
+
+    const perform = () => useDeadline
+      ? fetchWithDeadline(args, timeoutMs, externalSignal)
+      : originalFetch(...args);
 
     try {
-      const response = await originalFetch(...args);
-      const isKeyWorkflow = /\/auth\/v1\/(signup|token)|\/rest\/v1\/rpc\/|^\/api\//.test(endpoint.path);
-      if (response.ok && isKeyWorkflow && endpoint.path !== "/functions/v1/app-monitor") {
-        reportAppEvent({
-          eventName: "app_http_success",
-          severity: "info",
-          feature: endpoint.host.includes("supabase") ? "supabase_api" : "application_api",
-          metadata: {
-            ...endpoint,
-            method,
-            http_status: response.status,
-            duration_ms: Date.now() - startedAt,
-            outcome: "success",
-          },
-        });
+      let response;
+      try {
+        response = await perform();
+      } catch (firstError) {
+        if (!useDeadline || externalSignal?.aborted) throw firstError;
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 700));
+          response = await perform();
+        } catch (retryError) {
+          if (monitored) reportAppEvent({
+            eventName: "app_network_error",
+            severity: "error",
+            feature: "network",
+            errorCode: retryError?.cqTimedOut ? "SUPABASE_READ_TIMEOUT_AFTER_RETRY" : "FETCH_FAILED_AFTER_RETRY",
+            errorMessage: retryError?.message || firstError?.message || "Supabase read failed after retry",
+            metadata: {
+              ...endpoint, method, duration_ms: Date.now() - startedAt,
+              timeout_ms: timeoutMs, retry_attempted: true,
+              first_error: firstError?.message || "Network request failed",
+              retry_error: retryError?.message || "Network request failed",
+              timeout_occurred: Boolean(firstError?.cqTimedOut || retryError?.cqTimedOut),
+              online: typeof navigator !== "undefined" ? navigator.onLine : null,
+              visibility_state: document.visibilityState,
+            },
+          });
+          throw retryError;
+        }
       }
-      if (!response.ok && endpoint.path !== "/functions/v1/app-monitor") {
+
+      const isKeyWorkflow = /\/auth\/v1\/(signup|token)|\/rest\/v1\/rpc\/|^\/api\//.test(endpoint.path);
+      if (response.ok && isKeyWorkflow && monitored) reportAppEvent({
+        eventName: "app_http_success", severity: "info",
+        feature: endpoint.host.includes("supabase") ? "supabase_api" : "application_api",
+        metadata: { ...endpoint, method, http_status: response.status, duration_ms: Date.now() - startedAt, outcome: "success" },
+      });
+
+      if (!response.ok && monitored) {
         void (async () => {
           let bodyText = "";
           try { bodyText = await response.clone().text(); } catch {}
@@ -219,68 +274,29 @@ export function installGlobalMonitoring() {
             errorCode,
             errorMessage: details.response_message || `HTTP ${response.status} from ${endpoint.host}`,
             metadata: {
-              ...endpoint,
-              method,
-              http_status: response.status,
+              ...endpoint, method, http_status: response.status,
               duration_ms: Date.now() - startedAt,
               quota_related: errorCode === "API_QUOTA_EXCEEDED" || errorCode === "RATE_LIMIT_OR_QUOTA",
-              request_id: details.request_id,
-              provider_error_code: details.response_code,
-              response_message: details.response_message,
+              request_id: details.request_id, provider_error_code: details.response_code,
+              response_message: details.response_message, outcome: "http_error",
             },
           });
         })();
       }
       return response;
     } catch (error) {
-      const isSafeRead = method === "GET" || method === "HEAD";
-      const canRetry = isSafeRead &&
-        endpoint.path !== "/functions/v1/app-monitor" &&
-        !init.signal?.aborted &&
-        error?.name !== "AbortError";
-
-      if (canRetry) {
-        try {
-          await new Promise((resolve) => setTimeout(resolve, 400));
-          return await originalFetch(...args);
-        } catch (retryError) {
-          if (endpoint.path !== "/functions/v1/app-monitor") {
-            reportAppEvent({
-              eventName: "app_network_error",
-              severity: "critical",
-              feature: "network",
-              errorCode: "FETCH_FAILED_AFTER_RETRY",
-              errorMessage: retryError?.message || error?.message || "Network request failed after retry",
-              metadata: {
-                ...endpoint,
-                method,
-                duration_ms: Date.now() - startedAt,
-                retry_attempted: true,
-                first_error: error?.message || "Network request failed",
-                online: typeof navigator !== "undefined" ? navigator.onLine : null,
-              },
-            });
-          }
-          throw retryError;
-        }
-      }
-
-      if (endpoint.path !== "/functions/v1/app-monitor") {
-        reportAppEvent({
-          eventName: "app_network_error",
-          severity: "critical",
-          feature: "network",
-          errorCode: error?.name === "AbortError" ? "REQUEST_ABORTED" : "FETCH_FAILED",
-          errorMessage: error?.message || "Network request failed",
-          metadata: {
-            ...endpoint,
-            method,
-            duration_ms: Date.now() - startedAt,
-            retry_attempted: false,
-            online: typeof navigator !== "undefined" ? navigator.onLine : null,
-          },
-        });
-      }
+      if (monitored && !externalSignal?.aborted && !useDeadline) reportAppEvent({
+        eventName: "app_network_error",
+        severity: "error",
+        feature: "network",
+        errorCode: error?.name === "AbortError" ? "REQUEST_ABORTED" : "FETCH_FAILED",
+        errorMessage: error?.message || "Network request failed",
+        metadata: {
+          ...endpoint, method, duration_ms: Date.now() - startedAt,
+          retry_attempted: false, online: typeof navigator !== "undefined" ? navigator.onLine : null,
+          visibility_state: document.visibilityState,
+        },
+      });
       throw error;
     }
   };

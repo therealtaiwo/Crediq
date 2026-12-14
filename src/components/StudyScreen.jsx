@@ -264,7 +264,10 @@ function parseNotesIntoSlides(aiNotesText, topic, activeTrack, explainSimply) {
       .trim();
 
   if (aiNotesText && typeof aiNotesText === "string" && aiNotesText.trim().length > 80) {
-    const normalized = aiNotesText.replace(/\r\n/g, "\n").trim();
+    const normalized = aiNotesText
+      .replace(/\r\n/g, "\n")
+      .replace(/(\|[^\n]+)\n{2,}(?=\|)/g, "$1\n")
+      .trim();
 
     // Split ONLY on top-level ## headings so ### Formula / Worked Examples stay with their parent concept!
     let rawSections = normalized

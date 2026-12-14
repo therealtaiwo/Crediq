@@ -14476,11 +14476,38 @@ export default function App() {
           list=await withTimeout(fetchQuestionsFromSupabase(subject,activeTrack),20000,`QB fetch (${activeTrack} ${subject})`);
         }catch(fetchErr){
           console.error(`QB fetch failed for ${activeTrack} ${subject}:`,fetchErr);
-          reportAppEvent({eventName:"question_load_failed",severity:"error",feature:"question_bank",examTrack:activeTrack,subjectCode:subject,errorCode:fetchErr?.name||"FETCH_ERROR",errorMessage:fetchErr?.message||"Question fetch failed",metadata:{duration_ms:Date.now()-startedAt}});
+          reportAppEvent({
+            eventName:"question_load_failed",
+            severity:"error",
+            feature:"question_bank",
+            examTrack:activeTrack,
+            subjectCode:subject,
+            errorCode:fetchErr?.code||fetchErr?.name||"FETCH_ERROR",
+            errorMessage:fetchErr?.message||"Question fetch failed",
+            metadata:{
+              duration_ms:Date.now()-startedAt,
+              canonical_subject_code:fetchErr?.subjectCode||null,
+              raw_count:Number.isFinite(fetchErr?.rawCount)?fetchErr.rawCount:null,
+              rejected_count:Number.isFinite(fetchErr?.rejectedCount)?fetchErr.rejectedCount:null,
+              response_type:fetchErr?.responseType||null,
+              response_keys:Array.isArray(fetchErr?.responseKeys)?fetchErr.responseKeys:null,
+              rpc_error_code:fetchErr?.code||null,
+            }
+          });
           return;
         }
         if(!Array.isArray(list)||list.length===0){
-          reportAppEvent({eventName:"question_load_failed",severity:"error",feature:"question_bank",examTrack:activeTrack,subjectCode:subject,errorCode:"EMPTY_QUESTION_RESULT",errorMessage:"Question fetch returned no usable questions",metadata:{duration_ms:Date.now()-startedAt}});
+          reportAppEvent({
+            eventName:"question_load_failed",
+            severity:"error",
+            feature:"question_bank",
+            examTrack:activeTrack,
+            subjectCode:subject,
+            errorCode:"EMPTY_QUESTION_RESULT",
+            errorMessage:"Question RPC returned no objective questions",
+            metadata:{duration_ms:Date.now()-startedAt,normalized_count:0,canonical_subject_code:null}
+          });
+          return;
         }
         const objOnly=(list||[]).filter(q=>q.examType!=="THEORY"&&q.type!=="theory");
         const byYear={};

@@ -1,10 +1,42 @@
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config/supabase.js";
+
 const APP_VERSION = import.meta.env?.VITE_APP_VERSION || "web";
-const SUPABASE_URL = import.meta.env?.VITE_SUPABASE_URL || "https://glkzjciuoqdcfkkavioj.supabase.co";
-const SUPABASE_ANON_KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdsa3pqY2l1b3FkY2Zra2F2aW9qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2NjU3MDUsImV4cCI6MjEwMzI0MTcwNX0.eWPsiQNbjOtU7Q7C0PXDyLYRqqrNdv-YRza1B3m3FQ4";
 const MONITOR_URL = `${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/app-monitor`;
 const nativeFetch = typeof window !== "undefined" ? window.fetch.bind(window) : fetch;
 let installed = false;
 let lastGlobalErrorAt = 0;
+
+function readMonitorAuth() {
+  try {
+    const raw = localStorage.getItem("sb-glkzjciuoqdcfkkavioj-auth-token");
+    const session = raw ? JSON.parse(raw) : null;
+    return session?.access_token || null;
+  } catch {
+    return null;
+  }
+}
+
+function getMonitorSessionId() {
+  const key = "cq_monitor_session";
+  try {
+    let id = sessionStorage.getItem(key);
+    if (!id) {
+      id = typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      sessionStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return "session-unavailable";
+  }
+}
+
+function makeEventId() {
+  return typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `evt-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export function reportAppEvent({
   eventName = "app_error",
@@ -29,16 +61,26 @@ export function reportAppEvent({
     app_version: APP_VERSION,
     session_id: getMonitorSessionId(),
     metadata: {
+      event_id: makeEventId(),
+      captured_at: new Date().toISOString(),
       online: typeof navigator !== "undefined" ? navigator.onLine : null,
       language: typeof navigator !== "undefined" ? navigator.language || null : null,
+      user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+      platform: typeof navigator !== "undefined" ? navigator.platform : null,
+      viewport: { width: window.innerWidth || null, height: window.innerHeight || null },
+      timezone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } })(),
       ...metadata,
     },
   };
 
-  // Use the native fetch captured before instrumentation to prevent monitoring recursion.
+  const token = readMonitorAuth();
+  const headers = { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  // Use the original fetch so monitoring cannot report its own delivery failures.
   void nativeFetch(MONITOR_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+    headers,
     body: JSON.stringify(payload),
     keepalive: true,
   }).then((response) => {
@@ -46,22 +88,6 @@ export function reportAppEvent({
   }).catch((error) => {
     console.warn("[CrediQ Monitoring] Event delivery failed:", error?.message || "Unknown error");
   });
-}
-
-function getMonitorSessionId() {
-  const key = "cq_monitor_session";
-  try {
-    let id = sessionStorage.getItem(key);
-    if (!id) {
-      id = typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      sessionStorage.setItem(key, id);
-    }
-    return id;
-  } catch {
-    return "session-unavailable";
-  }
 }
 
 function safeEndpoint(input) {
@@ -85,12 +111,21 @@ function classifyHttpFailure(status, bodyText = "") {
   return "HTTP_ERROR";
 }
 
+function extractResponseDetails(response, bodyText) {
+  let parsed = {};
+  try { parsed = JSON.parse(bodyText); } catch {}
+  return {
+    response_message: parsed?.message || parsed?.msg || parsed?.error_description || parsed?.error || null,
+    response_code: parsed?.code || parsed?.error_code || null,
+    request_id: response.headers.get("x-request-id") || response.headers.get("sb-request-id") || response.headers.get("cf-ray") || null,
+  };
+}
+
 export function installGlobalMonitoring() {
   if (typeof window === "undefined" || installed) return;
   installed = true;
 
   window.addEventListener("error", (event) => {
-    // Resource loading errors do not reach window.onerror.
     if (event.target && event.target !== window) {
       const target = event.target;
       const source = target.src || target.href || "";
@@ -101,7 +136,11 @@ export function installGlobalMonitoring() {
         feature: "resource_loading",
         errorCode: "RESOURCE_LOAD_FAILED",
         errorMessage: `Failed to load ${String(target.tagName || "resource").toLowerCase()}`,
-        metadata: endpoint,
+        metadata: {
+          ...endpoint,
+          resource_tag: String(target.tagName || "unknown").toLowerCase(),
+          resource_source: String(source || "").slice(0, 500),
+        },
       });
     }
   }, true);
@@ -110,14 +149,19 @@ export function installGlobalMonitoring() {
     const now = Date.now();
     if (now - lastGlobalErrorAt > 250) {
       lastGlobalErrorAt = now;
-      const endpoint = safeEndpoint(source || window.location.href);
       reportAppEvent({
         eventName: "app_uncaught_error",
         severity: "critical",
         feature: "frontend",
         errorCode: error?.name || "UNCAUGHT_ERROR",
         errorMessage: error?.message || String(message || "Unknown JavaScript error"),
-        metadata: { ...endpoint, line: line || null, column: column || null },
+        metadata: {
+          script_source: String(source || "").slice(0, 500) || null,
+          line: line || null,
+          column: column || null,
+          stack: error?.stack ? String(error.stack).slice(0, 6000) : null,
+          cross_origin_details_hidden: !error && String(message || "").toLowerCase().includes("script error"),
+        },
       });
     }
     return false;
@@ -131,10 +175,12 @@ export function installGlobalMonitoring() {
       feature: "frontend",
       errorCode: reason?.name || "UNHANDLED_REJECTION",
       errorMessage: reason?.message || String(reason || "Unhandled promise rejection"),
+      metadata: {
+        stack: reason?.stack ? String(reason.stack).slice(0, 6000) : null,
+      },
     });
   });
 
-  // Observe HTTP failures from Supabase, AI providers, payment services and other fetch APIs.
   const originalFetch = window.fetch.bind(window);
   window.fetch = async (...args) => {
     const input = args[0];
@@ -145,32 +191,48 @@ export function installGlobalMonitoring() {
 
     try {
       const response = await originalFetch(...args);
+      const isKeyWorkflow = /\/auth\/v1\/(signup|token)|\/rest\/v1\/rpc\/|^\/api\//.test(endpoint.path);
+      if (response.ok && isKeyWorkflow && endpoint.path !== "/functions/v1/app-monitor") {
+        reportAppEvent({
+          eventName: "app_http_success",
+          severity: "info",
+          feature: endpoint.host.includes("supabase") ? "supabase_api" : "application_api",
+          metadata: {
+            ...endpoint,
+            method,
+            http_status: response.status,
+            duration_ms: Date.now() - startedAt,
+            outcome: "success",
+          },
+        });
+      }
       if (!response.ok && endpoint.path !== "/functions/v1/app-monitor") {
         void (async () => {
           let bodyText = "";
           try { bodyText = await response.clone().text(); } catch {}
           const errorCode = classifyHttpFailure(response.status, bodyText);
+          const details = extractResponseDetails(response, bodyText);
           reportAppEvent({
             eventName: "app_http_error",
             severity: response.status >= 500 || response.status === 429 || errorCode === "API_QUOTA_EXCEEDED" ? "critical" : "warning",
             feature: endpoint.host.includes("supabase") ? "supabase_api" : "external_api",
             errorCode,
-            errorMessage: `HTTP ${response.status} from ${endpoint.host}`,
+            errorMessage: details.response_message || `HTTP ${response.status} from ${endpoint.host}`,
             metadata: {
               ...endpoint,
               method,
               http_status: response.status,
               duration_ms: Date.now() - startedAt,
               quota_related: errorCode === "API_QUOTA_EXCEEDED" || errorCode === "RATE_LIMIT_OR_QUOTA",
+              request_id: details.request_id,
+              provider_error_code: details.response_code,
+              response_message: details.response_message,
             },
           });
         })();
       }
       return response;
     } catch (error) {
-      // Mobile connections can briefly drop while a request is in flight.
-      // Retry safe reads once before reporting a critical network failure.
-      // Never retry writes, aborted requests, or the monitoring endpoint itself.
       const isSafeRead = method === "GET" || method === "HEAD";
       const canRetry = isSafeRead &&
         endpoint.path !== "/functions/v1/app-monitor" &&
@@ -208,7 +270,7 @@ export function installGlobalMonitoring() {
           eventName: "app_network_error",
           severity: "critical",
           feature: "network",
-          errorCode: "FETCH_FAILED",
+          errorCode: error?.name === "AbortError" ? "REQUEST_ABORTED" : "FETCH_FAILED",
           errorMessage: error?.message || "Network request failed",
           metadata: {
             ...endpoint,

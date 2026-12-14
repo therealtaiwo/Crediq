@@ -601,16 +601,16 @@ export default function StudyScreen({
       });
     } catch {}
 
-    // One-time cache bust for non-Physics JAMB topics so students get the new syllabus-aligned lessons
+    // One-time cache bust for all JAMB & JUPEB topics so students get the latest curriculum & clean rendering
     try {
-      if (activeTrack === "JAMB" && !localStorage.getItem("cq_jamb_v2_cache_cleared")) {
+      if (!localStorage.getItem("cq_all_lessons_v3_cleared")) {
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
-          if (k && k.includes("JAMB") && !k.includes("Physics") && (k.includes("notes") || k.includes("slide"))) {
+          if (k && (k.includes("notes") || k.includes("slide")) && (k.includes("JAMB") || k.includes("JUPEB"))) {
             localStorage.removeItem(k);
           }
         }
-        localStorage.setItem("cq_jamb_v2_cache_cleared", "1");
+        localStorage.setItem("cq_all_lessons_v3_cleared", "1");
       }
     } catch {}
 

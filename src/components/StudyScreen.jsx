@@ -601,6 +601,19 @@ export default function StudyScreen({
       });
     } catch {}
 
+    // One-time cache bust for non-Physics JAMB topics so students get the new syllabus-aligned lessons
+    try {
+      if (activeTrack === "JAMB" && !localStorage.getItem("cq_jamb_v2_cache_cleared")) {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (k && k.includes("JAMB") && !k.includes("Physics") && (k.includes("notes") || k.includes("slide"))) {
+            localStorage.removeItem(k);
+          }
+        }
+        localStorage.setItem("cq_jamb_v2_cache_cleared", "1");
+      }
+    } catch {}
+
     // Instant 0ms open if notes are already cached locally!
     const cacheKey = getNotesCacheKey(activeTrack, selectedSubject, topic.id, "textbook");
     let cachedNotes = null;

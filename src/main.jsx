@@ -6,6 +6,22 @@ import { installGlobalMonitoring } from './services/monitoring.js'
 
 installGlobalMonitoring();
 
+// Recover once when Vite reports a missing lazy-loaded module after deployment.
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  const key = 'cq_chunk_reload_at';
+  const now = Date.now();
+  try {
+    const previous = Number(sessionStorage.getItem(key) || 0);
+    if (now - previous > 30_000) {
+      sessionStorage.setItem(key, String(now));
+      window.location.reload();
+      return;
+    }
+  } catch {}
+  console.error('[CrediQ] Module preload failed; automatic reload was rate-limited.', event.payload);
+});
+
 const FounderHQScreen = lazy(() => import('./components/FounderHQScreen.jsx'));
 const isFounderRoute =
   typeof window !== 'undefined' &&

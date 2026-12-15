@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
 import React, { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -724,7 +725,7 @@ export function QScreenCoach({ screenId = "home", userName = "" }) {
   const [open, setOpen] = useState(() => {
     if (!steps.length) return false;
     try {
-      return localStorage.getItem(storageKey) !== "1";
+      return safeLocalStorage.getItem(storageKey) !== "1";
     } catch {
       return false;
     }
@@ -777,7 +778,7 @@ export function QScreenCoach({ screenId = "home", userName = "" }) {
 
   const finishTour = () => {
     try {
-      localStorage.setItem(storageKey, "1");
+      safeLocalStorage.setItem(storageKey, "1");
     } catch {}
     setOpen(false);
   };

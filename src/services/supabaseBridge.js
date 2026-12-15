@@ -1,4 +1,4 @@
-import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
+import { safeLocalStorage } from "../utils/safeStorage.js";
 /**
  * CrediQ — Supabase Frontend Bridge (`src/services/supabaseBridge.js`)
  *

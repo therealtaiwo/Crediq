@@ -1054,7 +1054,7 @@ export default function ProfileNewScreen({
                 2. Monthly Student Pass
               </h3>
               <p style={{ fontSize: "13.5px", color: "#56645E", lineHeight: 1.48 }}>
-                CrediQ Pass (₦700/month Single Exam · ₦900/month Dual Exam Combo) provides 30 days of full access via Paystack with no automatic recurring debit.
+                CrediQ Pass starts at ₦690 for one exam or ₦890 for both exams (Standard). Pro is ₦990 for one exam or ₦1,190 for both. Each pass lasts 30 days and does not renew automatically.
               </p>
             </div>
 
@@ -1127,7 +1127,7 @@ export default function ProfileNewScreen({
     const tierFeatures =
       selectedTier === "pro"
         ? [
-            "Unlimited Q AI Breakdowns & 24/7 Q Tutor Chat",
+            "Up to 60 Q AI Breakdowns / day & Q Tutor Chat",
             "30 JUPEB Theory Photo & Essay Markings / month",
             "Unlimited Full 180-Q UTME & JUPEB Mocks",
             "Unlimited Weak-Topic Drills + VIP King Badge",

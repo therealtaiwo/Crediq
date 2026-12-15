@@ -1,4 +1,4 @@
-import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
+import { safeLocalStorage } from "../utils/safeStorage.js";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {

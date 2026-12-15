@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
 /**
  * CrediQ — Zero-Bandwidth Native Supabase Client (Auth + PostgREST + RPC + Edge Functions)
  * Connects directly to the existing CREDIQ Supabase project (glkzjciuoqdcfkkavioj).
@@ -37,7 +38,7 @@ const authListeners = new Set();
 function readStoredSession() {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = safeLocalStorage.getItem(SESSION_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -48,9 +49,9 @@ function writeStoredSession(session) {
   if (typeof window === "undefined") return;
   try {
     if (!session) {
-      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      safeLocalStorage.removeItem(SESSION_STORAGE_KEY);
     } else {
-      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+      safeLocalStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     }
   } catch {}
 }
@@ -144,7 +145,7 @@ async function checkUrlHashForOAuthSession() {
       queryParams.get("error");
     if (oauthErr) {
       try {
-        window.sessionStorage.setItem("cq_oauth_error", decodeURIComponent(oauthErr.replace(/\+/g, " ")));
+        safeSessionStorage.setItem("cq_oauth_error", decodeURIComponent(oauthErr.replace(/\+/g, " ")));
       } catch {}
       window.history.replaceState(null, "", window.location.pathname);
       return null;

@@ -1,4 +1,4 @@
-import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
+import { safeLocalStorage } from "../utils/safeStorage.js";
 import { supabase } from "../config/supabase";
 
 const PREFS_KEY = "cq_notification_prefs_v1";

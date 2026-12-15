@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
 import React, { useMemo, useState } from "react";
 import {
   GoldStarIcon,
@@ -179,21 +180,21 @@ export default function ProfileNewScreen({
   // Persistent Settings state
   const [voiceSpeed, setVoiceSpeed] = useState(() => {
     try {
-      return Number(localStorage.getItem("cq_voice_rate")) || 1.0;
+      return Number(safeLocalStorage.getItem("cq_voice_rate")) || 1.0;
     } catch {
       return 1.0;
     }
   });
   const [reminderSlot, setReminderSlot] = useState(() => {
     try {
-      return localStorage.getItem("cq_reminder_slot") || "20:00";
+      return safeLocalStorage.getItem("cq_reminder_slot") || "20:00";
     } catch {
       return "20:00";
     }
   });
   const [soundEffects, setSoundEffects] = useState(() => {
     try {
-      return localStorage.getItem("cq_sound_fx") !== "0";
+      return safeLocalStorage.getItem("cq_sound_fx") !== "0";
     } catch {
       return true;
     }
@@ -248,7 +249,7 @@ export default function ProfileNewScreen({
 
   const pendingPaystackRef = useMemo(() => {
     try {
-      return localStorage.getItem("cq_pending_ref") || "";
+      return safeLocalStorage.getItem("cq_pending_ref") || "";
     } catch {
       return "";
     }
@@ -478,14 +479,14 @@ export default function ProfileNewScreen({
     const handleSaveVoiceSpeed = (spd) => {
       setVoiceSpeed(spd);
       try {
-        localStorage.setItem("cq_voice_rate", String(spd));
+        safeLocalStorage.setItem("cq_voice_rate", String(spd));
       } catch {}
     };
 
     const handleSaveReminderSlot = (slot) => {
       setReminderSlot(slot);
       try {
-        localStorage.setItem("cq_reminder_slot", slot);
+        safeLocalStorage.setItem("cq_reminder_slot", slot);
       } catch {}
     };
 
@@ -493,15 +494,15 @@ export default function ProfileNewScreen({
       const next = !soundEffects;
       setSoundEffects(next);
       try {
-        localStorage.setItem("cq_sound_fx", next ? "1" : "0");
+        safeLocalStorage.setItem("cq_sound_fx", next ? "1" : "0");
       } catch {}
     };
 
     const handleResetQCoachTips = () => {
       try {
         ["home", "study", "tests", "progress"].forEach((s) => {
-          localStorage.removeItem(`cq_qtour_seen_${s}_v3`);
-          localStorage.removeItem(`cq_qcoach_seen_${s}_v2`);
+          safeLocalStorage.removeItem(`cq_qtour_seen_${s}_v3`);
+          safeLocalStorage.removeItem(`cq_qcoach_seen_${s}_v2`);
         });
         setTipsResetDone(true);
       } catch {}

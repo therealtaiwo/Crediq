@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from "./utils/safeStorage.js";
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -12,9 +13,9 @@ window.addEventListener('vite:preloadError', (event) => {
   const key = 'cq_chunk_reload_at';
   const now = Date.now();
   try {
-    const previous = Number(sessionStorage.getItem(key) || 0);
+    const previous = Number(safeSessionStorage.getItem(key) || 0);
     if (now - previous > 30_000) {
-      sessionStorage.setItem(key, String(now));
+      safeSessionStorage.setItem(key, String(now));
       window.location.reload();
       return;
     }
@@ -29,7 +30,7 @@ const isFounderRoute =
 
 // Apply saved theme immediately before first paint (zero white flash!)
 try {
-  const savedMode = localStorage.getItem('cq_theme_mode') || 'light';
+  const savedMode = safeLocalStorage.getItem('cq_theme_mode') || 'light';
   const prefersDark =
     window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const resolved = savedMode === 'dark' || (savedMode === 'system' && prefersDark) ? 'dark' : 'light';

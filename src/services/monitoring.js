@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config/supabase.js";
 
 const APP_VERSION = import.meta.env?.VITE_APP_VERSION || "web";
@@ -8,7 +9,7 @@ let lastGlobalErrorAt = 0;
 
 function readMonitorAuth() {
   try {
-    const raw = localStorage.getItem("sb-glkzjciuoqdcfkkavioj-auth-token");
+    const raw = safeLocalStorage.getItem("sb-glkzjciuoqdcfkkavioj-auth-token");
     const session = raw ? JSON.parse(raw) : null;
     return session?.access_token || null;
   } catch {
@@ -19,12 +20,12 @@ function readMonitorAuth() {
 function getMonitorSessionId() {
   const key = "cq_monitor_session";
   try {
-    let id = sessionStorage.getItem(key);
+    let id = safeSessionStorage.getItem(key);
     if (!id) {
       id = typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
         : `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      sessionStorage.setItem(key, id);
+      safeSessionStorage.setItem(key, id);
     }
     return id;
   } catch {

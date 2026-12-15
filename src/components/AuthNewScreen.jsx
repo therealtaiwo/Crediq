@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import supabase from "../config/supabase";
@@ -76,9 +77,9 @@ export default function AuthNewScreen({
 
   useEffect(() => {
     try {
-      const oauthErr = sessionStorage.getItem("cq_oauth_error");
+      const oauthErr = safeSessionStorage.getItem("cq_oauth_error");
       if (oauthErr) {
-        sessionStorage.removeItem("cq_oauth_error");
+        safeSessionStorage.removeItem("cq_oauth_error");
         setError(oauthErr);
       }
     } catch {}
@@ -90,7 +91,7 @@ export default function AuthNewScreen({
     setGoogleLoading(true);
     try {
       if (user?.isGuest && user?.onboarded && user?.subjectsByTrack) {
-        localStorage.setItem(
+        safeLocalStorage.setItem(
           "cq_pending_guest_plan",
           JSON.stringify({
             name: capturedName || user.name || "Scholar",
@@ -147,7 +148,7 @@ export default function AuthNewScreen({
     setLoading(true);
     try {
       if (mode === "signup") {
-        const referredBy = localStorage.getItem("cq_ref") || null;
+        const referredBy = safeLocalStorage.getItem("cq_ref") || null;
         const { data, error: signUpErr } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -168,7 +169,7 @@ export default function AuthNewScreen({
             );
           }
           const syncedPaths = await syncGuestPathsIfPresent(sbUser.id, effectiveName);
-          if (referredBy) localStorage.removeItem("cq_ref");
+          if (referredBy) safeLocalStorage.removeItem("cq_ref");
           onAuth({
             ...(userData || {}),
             ...(syncedPaths || {}),
@@ -195,7 +196,7 @@ export default function AuthNewScreen({
 
         let userData = await loadLearnerFullState(sbUser);
         if (!userData) {
-          const referredBy = localStorage.getItem("cq_ref") || null;
+          const referredBy = safeLocalStorage.getItem("cq_ref") || null;
           userData = await createLearnerProfileInSupabase(
             sbUser,
             sbUser.user_metadata?.full_name || effectiveName,

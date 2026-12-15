@@ -1,3 +1,4 @@
+import { safeLocalStorage } from "../utils/safeStorage.js";
 // ─── CREDIQ NBS v1.5 — RULE-BASED NEXT BEST SESSION & SMART ORCHESTRATION ──
 // Source: CrediQ_NBS_v1_Implementation_Brief.docx + Product & Pedagogy Upgrades
 // Pure, lightweight rule-based engine. No AI calls, no new tables, no mixed exam scores.
@@ -145,7 +146,7 @@ const STUDIED_AWAITING_PRACTICE_KEY = "cq_studied_awaiting_practice_v1";
 export function readStudiedAwaitingPractice() {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(STUDIED_AWAITING_PRACTICE_KEY);
+    const raw = safeLocalStorage.getItem(STUDIED_AWAITING_PRACTICE_KEY);
     const list = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return [];
     const now = Date.now();
@@ -171,7 +172,7 @@ export function recordCompletedStudyTopic({ exam = "JUPEB", subject, topicId = n
       topicTitle,
       completedAt: Date.now(),
     });
-    window.localStorage.setItem(STUDIED_AWAITING_PRACTICE_KEY, JSON.stringify(list.slice(0, 8)));
+    safeLocalStorage.setItem(STUDIED_AWAITING_PRACTICE_KEY, JSON.stringify(list.slice(0, 8)));
   } catch {}
 }
 
@@ -183,14 +184,14 @@ export function clearStudiedAwaitingPractice(subject, exam = null) {
       if (exam && t.exam && t.exam !== exam) return true;
       return false;
     });
-    window.localStorage.setItem(STUDIED_AWAITING_PRACTICE_KEY, JSON.stringify(list));
+    safeLocalStorage.setItem(STUDIED_AWAITING_PRACTICE_KEY, JSON.stringify(list));
   } catch {}
 }
 
 export function readUnfinishedTasks() {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(UNFINISHED_TASKS_KEY);
+    const raw = safeLocalStorage.getItem(UNFINISHED_TASKS_KEY);
     const list = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return [];
     const now = Date.now();
@@ -210,7 +211,7 @@ export function recordUnfinishedTask(task) {
       key,
       updatedAt: Date.now(),
     });
-    window.localStorage.setItem(UNFINISHED_TASKS_KEY, JSON.stringify(list.slice(0, 10)));
+    safeLocalStorage.setItem(UNFINISHED_TASKS_KEY, JSON.stringify(list.slice(0, 10)));
   } catch {}
 }
 
@@ -221,7 +222,7 @@ export function clearUnfinishedTask(keyOrMatch) {
       if (typeof keyOrMatch === "string") return t.key !== keyOrMatch;
       return !(t.subject === keyOrMatch.subject && (t.topicId === keyOrMatch.topicId || t.topicTitle === keyOrMatch.topicTitle));
     });
-    window.localStorage.setItem(UNFINISHED_TASKS_KEY, JSON.stringify(list));
+    safeLocalStorage.setItem(UNFINISHED_TASKS_KEY, JSON.stringify(list));
   } catch {}
 }
 

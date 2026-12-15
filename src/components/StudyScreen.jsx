@@ -1,3 +1,4 @@
+import { safeLocalStorage } from "../utils/safeStorage.js";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {
@@ -156,7 +157,7 @@ function QVoiceStudyPill({ textToRead = "", topicTitle = "" }) {
     }
     let rate = 1.0;
     try {
-      rate = Number(localStorage.getItem("cq_voice_rate")) || 1.0;
+      rate = Number(safeLocalStorage.getItem("cq_voice_rate")) || 1.0;
     } catch {}
     window.speechSynthesis.cancel();
     const spokenText = prepareTextForQVoice(textToRead);
@@ -487,7 +488,7 @@ export default function StudyScreen({
     if (!activeTopicFlow) return;
     const cacheKey = getNotesCacheKey(activeTrack, selectedSubject, activeTopicFlow.topic.id, "understanding");
     try {
-      const cached = localStorage.getItem(cacheKey);
+      const cached = safeLocalStorage.getItem(cacheKey);
       if (cached && cached.length > 120) {
         setActiveTopicFlow((prev) =>
           prev ? { ...prev, simpleAiNotes: cached, slideIdx: 0 } : prev
@@ -513,7 +514,7 @@ export default function StudyScreen({
         ]);
         if (res?.text) {
           try {
-            localStorage.setItem(cacheKey, res.text);
+            safeLocalStorage.setItem(cacheKey, res.text);
           } catch {}
           setActiveTopicFlow((prev) =>
             prev ? { ...prev, simpleAiNotes: res.text, slideIdx: 0 } : prev
@@ -562,13 +563,13 @@ export default function StudyScreen({
 
   const saveSlideProgress = (track, sub, topicId, idx) => {
     try {
-      localStorage.setItem(getSlideStorageKey(track, sub, topicId), String(idx));
+      safeLocalStorage.setItem(getSlideStorageKey(track, sub, topicId), String(idx));
     } catch {}
   };
 
   const loadSavedSlideIdx = (track, sub, topicId) => {
     try {
-      const raw = localStorage.getItem(getSlideStorageKey(track, sub, topicId));
+      const raw = safeLocalStorage.getItem(getSlideStorageKey(track, sub, topicId));
       const n = Number(raw);
       return Number.isFinite(n) && n >= 0 ? n : 0;
     } catch {
@@ -606,14 +607,14 @@ export default function StudyScreen({
 
     // One-time cache bust for all JAMB & JUPEB topics so students get the latest curriculum & clean rendering
     try {
-      if (!localStorage.getItem("cq_all_lessons_v3_cleared")) {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const k = localStorage.key(i);
+      if (!safeLocalStorage.getItem("cq_all_lessons_v3_cleared")) {
+        for (let i = safeLocalStorage.length - 1; i >= 0; i--) {
+          const k = safeLocalStorage.key(i);
           if (k && (k.includes("notes") || k.includes("slide")) && (k.includes("JAMB") || k.includes("JUPEB"))) {
-            localStorage.removeItem(k);
+            safeLocalStorage.removeItem(k);
           }
         }
-        localStorage.setItem("cq_all_lessons_v3_cleared", "1");
+        safeLocalStorage.setItem("cq_all_lessons_v3_cleared", "1");
       }
     } catch {}
 
@@ -621,7 +622,7 @@ export default function StudyScreen({
     const cacheKey = getNotesCacheKey(activeTrack, selectedSubject, topic.id, "textbook");
     let cachedNotes = null;
     try {
-      const rawCached = localStorage.getItem(cacheKey);
+      const rawCached = safeLocalStorage.getItem(cacheKey);
       if (rawCached && rawCached.length > 120) cachedNotes = rawCached;
     } catch {}
 
@@ -682,7 +683,7 @@ export default function StudyScreen({
         }
         if (loadedNotes) {
           try {
-            localStorage.setItem(cacheKey, loadedNotes);
+            safeLocalStorage.setItem(cacheKey, loadedNotes);
           } catch {}
         }
       } catch {}

@@ -1,3 +1,4 @@
+import { safeLocalStorage } from "../utils/safeStorage.js";
 import { supabase } from "../config/supabase";
 
 const PREFS_KEY = "cq_notification_prefs_v1";
@@ -13,7 +14,7 @@ export const DEFAULT_NOTIFICATION_PREFS = {
 export function readNotificationPrefs() {
   if (typeof window === "undefined") return { ...DEFAULT_NOTIFICATION_PREFS };
   try {
-    const raw = window.localStorage.getItem(PREFS_KEY);
+    const raw = safeLocalStorage.getItem(PREFS_KEY);
     return raw ? { ...DEFAULT_NOTIFICATION_PREFS, ...JSON.parse(raw) } : { ...DEFAULT_NOTIFICATION_PREFS };
   } catch {
     return { ...DEFAULT_NOTIFICATION_PREFS };
@@ -23,7 +24,7 @@ export function readNotificationPrefs() {
 export function saveLocalNotificationPrefs(prefs) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(PREFS_KEY, JSON.stringify({ ...DEFAULT_NOTIFICATION_PREFS, ...prefs }));
+    safeLocalStorage.setItem(PREFS_KEY, JSON.stringify({ ...DEFAULT_NOTIFICATION_PREFS, ...prefs }));
   } catch {}
 }
 

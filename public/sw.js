@@ -17,7 +17,6 @@ self.addEventListener("install", (event) => {
       .open(CACHE_NAME)
       .then((cache) =>
         cache.addAll([
-          "/",
           "/manifest.json",
           "/favicon.svg",
           "/icons/icon-192.png",
@@ -71,27 +70,18 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/node_modules/");
   if (isLocalDev) return;
 
-  // Only apply cached SPA shell "/" to the root app route — NEVER hijack /about, /founder, /founder-hq, etc.!
-  const cleanPath = url.pathname.replace(/\/+$/, "");
-  const isRootAppRoute = cleanPath === "" || cleanPath === "/index.html";
-
+  // Never serve a cached HTML shell during normal navigation. A stale index.html
+  // can reference hashed JS chunks that a newer deployment has already removed.
+  // Fetch the current shell first; use a cached shell only as an offline fallback.
   if (request.mode === "navigate") {
+    const cleanPath = url.pathname.replace(/\\/+$/, "");
+    const isRootAppRoute = cleanPath === "" || cleanPath === "/index.html";
     if (!isRootAppRoute) return;
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match("/").then((cached) => {
-          const networkFetch = fetch(new Request(request, { cache: "no-store" }))
-            .then((response) => {
-              if (response && response.status === 200) {
-                cache.put("/", response.clone());
-              }
-              return response;
-            })
-            .catch(() => cached);
-          // Return cached app shell immediately if available; otherwise wait for network
-          return cached || networkFetch;
-        })
-      )
+      fetch(new Request(request, { cache: "no-store" })).catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match("/")) || Response.error();
+      })
     );
     return;
   }

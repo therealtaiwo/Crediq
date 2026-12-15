@@ -1,3 +1,4 @@
+import { safeLocalStorage } from "../utils/safeStorage.js";
 /**
  * CrediQ — Supabase Frontend Bridge (`src/services/supabaseBridge.js`)
  *
@@ -34,7 +35,7 @@ function isFounderEmail(email) {
 export function getStoredActiveTrack() {
   if (typeof window === "undefined") return null;
   try {
-    const val = window.localStorage.getItem(ACTIVE_TRACK_STORAGE_KEY);
+    const val = safeLocalStorage.getItem(ACTIVE_TRACK_STORAGE_KEY);
     return val === "JAMB" || val === "JUPEB" ? val : null;
   } catch {
     return null;
@@ -45,7 +46,7 @@ export function setStoredActiveTrack(track) {
   if (typeof window === "undefined") return;
   try {
     if (track === "JAMB" || track === "JUPEB") {
-      window.localStorage.setItem(ACTIVE_TRACK_STORAGE_KEY, track);
+      safeLocalStorage.setItem(ACTIVE_TRACK_STORAGE_KEY, track);
     }
   } catch {}
 }
@@ -475,7 +476,7 @@ export async function loadLearnerFullState(authUser) {
     }
   }
 
-  // Read extra user preferences saved in localStorage / profile metadata
+  // Read extra user preferences saved in safeLocalStorage / profile metadata
   const extraMeta = readLocalProfileExtras(uid);
 
   const onboarded = Boolean(
@@ -525,7 +526,7 @@ function getExtrasStorageKey(uid) {
 export function readLocalProfileExtras(uid) {
   if (typeof window === "undefined" || !uid) return {};
   try {
-    const raw = window.localStorage.getItem(getExtrasStorageKey(uid));
+    const raw = safeLocalStorage.getItem(getExtrasStorageKey(uid));
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -537,7 +538,7 @@ export function writeLocalProfileExtras(uid, updates = {}) {
   try {
     const current = readLocalProfileExtras(uid);
     const merged = { ...current, ...updates };
-    window.localStorage.setItem(getExtrasStorageKey(uid), JSON.stringify(merged));
+    safeLocalStorage.setItem(getExtrasStorageKey(uid), JSON.stringify(merged));
   } catch {}
 }
 

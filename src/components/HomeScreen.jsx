@@ -1,3 +1,4 @@
+import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
 import React, { useMemo, useState } from "react";
 import {
   BellOutlineIcon,
@@ -54,7 +55,7 @@ export default function HomeScreen({
   );
   const [readIds, setReadIds] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem("cq_notif_read_v1") || "[]");
+      return JSON.parse(safeLocalStorage.getItem("cq_notif_read_v1") || "[]");
     } catch {
       return [];
     }
@@ -85,7 +86,7 @@ export default function HomeScreen({
     const allIds = notifications.map((n) => n.id);
     setReadIds(allIds);
     try {
-      localStorage.setItem("cq_notif_read_v1", JSON.stringify(allIds));
+      safeLocalStorage.setItem("cq_notif_read_v1", JSON.stringify(allIds));
     } catch {}
   };
 
@@ -95,7 +96,7 @@ export default function HomeScreen({
       const res = await enableStudyNotifications(user?.uid, { studyHourWat: 19, streakSaver: true });
       setPushPerm(Notification.permission);
       if (res?.ok) {
-        localStorage.setItem("cq_notif_scheduled", String(Date.now()));
+        safeLocalStorage.setItem("cq_notif_scheduled", String(Date.now()));
         if (onOpenNotifications) onOpenNotifications();
       }
     } catch {}

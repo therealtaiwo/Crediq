@@ -1,4 +1,4 @@
-import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage.js";
+import { safeLocalStorage } from "../utils/safeStorage.js";
 import React, { useMemo, useState } from "react";
 import {
   BellOutlineIcon,

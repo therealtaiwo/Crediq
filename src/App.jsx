@@ -15505,6 +15505,34 @@ export default function App() {
         </div>
       </div>
 
+      {screen!=="exam"&&(
+        <a
+          href="https://wa.me/2348028278538"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Message Taiwo on WhatsApp"
+          aria-label="Message Taiwo on WhatsApp"
+          style={{
+            position:"fixed",
+            bottom:isMain?86:20,
+            right:16,
+            zIndex:90,
+            width:40,
+            height:40,
+            borderRadius:"50%",
+            background:"#25D366",
+            color:"#FFFFFF",
+            display:"flex",
+            alignItems:"center",
+            justifyContent:"center",
+            boxShadow:"0 4px 14px rgba(11,70,68,0.28)",
+            textDecoration:"none",
+          }}
+        >
+          <MessageCircle size={20} strokeWidth={2.3}/>
+        </a>
+      )}
+
       {isMain&&<BottomNav active={screen} onChange={navChange} T={T}/>}
     </>
   );

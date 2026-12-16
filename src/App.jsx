@@ -3054,6 +3054,15 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
           </button>
         )}
 
+        <a
+          href="https://wa.me/2348028278538?text=Hi%20Taiwo%2C%20I%20need%20help%20with%20CrediQ%20payment"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{display:"block",width:"100%",textAlign:"center",padding:"4px 0 6px",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:600,textDecoration:"none"}}
+        >
+          Payment issue? <span style={{color:"#16684A",fontWeight:700}}>Message Taiwo on WhatsApp</span>
+        </a>
+
         <button onClick={onClose} style={{width:"100%",padding:"8px 0",border:"none",background:"transparent",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:13,fontWeight:600,cursor:"pointer"}}>
           Maybe later
         </button>
@@ -15522,31 +15531,31 @@ export default function App() {
         </div>
       </div>
 
-      {screen!=="exam"&&(
+      {(screen==="setup"||screen==="analytics"||screen==="profile")&&(
         <a
           href="https://wa.me/2348028278538"
           target="_blank"
           rel="noopener noreferrer"
-          title="Message Taiwo on WhatsApp"
-          aria-label="Message Taiwo on WhatsApp"
+          title="Need help? Message Taiwo on WhatsApp"
+          aria-label="Need help? Message Taiwo on WhatsApp"
           style={{
             position:"fixed",
-            bottom:isMain?86:20,
+            top:14,
             right:16,
-            zIndex:90,
-            width:40,
-            height:40,
+            zIndex:80,
+            width:34,
+            height:34,
             borderRadius:"50%",
-            background:"#25D366",
-            color:"#FFFFFF",
+            background:dark?"rgba(255,252,243,0.08)":"rgba(11,70,68,0.07)",
+            border:dark?"1px solid rgba(255,252,243,0.14)":"1px solid rgba(11,70,68,0.14)",
+            color:dark?"#FFFCF3":"#0B4644",
             display:"flex",
             alignItems:"center",
             justifyContent:"center",
-            boxShadow:"0 4px 14px rgba(11,70,68,0.28)",
             textDecoration:"none",
           }}
         >
-          <MessageCircle size={20} strokeWidth={2.3}/>
+          <MessageCircle size={16} strokeWidth={2.2}/>
         </a>
       )}
 

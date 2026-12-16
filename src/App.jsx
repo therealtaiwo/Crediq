@@ -7079,6 +7079,14 @@ function AiTutorButton({user,question,questionId,studentAnswer,onUpgrade,T,remai
           if(onUpgrade){onUpgrade("ai_tutor_stuck");}else{setState("paywall-tease");}
           return;
         }
+        // Server-side Supabase check so clearing localStorage cannot bypass the 3/day cap
+        const {data:usageRows}=await supabase.from("ai_tutor_usage").select("usage_count").eq("learner_id",uid).eq("usage_date",todayStr).limit(1);
+        const serverUsed=Number(usageRows?.[0]?.usage_count||0);
+        if(serverUsed>=3&&!usedIds.includes(qKey)){
+          setRemainingToday&&setRemainingToday(0);
+          if(onUpgrade){onUpgrade("ai_tutor_stuck");}else{setState("paywall-tease");}
+          return;
+        }
       }catch{}
     }
     setState("loading");
@@ -7093,8 +7101,12 @@ function AiTutorButton({user,question,questionId,studentAnswer,onUpgrade,T,remai
           const raw=localStorage.getItem(quotaKey);
           const parsed=raw?JSON.parse(raw):null;
           const usedIds=(parsed&&parsed.date===todayStr&&Array.isArray(parsed.ids))?parsed.ids:[];
-          if(qKey&&!usedIds.includes(qKey))usedIds.push(qKey);
+          const isNewForDay=qKey&&!usedIds.includes(qKey);
+          if(isNewForDay)usedIds.push(qKey);
           localStorage.setItem(quotaKey,JSON.stringify({date:todayStr,ids:usedIds}));
+          if(result.cached&&isNewForDay){
+            supabase.rpc("increment_ai_tutor_usage_v1",{p_usage_date:todayStr}).catch(()=>{});
+          }
           if(setRemainingToday)setRemainingToday(Math.max(0,3-usedIds.length));
         }catch{
           if(remainingToday!=null)setRemainingToday(r=>Math.max(0,(r||0)-1));

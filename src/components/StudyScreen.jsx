@@ -584,7 +584,7 @@ export default function StudyScreen({
       return;
     }
 
-    // Free-tier rule: 1 free Study class per day (whether cached or uncached)
+    // Free-tier rule: 1 free Study class per day (server-backed via Supabase auth metadata + local cache)
     if (!user?.isPremium) {
       try {
         const todayStr = new Date().toISOString().slice(0, 10);
@@ -596,7 +596,18 @@ export default function StudyScreen({
           onUpgrade?.("study-notes");
           return;
         }
+        const { supabase } = await import("../config/supabase");
+        const { data: authData } = await supabase.auth.getUser();
+        const meta = authData?.user?.user_metadata || {};
+        if (meta.free_study_day === todayStr && meta.free_study_topic && meta.free_study_topic !== currentTopicKey) {
+          localStorage.setItem(quotaKey, JSON.stringify({ date: todayStr, topicKey: meta.free_study_topic }));
+          onUpgrade?.("study-notes");
+          return;
+        }
         localStorage.setItem(quotaKey, JSON.stringify({ date: todayStr, topicKey: currentTopicKey }));
+        if (meta.free_study_day !== todayStr || meta.free_study_topic !== currentTopicKey) {
+          supabase.auth.updateUser({ data: { free_study_day: todayStr, free_study_topic: currentTopicKey } }).catch(() => {});
+        }
       } catch {}
     }
     setSelectedPrediction(null);

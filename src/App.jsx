@@ -7064,6 +7064,23 @@ function AiTutorButton({user,question,questionId,studentAnswer,onUpgrade,T,remai
   if(AI_TUTOR_EXCLUDED_TOPICS.includes(question.topic))return null;
 
   const handleTap=async()=>{
+    // Enforce 3 free Q Explainers per day for free users (whether cached or uncached)
+    const uid=user?.uid||"anon";
+    const qKey=String(questionId||question?.id||question?.q||"").slice(0,80);
+    const todayStr=new Date().toISOString().slice(0,10);
+    const quotaKey=`cq_free_explainers_${uid}`;
+    if(!user?.isPremium){
+      try{
+        const raw=localStorage.getItem(quotaKey);
+        const parsed=raw?JSON.parse(raw):null;
+        const usedIds=(parsed&&parsed.date===todayStr&&Array.isArray(parsed.ids))?parsed.ids:[];
+        if(usedIds.length>=3&&!usedIds.includes(qKey)){
+          setRemainingToday&&setRemainingToday(0);
+          if(onUpgrade){onUpgrade("ai_tutor_stuck");}else{setState("paywall-tease");}
+          return;
+        }
+      }catch{}
+    }
     setState("loading");
     const result=await getAiTutorExplanation({user,question,questionId,studentAnswer});
     if(result.text){
@@ -7071,15 +7088,22 @@ function AiTutorButton({user,question,questionId,studentAnswer,onUpgrade,T,remai
       setFollowUps(result.followUps||[]);
       setDelightLine(AI_TUTOR_DELIGHT_LINES[Math.floor(Math.random()*AI_TUTOR_DELIGHT_LINES.length)]);
       setState("shown");
-      if(!result.cached&&remainingToday!=null)setRemainingToday(r=>Math.max(0,(r||0)-1));
+      if(!user?.isPremium){
+        try{
+          const raw=localStorage.getItem(quotaKey);
+          const parsed=raw?JSON.parse(raw):null;
+          const usedIds=(parsed&&parsed.date===todayStr&&Array.isArray(parsed.ids))?parsed.ids:[];
+          if(qKey&&!usedIds.includes(qKey))usedIds.push(qKey);
+          localStorage.setItem(quotaKey,JSON.stringify({date:todayStr,ids:usedIds}));
+          if(setRemainingToday)setRemainingToday(Math.max(0,3-usedIds.length));
+        }catch{
+          if(remainingToday!=null)setRemainingToday(r=>Math.max(0,(r||0)-1));
+        }
+      }
     }
     else if(result.blocked==="daily-cap-reached"&&!user?.isPremium){
-      // Let them feel it was actually working before revealing the wall —
-      // don't block before they've even pressed the button. A believable
-      // "thinking" pause, then the explanation is framed as ready and
-      // waiting, not denied.
-      await new Promise(r=>setTimeout(r,1400));
-      setState("paywall-tease");
+      setRemainingToday&&setRemainingToday(0);
+      if(onUpgrade){onUpgrade("ai_tutor_stuck");}else{setState("paywall-tease");}
     }
     else{setBlockedReason(result.blocked);setState("blocked");}
   };
@@ -7296,7 +7320,7 @@ function TopicNotesButton({user,subject,topic,T,courseCode,courseName,courseDesc
     return(
       <div style={{marginTop:10,padding:16,borderRadius:18,background:"#FFFDF6",border:"1.5px solid #FAB008",textAlign:"center"}}>
         <div style={{fontSize:13.5,fontWeight:600,color:"#0B4644",lineHeight:1.45,marginBottom:12}}>
-          Deep syllabus chapters & simple explanations unlock with CrediQ Pass (₦700/mo).
+          Deep syllabus chapters & simple explanations unlock with CrediQ Pass (₦690/mo).
         </div>
         <button onClick={()=>onUpgrade&&onUpgrade("notes_paywall")} className="btn-press"
           style={{width:"100%",height:48,padding:"0 16px",borderRadius:14,border:"2px solid #0B4644",

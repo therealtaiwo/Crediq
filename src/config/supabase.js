@@ -154,14 +154,44 @@ async function checkUrlHashForOAuthSession() {
     const expires_in = Number(hashParams.get("expires_in") || 3600);
     if (!access_token) return null;
 
-    const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${access_token}`,
-      },
-    });
-    if (!userRes.ok) return null;
-    const user = await userRes.json();
+    // Immediately clean OAuth tokens from URL bar before any network call
+    try {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch {}
+
+    // Decode JWT payload as an instant fallback if /auth/v1/user is slow on mobile networks
+    let jwtUser = null;
+    try {
+      const b64 = access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const claims = JSON.parse(atob(b64));
+      if (claims?.sub) {
+        jwtUser = {
+          id: claims.sub,
+          email: claims.email || "",
+          user_metadata: claims.user_metadata || {},
+          app_metadata: claims.app_metadata || {},
+        };
+      }
+    } catch {}
+
+    let user = null;
+    try {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+      const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${access_token}`,
+        },
+        signal: ctrl?.signal,
+      });
+      if (timer) clearTimeout(timer);
+      if (userRes.ok) user = await userRes.json();
+    } catch {}
+
+    user = user || jwtUser;
+    if (!user) return null;
+
     const session = normalizeSession({
       access_token,
       refresh_token,
@@ -169,8 +199,6 @@ async function checkUrlHashForOAuthSession() {
       user,
     });
     writeStoredSession(session);
-    // Clean URL hash without page reload
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
     notifyAuthListeners("SIGNED_IN", session);
     return session;
   } catch {

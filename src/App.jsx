@@ -6678,7 +6678,7 @@ async function getTopicNotes({user,subject,topic,courseCode:explicitCourseCode,c
     if(cachedNotes)return{text:cachedNotes,cached:true};
   }catch{}
 
-  if(!user?.isPremium)return{blocked:"premium-required"};
+  // Allow free users' 1st daily Study class (gated in StudyScreen) to generate if not yet cached
 
   const course=(JUPEB_COURSES[subject]||[]).find(c=>c.code===courseCode);
   const courseName=explicitCourseName||course?.name||"";
@@ -6727,7 +6727,7 @@ async function getTopicNotes({user,subject,topic,courseCode:explicitCourseCode,c
 }
 
 async function sendAiTutorChatMessage({user,messages,questionContext}){
-  if(!user?.isPremium)return{blocked:"premium-required"};
+  // Allow free users' 1st daily Study class (gated in StudyScreen) to generate if not yet cached
 
   const doFetch=async()=>{
     const {data:{session}}=await supabase.auth.getSession();

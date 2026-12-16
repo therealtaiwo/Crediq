@@ -583,6 +583,22 @@ export default function StudyScreen({
       onRequireAuth("Create a free account or log in to open your study lesson and save your progress.");
       return;
     }
+
+    // Free-tier rule: 1 free Study class per day (whether cached or uncached)
+    if (!user?.isPremium) {
+      try {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const quotaKey = `cq_free_study_day_${user.uid}`;
+        const currentTopicKey = `${activeTrack}:${selectedSubject}:${topic.id}`;
+        const raw = localStorage.getItem(quotaKey);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && parsed.date === todayStr && parsed.topicKey && parsed.topicKey !== currentTopicKey) {
+          onUpgrade?.("study-notes");
+          return;
+        }
+        localStorage.setItem(quotaKey, JSON.stringify({ date: todayStr, topicKey: currentTopicKey }));
+      } catch {}
+    }
     setSelectedPrediction(null);
     setShowHint(false);
     setExplainSimply(false);

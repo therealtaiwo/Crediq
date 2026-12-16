@@ -11864,37 +11864,31 @@ function EditProfileScreen({user,onBack,onSave,dark,setDark,T,showToast}){
   const handleSaveWithPayment=async()=>{
     if(!canSave)return;
     if(isFree){doSave();return;}
-    if(!window.PaystackPop){showToast("Loading payment…","info");return;}
-    const key=import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
-    if(!key){showToast("Payment not configured.","error");return;}
-    const ref=`crediq_edit_${user.uid}_${Date.now()}`;
-    const handler=window.PaystackPop.setup({
-      key,email:user.email,amount:50000,currency:"NGN",ref,
-      channels:["bank_transfer","card"],
-      metadata:{uid:user.uid,purpose:"profile_edit"},
-      onSuccess:async(tx)=>{
-        showToast("Verifying payment…","info");
-        try{
-          const {data:{session}}=await supabase.auth.getSession();
-          const token=session?.access_token||"";
-          const res=await fetch("/api/verify-payment",{
-            method:"POST",
-            headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},
-            body:JSON.stringify({reference:tx?.reference||ref,purpose:"profile_edit",examTrack:user.examTrack||"JUPEB"}),
-          });
-          const data=await res.json();
-          if(!res.ok||!data.verified){
-            showToast(data?.error||"Could not confirm payment with Paystack.","error");
-            return;
-          }
-          await doSave();
-        }catch{
-          showToast("Could not verify payment. Please try again.","error");
-        }
-      },
-      onCancel:()=>{}
-    });
-    handler.openIframe();
+    try{
+      showToast("Opening secure Paystack checkout…","info");
+      const {data:{session}}=await supabase.auth.getSession();
+      const token=session?.access_token||"";
+      if(!token){showToast("Please sign in again to continue.","error");return;}
+      const res=await fetch("/api/create-subscription",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},
+        body:JSON.stringify({
+          purpose:"subject_change",
+          examTrack:user.examTrack||"JUPEB",
+          callbackUrl:`${window.location.origin}/?purpose=subject_change`
+        })
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||!data?.authorizationUrl){
+        showToast(data?.error||"Could not open Paystack checkout. Please try again.","error");
+        return;
+      }
+      if(data.reference)localStorage.setItem("cq_pending_ref",data.reference);
+      localStorage.setItem("cq_pending_purpose","subject_change");
+      window.location.href=data.authorizationUrl;
+    }catch{
+      showToast("Network error opening Paystack. Please check your connection.","error");
+    }
   };
 
   return(
@@ -15103,57 +15097,7 @@ export default function App() {
     const purpose=planOpts?.purpose||(amountKobo>=90000?"premium_standard_combo":"premium_standard_single");
     localStorage.setItem("cq_pending_purpose",purpose);
 
-    // Path A: Instant Paystack Inline popup (when public key + script are available)
-    const key=import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
-    if(key){
-      if(!window.PaystackPop){
-        show("Loading Paystack checkout…","info");
-        let ms=0;
-        await new Promise(res=>{const t=setInterval(()=>{ms+=200;if(window.PaystackPop||ms>=3000){clearInterval(t);res();}},200);});
-      }
-      if(window.PaystackPop){
-        const ref=`crediq_${user.uid}_${Date.now()}`;
-        localStorage.setItem("cq_pending_ref",ref);
-        const handler=window.PaystackPop.setup({
-          key,
-          email:user.email,
-          amount:amountKobo,
-          currency:"NGN",
-          ref,
-          channels:["bank_transfer","card","ussd"],
-          metadata:{
-            uid:user.uid,
-            purpose,
-            examTrack:user.examTrack||"JUPEB",
-            custom_fields:[{display_name:"UID",variable_name:"uid",value:user.uid}]
-          },
-          onSuccess:async(transaction)=>{
-            show("Payment confirmed! Activating your CrediQ Pass…","info");
-            const result=await verifyAndActivatePremium(transaction.reference,purpose);
-            if(result.success){
-              try{
-                const {data:{session}}=await supabase.auth.getSession();
-                const freshUser=session?.user?await loadLearnerFullState(session.user):null;
-                const nextUser=freshUser||{...user,isPremium:true,premiumExpiry:result.premiumExpiry};
-                setUser(nextUser);UserCache.set(nextUser);
-              }catch{setUser(u=>({...u,isPremium:true}));}
-              localStorage.removeItem("cq_pending_ref");
-              localStorage.removeItem("cq_pending_purpose");
-              setShowPremiumGate(false);
-              show("Welcome to CrediQ Pass! Full access unlocked.","success");
-            }else{
-              localStorage.setItem("cq_pending_ref",transaction.reference);
-              show(`Payment received! Go to Profile → CrediQ Pass → tap "Verify Reference". Ref: ${transaction.reference}`,"error");
-            }
-          },
-          onCancel:()=>{}
-        });
-        handler.openIframe();
-        return;
-      }
-    }
-
-    // Path B: Server-initialized Paystack Hosted Checkout (100% Cloudflare + Vercel + TWA compatible!)
+    // Server-initialized Paystack Hosted Checkout (100% Cloudflare + Vercel + Mobile + TWA compatible)
     try{
       show("Opening secure Paystack checkout…","info");
       const {data:{session}}=await supabase.auth.getSession();

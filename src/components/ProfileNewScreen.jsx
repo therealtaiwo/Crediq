@@ -1968,12 +1968,6 @@ export default function ProfileNewScreen({
               onClick: () => setSubView("settings"),
             },
             {
-              renderIcon: () => <BrandCalendarIcon size={20} color="#0B4644" />,
-              label: "Study Timetable",
-              sub: "Plan your weekly study blocks",
-              onClick: onOpenTimetable,
-            },
-            {
               renderIcon: () => <BrandSparkIcon size={20} color="#0B4644" />,
               label: "Replay Orientation",
               sub: "Preview Q’s welcome & animated exam briefs",

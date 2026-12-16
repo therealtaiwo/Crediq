@@ -38,25 +38,33 @@ export default {
 
     // Serve static assets & SPA fallback from ./dist
     const assetRes = await env.ASSETS.fetch(request);
+    const secHeaders = new Headers(assetRes.headers);
+    secHeaders.set("X-Content-Type-Options", "nosniff");
+    secHeaders.set("X-Frame-Options", "DENY");
+    secHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    secHeaders.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
     if (url.pathname === "/sw.js" || url.pathname === "/manifest.json" || url.pathname === "/index.html") {
-      const headers = new Headers(assetRes.headers);
-      headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      secHeaders.set("Cache-Control", "no-cache, no-store, must-revalidate");
       return new Response(assetRes.body, {
         status: assetRes.status,
         statusText: assetRes.statusText,
-        headers,
+        headers: secHeaders,
       });
     }
     if (url.pathname === "/.well-known/assetlinks.json") {
-      const headers = new Headers(assetRes.headers);
-      headers.set("Content-Type", "application/json");
-      headers.set("Cache-Control", "no-cache, must-revalidate");
+      secHeaders.set("Content-Type", "application/json");
+      secHeaders.set("Cache-Control", "no-cache, must-revalidate");
       return new Response(assetRes.body, {
         status: assetRes.status,
         statusText: assetRes.statusText,
-        headers,
+        headers: secHeaders,
       });
     }
-    return assetRes;
+    return new Response(assetRes.body, {
+      status: assetRes.status,
+      statusText: assetRes.statusText,
+      headers: secHeaders,
+    });
   },
 };

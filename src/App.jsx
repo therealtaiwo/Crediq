@@ -33,6 +33,20 @@ const track = (event, props = {}) => {
     }
   } catch {}
 };
+const trackLearningOutcome = (event, props = {}) => {
+  track(event, props);
+  try {
+    if (typeof window === "undefined") return;
+    if (event === "practice_completed" || event === "lesson_completed") {
+      const uid = props.uid || localStorage.getItem("cq_current_uid") || "anon";
+      const key = `cq_first_learning_done_${uid}`;
+      if (!localStorage.getItem(key)) {
+        localStorage.setItem(key, new Date().toISOString());
+        track("first_meaningful_learning_action", { trigger: event, ...props });
+      }
+    }
+  } catch {}
+};
 const doc = () => ({});
 const collection = () => ({});
 const query = () => ({});
@@ -168,7 +182,11 @@ async function requestNotifPermission(user){
   if(!("Notification" in window))return;
   if(Notification.permission==="granted"){setupNotifications(user);return;}
   if(Notification.permission==="denied")return;
+  // Contextual safeguard: avoid prompting immediately on first launch before onboarding/activity
+  if(!user?.onboarded)return;
+  track("notification_permission_prompted",{uid:user?.uid});
   const perm=await Notification.requestPermission();
+  track("notification_permission_result",{uid:user?.uid,result:perm});
   if(perm==="granted")setupNotifications(user);
 }
 
@@ -6325,6 +6343,7 @@ function ExamScreen({config,user,onEnd,onQuit,onLimitHit,dark,setDark,T,navOffse
     });
     const total=questions.length,pct=Math.round((correct/total)*100);
     track("exam_completed",{uid:userUidRef.current,subject,pct,grade:grade(pct),duration});
+    trackLearningOutcome("practice_completed",{uid:userUidRef.current,subject,mode,pct,total,duration});
     onEnd({subject:subject==="mixed"?"Mixed":subject,year:year==="all"?"All Years":year,mode,correct,total,pct,grade:grade(pct),wrongTopics:[...new Set(wrongTopics)],questionResults:qResults,duration,date:new Date().toISOString(),submitTimestamp});
   },[questions,subject,year,mode,startTime,onEnd]);
 
@@ -14628,7 +14647,9 @@ export default function App() {
       setOnboardStartWithWelcome(false);
       setScreen("onboard");
     }
-    requestNotifPermission(userData);
+    if("Notification" in window && Notification.permission==="granted"){
+      setupNotifications(userData);
+    }
     claimActiveDeviceSession();
     if(userData.uid)loadHistory(userData.uid,userData.examTrack);
   };
@@ -15415,6 +15436,7 @@ export default function App() {
                 setScreen("setup");
               }}
               onOpenStudyTopic={(sub,top)=>{
+                track("learning_activity_started",{uid:user?.uid,type:"study_topic",subject:sub,topic:top});
                 setStudyFocus({subject:sub,topic:top});
                 setScreen("notes");
               }}
@@ -15428,9 +15450,10 @@ export default function App() {
               onStartExam={handleStartExam}
               onStartGuidedPractice={({subject:gSub})=>{
                 if(isGuestAccount(user)){
-                  openAuthFlow("signup","Create a free account or log in to start Guided Practice and save your progress.");
+                  openAuthFlow("signup","Create a free account to keep your setup, Guided Practice history, and weak-topic progress saved across devices.");
                   return;
                 }
+                track("learning_activity_started",{uid:user?.uid,type:"guided_practice",subject:gSub});
                 if(!Object.keys(QB).length&&user?.subjects)loadQuestions(user.subjects);
                 setTutorResume(null);
                 setTutorSubject(gSub||null);
@@ -15438,16 +15461,18 @@ export default function App() {
               }}
               onStartDrill={()=>{
                 if(isGuestAccount(user)){
-                  openAuthFlow("signup","Create a free account or log in to start practice drills.");
+                  openAuthFlow("signup","Create a free account to start practice drills and keep your progress saved across devices.");
                   return;
                 }
+                track("learning_activity_started",{uid:user?.uid,type:"drill"});
                 handleNav("drill");
               }}
               onOpenTheory={(cfg)=>{
                 if(isGuestAccount(user)){
-                  openAuthFlow("signup","Create a free account or log in to start Written Theory practice and save your rubric feedback.");
+                  openAuthFlow("signup","Create a free account to start Written Theory practice and save your rubric feedback across devices.");
                   return;
                 }
+                track("learning_activity_started",{uid:user?.uid,type:"theory"});
                 setTheoryConfig(typeof cfg==="string"?{subject:cfg,sessionSize:2,year:"all"}:cfg);
                 setScreen("theory");
               }}

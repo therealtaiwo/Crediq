@@ -175,12 +175,12 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
   });
 
   // Rotate cleanly across eligible candidates by day to avoid repeating the same message
-  if (candidates.length > 0) {
-    return candidates[dayOfYear % candidates.length];
-  }
-
-  const msg = pickDeterministic(DAILY_COACH_MESSAGES, seed);
-  return { ...msg, tag: "crediq-daily-study" };
+  const chosen =
+    candidates.length > 0
+      ? candidates[dayOfYear % candidates.length]
+      : { ...pickDeterministic(DAILY_COACH_MESSAGES, seed), tag: "crediq-daily-study" };
+  const sep = chosen.url.includes("?") ? "&" : "?";
+  return { ...chosen, url: `${chosen.url}${sep}from_notif=${encodeURIComponent(chosen.tag)}` };
 }
 
 export default async function handler(req, res) {

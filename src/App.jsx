@@ -18,7 +18,7 @@ const track = (event, props = {}) => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search || "");
     const utm = {};
-    ["utm_source", "utm_medium", "utm_campaign", "ref"].forEach((k) => {
+    ["utm_source", "utm_medium", "utm_campaign", "ref", "from_notif"].forEach((k) => {
       const v = params.get(k) || window.sessionStorage?.getItem(`cq_${k}`);
       if (v) {
         utm[k] = v;
@@ -14446,6 +14446,18 @@ export default function App() {
 
   // Auth state via Supabase
   useEffect(()=>{
+    // Track notification open (?from_notif=<tag>) and clean query param
+    try{
+      const p=new URLSearchParams(window.location.search||"");
+      const notifTag=p.get("from_notif");
+      if(notifTag){
+        window.sessionStorage?.setItem("cq_from_notif",notifTag);
+        track("notification_opened",{tag:notifTag,tab:p.get("tab")||"home"});
+        p.delete("from_notif");
+        const cleanQs=p.toString();
+        window.history.replaceState(null,"",window.location.pathname+(cleanQs?`?${cleanQs}`:"")+window.location.hash);
+      }
+    }catch{}
     const safetyTimer=setTimeout(()=>setScreen(s=>s==="loading"?"landing":s),6000);
     const {data:{subscription}}=supabase.auth.onAuthStateChange(async (event,session)=>{
       // Immediately strip any OAuth #access_token=... hash from the URL bar

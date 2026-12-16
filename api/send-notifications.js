@@ -18,51 +18,51 @@ function getCurrentWatHour() {
 
 const DAILY_COACH_MESSAGES = [
   {
-    title: "Class has started.",
-    body: "I'm already on the board with your next lesson. Grab your seat.",
+    title: "Pick up where you paused.",
+    body: "Your next topic is ready whenever you have 10 minutes to study.",
     url: "/?tab=study",
   },
   {
-    title: "Your seat is waiting.",
-    body: "15 focused minutes with me beats 3 hours of passive reading. Your next topic is ready.",
+    title: "Short study session ready.",
+    body: "Even 10 focused minutes with Q helps keep your subjects fresh.",
     url: "/?tab=study",
   },
   {
-    title: "Your rivals are revising tonight.",
-    body: "Most candidates wait for exam week to panic. Clear one topic with me right now and stay ahead.",
+    title: "Ready for a quick revision?",
+    body: "Revisit one topic today so the concepts stay clear when you need them.",
     url: "/?tab=study",
   },
   {
-    title: "Fix one weak topic tonight.",
-    body: "Closing one weak spot now is worth 8 to 12 marks on exam day. Ready?",
+    title: "One topic at a time.",
+    body: "Work through a short explanation and a few practice questions at your own pace.",
     url: "/?tab=study",
   },
   {
-    title: "Lock in what you studied.",
-    body: "Give me 5 sharp questions tonight so yesterday's reading sticks for exam day.",
+    title: "Check your understanding.",
+    body: "Try 5 quick questions today to reinforce what you studied recently.",
     url: "/?tab=tests",
   },
   {
-    title: "10 minutes now = real exam marks.",
-    body: "Exam day rewards who showed up. Pick up right where we paused.",
+    title: "Your study plan is ready.",
+    body: "Continue your last topic or choose any subject you want to focus on today.",
     url: "/?tab=study",
   },
 ];
 
 const STREAK_SAVER_MESSAGES = [
   {
-    title: "Your streak is on the line.",
-    body: "3 hours left before midnight. Give me one 5-question drill to keep your streak alive.",
+    title: "Quick 5-minute check-in.",
+    body: "If you have a spare moment today, try a short 5-question practice set.",
     url: "/?tab=tests",
   },
   {
-    title: "Don't reset to Day 0 tonight.",
-    body: "You worked for this momentum. Lock in today's session with me in under 4 minutes.",
+    title: "Continue at your own pace.",
+    body: "Your recent topics are saved and ready whenever you want to practise.",
     url: "/?tab=tests",
   },
   {
-    title: "Quick check-in before bed.",
-    body: "One short drill protects your streak and keeps your exam readiness climbing.",
+    title: "Evening study reminder.",
+    body: "A short practice session today helps reinforce what you've already covered.",
     url: "/?tab=tests",
   },
 ];

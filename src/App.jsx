@@ -14936,6 +14936,7 @@ export default function App() {
     if(age<=RESUME_AUTO_THRESHOLD_MS){
       // Recent enough this was almost certainly just a quick app-switch —
       // go straight back in, no banner, no extra tap.
+      track("session_resumed",{uid:user?.uid,mode:snap.mode,subject:snap.subject,auto:true});
       applyResumeCandidate(candidate);
     }else{
       // Old enough the student may have moved on deliberately — ask first.

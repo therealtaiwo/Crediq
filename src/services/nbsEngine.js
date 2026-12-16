@@ -352,6 +352,7 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
 
   // ── Gather per-exam topic & subject evidence strictly separated by exam ───
   const weakCandidates = [];
+  const revisionDueCandidates = [];
   const mockExamCandidates = [];
   const unitTestCandidates = [];
   const theoryCandidates = [];
@@ -496,6 +497,16 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
       } else {
         if (subjectStats[stat.subject]) {
           subjectStats[stat.subject].solidTopicsCount += 1;
+        }
+        // Spaced-recall check: resurface strong topics untouched for 7+ days
+        if (stat.lastAt && (Date.now() - stat.lastAt) >= STALE_SUBJECT_MS) {
+          revisionDueCandidates.push({
+            exam: examCode,
+            subject: stat.subject,
+            topic: stat.topic,
+            accuracy: acc,
+            daysSince: Math.floor((Date.now() - stat.lastAt) / (24 * 60 * 60 * 1000)),
+          });
         }
         const starterList = STARTER_TOPICS[stat.subject] || [];
         const masteredSet = masteredTopicsBySubject[stat.subject] || new Set();
@@ -715,6 +726,24 @@ export function computeNextBestSession({ user, history = [], resumeSession = nul
       speechText: "A quick practice\nwill lock this in.",
       qPose: "helpful",
       targetId: `${p.exam}-${p.subject}-${p.topic}`,
+    };
+  }
+
+  // ── 6.5 Spaced recall: revisit strong topics untouched for 7+ days ────────
+  if (revisionDueCandidates.length > 0) {
+    revisionDueCandidates.sort((a, b) => b.daysSince - a.daysSince);
+    const rev = revisionDueCandidates[0];
+    return {
+      action: "PRACTISE_TOPIC",
+      exam: rev.exam,
+      subject: rev.subject,
+      topic: rev.topic,
+      title: `Refresh ${rev.topic}`,
+      reason: `${rev.exam} · ${rev.subject} · You scored ${rev.accuracy}% here ${rev.daysSince} days ago. A quick recall session keeps it sharp.`,
+      ctaLabel: "QUICK REFRESH",
+      speechText: "A quick refresh\nkeeps this sharp.",
+      qPose: "helpful",
+      targetId: `${rev.exam}-${rev.subject}-${rev.topic}`,
     };
   }
 

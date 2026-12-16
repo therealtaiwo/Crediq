@@ -435,6 +435,7 @@ export default function StudyScreen({
   fetchTopicNotes,
   onLessonActiveChange,
   onRequireAuth,
+  onUpgrade,
 }) {
   const activeTrack = user?.examTrack || "JUPEB";
   const configuredTracks = user?.examTracks || [activeTrack];
@@ -649,6 +650,7 @@ export default function StudyScreen({
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     let loadedNotes = null;
+    let blockedReason = null;
     const minDelay = new Promise((r) => setTimeout(r, 1000));
     const attemptFetch = async () => {
       const res = await Promise.race([
@@ -668,17 +670,31 @@ export default function StudyScreen({
         }),
         new Promise((resolve) => setTimeout(() => resolve({ text: null, blocked: "timeout" }), 25000)),
       ]);
-      return res?.text && res.text.trim().length > 120 ? res.text : null;
+      const validText = res?.text && res.text.trim().length > 120 ? res.text : null;
+      return { text: validText, blocked: res?.blocked || null };
     };
 
     if (fetchTopicNotes) {
       try {
         const [firstTry] = await Promise.all([attemptFetch(), minDelay]);
-        loadedNotes = firstTry;
+        loadedNotes = firstTry.text;
+        blockedReason = firstTry.blocked;
+        if (blockedReason === "premium-required" || blockedReason === "limit" || blockedReason === "quota") {
+          setActiveTopicFlow(null);
+          onUpgrade?.("study-notes");
+          return;
+        }
         // Automatic silent retry once on transient rate-limit or network blip
         if (!loadedNotes) {
           await new Promise((r) => setTimeout(r, 1600));
-          loadedNotes = await attemptFetch();
+          const secondTry = await attemptFetch();
+          loadedNotes = secondTry.text;
+          blockedReason = secondTry.blocked;
+          if (blockedReason === "premium-required" || blockedReason === "limit" || blockedReason === "quota") {
+            setActiveTopicFlow(null);
+            onUpgrade?.("study-notes");
+            return;
+          }
         }
         if (loadedNotes) {
           try {

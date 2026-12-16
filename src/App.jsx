@@ -15447,6 +15447,7 @@ export default function App() {
                 setScreen("tutor");
               }}
               onRequireAuth={(msg)=>openAuthFlow("signup",msg)}
+              onUpgrade={(reason)=>setShowPremiumGate(reason||true)}
               fetchTopicNotes={(opts)=>getTopicNotes({user,...opts})}
             />
           )}

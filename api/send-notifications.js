@@ -111,87 +111,72 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
   const seed = sub.id || sub.learner_id;
   const dayOfYear = Math.floor(Date.now() / 86400000);
   const examLabel = insight?.exam || "exam";
-  const namePrefix = insight?.firstName ? `${insight.firstName}, ` : "";
+  const focusSubject = insight?.weakSubject || insight?.untouchedSubject || examLabel;
+  const hourLabel = watHour === 0 ? "12 AM" : watHour === 12 ? "12 PM" : watHour > 12 ? `${watHour - 12} PM` : `${watHour} AM`;
 
-  // 1. 9 PM WAT Streak Saver
-  const isStreakSaver = watHour === 21 && sub.streak_saver;
-  if (isStreakSaver) {
-    if (insight?.streak >= 2) {
-      return {
-        title: `Protect your ${insight.streak}-day streak tonight.`,
-        body: `Under 3 hours left before midnight. One 4-minute ${insight.weakSubject || examLabel} drill keeps it alive.`,
-        url: "/?tab=tests",
-        tag: "crediq-streak-saver",
-      };
-    }
-    const msg = pickDeterministic(STREAK_SAVER_MESSAGES, seed);
-    return { ...msg, tag: "crediq-streak-saver" };
-  }
-
-  // 2. Build a prioritized pool of live NBS triggers for this student
+  // Build prioritized Learning Habit System candidates (respectful, contextual, zero guilt/shame)
   const candidates = [];
 
-  // (a) Inactivity / Ghosting alert: "You haven't studied in X days"
-  if (insight?.daysInactive >= 2) {
-    const d = insight.daysInactive;
-    const focusSubject = insight.weakSubject || insight.untouchedSubject || "";
-    const hasScience =
-      isFormulaSubject(focusSubject) ||
-      (insight.enrolledSubjects || []).some((subj) => isFormulaSubject(subj));
-    const memoryHook = hasScience
-      ? "formulas fade fast when you pause"
-      : "key concepts fade fast when you pause";
-    candidates.push({
-      title: `You haven't studied in ${d} days.`,
-      body: `${namePrefix}${memoryHook}. Come back for a 5-minute ${focusSubject || examLabel} warm-up with me.`,
-      url: "/?tab=study",
-      tag: "crediq-inactivity",
-    });
-  }
-
-  // (b) Exam Countdown urgency: "JAMB in X days. No time."
-  if (insight?.daysToExam > 0 && insight.daysToExam <= 120) {
-    candidates.push({
-      title: `${examLabel} in ${insight.daysToExam} days. No time.`,
-      body: `Give me 15 focused minutes on ${insight.weakSubject || insight.untouchedSubject || "your next topic"} tonight — it beats panicking in the exam hall.`,
-      url: "/?tab=study",
-      tag: "crediq-countdown",
-    });
-  }
-
-  // (c) Untouched subject alert: "You haven't touched Chemistry."
-  if (insight?.untouchedSubject) {
-    candidates.push({
-      title: `You haven't touched ${insight.untouchedSubject}.`,
-      body: `Don't let one neglected subject drag your ${examLabel} score down. Come do an 8-minute lesson with me.`,
-      url: "/?tab=study",
-      tag: "crediq-untouched",
-    });
-  }
-
-  // (d) Weak subject alert: "You're weak in Physics (46%)."
+  // 1. Difficult topic support (verified performance gap)
   if (insight?.weakSubject && typeof insight.weakAccuracy === "number" && insight.weakAccuracy < 72) {
-    const acc = Math.round(insight.weakAccuracy);
     candidates.push({
-      title: `You're weak in ${insight.weakSubject} (${acc}%).`,
-      body: `I queued a 10-minute ${examLabel} fix that lifts your score fastest. Tap to start with me.`,
+      title: `Review ${insight.weakSubject}?`,
+      body: `Some questions on ${insight.weakSubject} were challenging. Want to go through the concept again?`,
       url: "/?tab=study",
-      tag: "crediq-weak-topic",
+      tag: "crediq-difficult-topic",
     });
   }
 
-  // (e) Class has started! (Live study-hour nudge)
+  // 2. Small learning opportunity (5-minute quick action)
   candidates.push({
-    title: "Class has started.",
-    body: `I'm on the board with your next ${insight?.weakSubject || insight?.untouchedSubject || examLabel} lesson. Grab your seat.`,
-    url: "/?tab=study",
-    tag: "crediq-class-live",
+    title: "Got five minutes?",
+    body: `Try five quick questions on ${focusSubject} whenever you have a spare moment.`,
+    url: "/?tab=tests",
+    tag: "crediq-quick-action",
   });
 
-  // Rotate cleanly across the student's live NBS triggers by day so they never get the same text twice in a row
+  // 3. Revision / memory opportunity
+  if (insight?.weakSubject || (insight?.enrolledSubjects && insight.enrolledSubjects.length > 0)) {
+    const revSubj = insight.weakSubject || insight.enrolledSubjects[0];
+    candidates.push({
+      title: `Remember ${revSubj}?`,
+      body: `Let's see what you still remember in ${revSubj} with a short recall check.`,
+      url: "/?tab=study",
+      tag: "crediq-revision-due",
+    });
+  }
+
+  // 4. Gentle return (inactive 3+ days, no guilt/shame)
+  if (insight?.daysInactive >= 3) {
+    candidates.push({
+      title: "Ready to continue learning?",
+      body: "Your previous topics are still here whenever you need them.",
+      url: "/?tab=study",
+      tag: "crediq-gentle-return",
+    });
+  }
+
+  // 5. Progress recognition (verified recent consistency)
+  if (insight?.streak >= 2) {
+    candidates.push({
+      title: "Real progress this week.",
+      body: `You've been putting in steady work on ${examLabel}. Continue at your own pace.`,
+      url: "/?tab=progress",
+      tag: "crediq-progress",
+    });
+  }
+
+  // 6. Student-selected study session
+  candidates.push({
+    title: `Your ${examLabel} session is ready.`,
+    body: `Scheduled for ${hourLabel}. Ready when you are?`,
+    url: "/?tab=study",
+    tag: "crediq-scheduled-session",
+  });
+
+  // Rotate cleanly across eligible candidates by day to avoid repeating the same message
   if (candidates.length > 0) {
-    const picked = candidates[dayOfYear % candidates.length];
-    return picked;
+    return candidates[dayOfYear % candidates.length];
   }
 
   const msg = pickDeterministic(DAILY_COACH_MESSAGES, seed);

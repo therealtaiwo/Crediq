@@ -43,6 +43,11 @@ const trackLearningOutcome = (event, props = {}) => {
       if (!localStorage.getItem(key)) {
         localStorage.setItem(key, new Date().toISOString());
         track("first_meaningful_learning_action", { trigger: event, ...props });
+        // Contextually prompt for notifications AFTER first completed lesson/practice (after install prompt)
+        setTimeout(() => {
+          const cachedUser = UserCache.get();
+          if (cachedUser?.onboarded) requestNotifPermission(cachedUser);
+        }, 1800);
       }
     }
   } catch {}

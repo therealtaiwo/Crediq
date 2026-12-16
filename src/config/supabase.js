@@ -95,6 +95,8 @@ async function ensureFreshSession() {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
         const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
           method: "POST",
           headers: {
@@ -102,7 +104,9 @@ async function ensureFreshSession() {
             apikey: SUPABASE_ANON_KEY,
           },
           body: JSON.stringify({ refresh_token: session.refresh_token }),
+          signal: ctrl?.signal,
         });
+        if (timer) clearTimeout(timer);
         if (!res.ok) {
           if (res.status === 400 || res.status === 401) {
             writeStoredSession(null);

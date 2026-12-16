@@ -13,7 +13,26 @@ import {
 // to eliminate ~450KB of unused SDK code while preserving legacy screens intact.
 const auth = { currentUser: null };
 const db = null;
-const track = () => {};
+const track = (event, props = {}) => {
+  try {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search || "");
+    const utm = {};
+    ["utm_source", "utm_medium", "utm_campaign", "ref"].forEach((k) => {
+      const v = params.get(k) || window.sessionStorage?.getItem(`cq_${k}`);
+      if (v) {
+        utm[k] = v;
+        try { window.sessionStorage?.setItem(`cq_${k}`, v); } catch {}
+      }
+    });
+    const payload = { event, ...utm, ...props, ts: new Date().toISOString() };
+    window.__crediqFunnel = window.__crediqFunnel || [];
+    window.__crediqFunnel.push(payload);
+    if (typeof window.reportAppEvent === "function") {
+      window.reportAppEvent({ feature: "discovery_funnel", event, metadata: payload });
+    }
+  } catch {}
+};
 const doc = () => ({});
 const collection = () => ({});
 const query = () => ({});

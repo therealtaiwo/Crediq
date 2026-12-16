@@ -328,6 +328,35 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
               Already have an account? Sign in
             </button>
           )}
+          <div
+            style={{
+              marginTop: "20px",
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: "8px 14px",
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "#6B7C75",
+            }}
+          >
+            {[
+              ["About", "/about.html"],
+              ["JAMB", "/jamb.html"],
+              ["JUPEB", "/jupeb.html"],
+              ["Pricing", "/about.html#pricing"],
+              ["Founder", "/founder.html"],
+              ["Terms", "/terms.html"],
+            ].map(([label, href]) => (
+              <a
+                key={label}
+                href={href}
+                style={{ color: "#0B4644", textDecoration: "none", opacity: 0.78 }}
+              >
+                {label}
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </div>

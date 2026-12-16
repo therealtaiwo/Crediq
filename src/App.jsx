@@ -14443,11 +14443,20 @@ export default function App() {
   useEffect(()=>{
     const safetyTimer=setTimeout(()=>setScreen(s=>s==="loading"?"landing":s),6000);
     const {data:{subscription}}=supabase.auth.onAuthStateChange(async (event,session)=>{
-      clearTimeout(safetyTimer);
+      // Immediately strip any OAuth #access_token=... hash from the URL bar
+      try{
+        if(window.location.hash&&window.location.hash.includes("access_token=")){
+          window.history.replaceState(null,"",window.location.pathname+window.location.search);
+        }
+      }catch{}
       const sbUser=session?.user;
       if(sbUser){
         try{
-          let userData=await loadLearnerFullState(sbUser);
+          let userData=await Promise.race([
+            loadLearnerFullState(sbUser),
+            new Promise(resolve=>setTimeout(()=>resolve(UserCache.get()||null),5000)),
+          ]);
+          clearTimeout(safetyTimer);
           if(!userData){
             const referredBy=localStorage.getItem("cq_ref")||null;
             userData=await createLearnerProfileInSupabase(sbUser,sbUser.user_metadata?.full_name||"",(n,id)=>makeRef(id||sbUser.id),referredBy);

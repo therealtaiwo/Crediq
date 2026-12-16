@@ -15567,7 +15567,7 @@ export default function App() {
         </div>
       </div>
 
-      {(screen==="setup"||screen==="analytics"||screen==="profile")&&(
+      {screen==="profile"&&(
         <a
           href="https://wa.me/2348028278538"
           target="_blank"

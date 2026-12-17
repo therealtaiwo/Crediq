@@ -36,9 +36,18 @@ alter table public.partner_payouts
   alter column paid_at drop default;
 alter table public.partner_payouts alter column status set default 'pending';
 
-alter table public.partner_commissions
-  add constraint partner_commissions_payout_id_fkey
-  foreign key (payout_id) references public.partner_payouts(id) on delete restrict;
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'partner_commissions_payout_id_fkey'
+      and conrelid = 'public.partner_commissions'::regclass
+  ) then
+    alter table public.partner_commissions
+      add constraint partner_commissions_payout_id_fkey
+      foreign key (payout_id) references public.partner_payouts(id) on delete restrict;
+  end if;
+end $;
 
 create index if not exists partner_commissions_payout_id_idx
   on public.partner_commissions (payout_id);

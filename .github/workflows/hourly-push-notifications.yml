@@ -1,0 +1,20 @@
+name: Hourly Server-Side Push Notifications
+
+on:
+  schedule:
+    # Runs hourly from 06:00 to 20:00 UTC (07:00 to 21:00 WAT) — respects quiet hours
+    - cron: "0 6-20 * * *"
+  workflow_dispatch:
+
+jobs:
+  dispatch-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger CrediQ server-side hourly push dispatcher
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          PUSH_API_URL: ${{ secrets.PUSH_API_URL || 'https://crediq.com.ng/api/send-notifications?mode=hourly' }}
+        run: |
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${PUSH_API_URL}"

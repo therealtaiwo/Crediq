@@ -288,10 +288,10 @@ export default async function handler(req, res) {
             paidConversions: Math.max(paidConversions, Number(row.conversions) || 0),
             revenueNgn,
             estimatedPayoutNgn,
-            earnedCommissionNgn: (commissionRows || []).filter((c) => c.referral_id === row.id)
+            earnedCommissionNgn: (commissionRows || []).filter((c) => c.referral_id === row.id && c.status !== "voided")
               .reduce((sum, c) => sum + Number(c.commission_amount_ngn || 0), 0),
-            pendingPayoutNgn: (payoutRows || []).filter((p) => p.referral_id === row.id && p.status === "pending")
-              .reduce((sum, p) => sum + Number(p.amount_ngn || 0), 0),
+            pendingPayoutNgn: (commissionRows || []).filter((c) => c.referral_id === row.id && c.status === "pending")
+              .reduce((sum, c) => sum + Number(c.commission_amount_ngn || 0), 0),
             paidCommissionNgn: (payoutRows || []).filter((p) => p.referral_id === row.id && p.status === "paid")
               .reduce((sum, p) => sum + Number(p.amount_ngn || 0), 0),
             payouts: (payoutRows || []).filter((p) => p.referral_id === row.id).map((p) => ({
@@ -690,7 +690,8 @@ export default async function handler(req, res) {
           );
           const firstVerifiedAt = learnerPayments[0].verified_at || learnerPayments[0].created_at;
           const eligibilityEndsAt = addMonthsClamped(firstVerifiedAt, 6);
-          const rate = Number(partner.commission_rate ?? 0);
+          const DEFAULT_PARTNER_RATES = { tutorial_centre: 20, school: 15, student_ambassador: 20, creator_community: 20, campaign: 0 };
+          const rate = Number(partner.commission_rate ?? DEFAULT_PARTNER_RATES[partner.partner_type] ?? 20);
           if (!Number.isFinite(rate) || rate <= 0 || rate > 50) continue;
           for (const payment of learnerPayments) {
             const verifiedAt = payment.verified_at || payment.created_at;
@@ -738,12 +739,12 @@ export default async function handler(req, res) {
 
       if (action === "generate_partner_payouts") {
         const payoutMonth = String(body.payoutMonth || new Date().toISOString().slice(0, 7) + "-01");
-        if (!/^\\d{4}-\\d{2}-01$/.test(payoutMonth)) {
+        if (!/^\d{4}-\d{2}-01$/.test(payoutMonth)) {
           return res.status(400).json({ error: "payoutMonth must be YYYY-MM-01" });
         }
         const pendingRows = await sbSelect(
           "partner_commissions",
-          "select=id,referral_id,commission_amount_ngn&status=eq.pending&payout_id=is.null&limit=10000"
+          `select=id,referral_id,commission_amount_ngn&status=eq.pending&payout_id=is.null&payout_month=lte.${encodeURIComponent(payoutMonth)}&limit=10000`
         );
         const grouped = new Map();
         for (const row of pendingRows || []) {

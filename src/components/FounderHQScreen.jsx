@@ -1063,9 +1063,9 @@ export default function FounderHQScreen({ onExit }) {
               <div style={S.cardTitle}>Commission settlement</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10, margin: "12px 0" }}>
                 <div><div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>ESTIMATED</div><strong>₦{partners.reduce((n, p) => n + Number(p.estimatedPayoutNgn || 0), 0).toLocaleString()}</strong></div>
-                <div><div style={S.mutedLabel}>LEDGER EARNED</div><strong>₦{partners.reduce((n, p) => n + Number(p.earnedCommissionNgn || 0), 0).toLocaleString()}</strong></div>
-                <div><div style={S.mutedLabel}>PENDING PAYOUT</div><strong>₦{partners.reduce((n, p) => n + Number(p.pendingPayoutNgn || 0), 0).toLocaleString()}</strong></div>
-                <div><div style={S.mutedLabel}>PAID OUT</div><strong>₦{partners.reduce((n, p) => n + Number(p.paidCommissionNgn || 0), 0).toLocaleString()}</strong></div>
+                <div><div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>LEDGER EARNED</div><strong>₦{partners.reduce((n, p) => n + Number(p.earnedCommissionNgn || 0), 0).toLocaleString()}</strong></div>
+                <div><div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>PENDING PAYOUT</div><strong>₦{partners.reduce((n, p) => n + Number(p.pendingPayoutNgn || 0), 0).toLocaleString()}</strong></div>
+                <div><div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>PAID OUT</div><strong>₦{partners.reduce((n, p) => n + Number(p.paidCommissionNgn || 0), 0).toLocaleString()}</strong></div>
               </div>
               <div style={{ fontSize: 12, color: "#56645E", marginBottom: 12 }}>
                 Estimated commission is a rough revenue-based figure. Ledger earned is calculated from individual eligible verified payments.

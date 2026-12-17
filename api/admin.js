@@ -650,14 +650,14 @@ export default async function handler(req, res) {
         // Referral attribution is taken from the learner profile's saved referral code.
         const [refRows, profiles, paymentRows] = await Promise.all([
           sbSelect("referrals", "select=id,referral_code,partner_type,commission_rate"),
-          sbSelect("learner_profiles", "select=id,referred_by&referred_by=not.is.null&limit=10000"),
+          sbSelect("learner_profiles", "select=id,referred_by,is_test_account&referred_by=not.is.null&limit=10000"),
           sbSelect("payments", "select=id,learner_id,amount,currency,status,verified_at,created_at&order=created_at.asc&limit=10000"),
         ]);
         const partnerByCode = new Map(
           (refRows || []).map((r) => [String(r.referral_code || "").trim().toUpperCase(), r])
         );
         const referralCodeByLearner = new Map(
-          (profiles || []).map((p) => [p.id, String(p.referred_by || "").trim().toUpperCase()])
+          (profiles || []).filter((p) => p.is_test_account !== true).map((p) => [p.id, String(p.referred_by || "").trim().toUpperCase()])
         );
         const eligiblePayments = (paymentRows || []).filter((p) =>
           p?.learner_id &&
@@ -802,27 +802,13 @@ export default async function handler(req, res) {
         if (!payoutId || !paymentReference) {
           return res.status(400).json({ error: "Payout ID and actual bank/payment reference are required" });
         }
-        const response = await fetch(
-          `${SUPABASE_URL}/rest/v1/partner_payouts?id=eq.${encodeURIComponent(payoutId)}&status=eq.pending`,
-          {
-            method: "PATCH",
-            headers: sbHeaders({ Prefer: "return=representation" }),
-            body: JSON.stringify({ status: "paid", paid_at: new Date().toISOString(), payment_reference: paymentReference }),
-          }
-        );
-        if (!response.ok) return res.status(500).json({ error: "Could not update payout status" });
-        const changed = await response.json().catch(() => []);
-        if (!changed?.length) return res.status(409).json({ error: "Payout is not pending or was already processed" });
-        const ledgerResponse = await fetch(
-          `${SUPABASE_URL}/rest/v1/partner_commissions?payout_id=eq.${encodeURIComponent(payoutId)}&status=eq.pending`,
-          {
-            method: "PATCH",
-            headers: sbHeaders(),
-            body: JSON.stringify({ status: "paid" }),
-          }
-        );
-        if (!ledgerResponse.ok) {
-          return res.status(500).json({ error: "Payout marked paid, but ledger status update failed. Reconcile before further payouts." });
+        const { error: payoutError } = await callSupabaseRpc("mark_partner_payout_paid", {
+          p_payout_id: payoutId,
+          p_payment_reference: paymentReference,
+        });
+        if (payoutError) {
+          const status = payoutError.status === 400 ? 409 : 500;
+          return res.status(status).json({ error: payoutError.message || "Could not confirm payout" });
         }
         return res.status(200).json({ ok: true });
       }

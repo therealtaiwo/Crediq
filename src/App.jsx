@@ -14674,10 +14674,13 @@ export default function App() {
     try{
       const qb={};
       await Promise.all(subjects.map(async subject=>{
-        const cacheKey=`questions_v2_${activeTrack}_${subject}`;
+        const cacheKey=`questions_v3_${activeTrack}_${subject}`;
+        const CACHE_TTL_MS=24*60*60*1000; // 24h TTL so question bank updates always propagate
         try{
           const cached=await IDB.get(cacheKey);
-          if(cached&&Object.keys(cached).length>0){qb[subject]=cached;return;}
+          const payload=cached&&cached.__v3?cached.data:null;
+          const isFresh=cached&&cached.__v3&&(Date.now()-(cached.cachedAt||0)<CACHE_TTL_MS);
+          if(isFresh&&payload&&Object.keys(payload).length>0){qb[subject]=payload;return;}
         }catch{}
         const startedAt=Date.now();
         reportAppEvent({eventName:"question_load_started",severity:"info",feature:"question_bank",examTrack:activeTrack,subjectCode:subject});
@@ -14729,7 +14732,7 @@ export default function App() {
         if(Object.keys(byYear).length>0){
           qb[subject]=byYear;
           reportAppEvent({eventName:"question_load_succeeded",severity:"info",feature:"question_bank",examTrack:activeTrack,subjectCode:subject,metadata:{question_count:objOnly.length,duration_ms:Date.now()-startedAt}});
-          try{await IDB.set(cacheKey,byYear);}catch{}
+          try{await IDB.set(cacheKey,{__v3:true,cachedAt:Date.now(),data:byYear});}catch{}
         }else{
           reportAppEvent({eventName:"question_load_failed",severity:"error",feature:"question_bank",examTrack:activeTrack,subjectCode:subject,errorCode:"NO_OBJECTIVE_QUESTIONS",errorMessage:"No objective questions available after filtering",metadata:{fetched_count:Array.isArray(list)?list.length:0,duration_ms:Date.now()-startedAt}});
         }

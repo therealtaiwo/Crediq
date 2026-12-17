@@ -440,6 +440,25 @@ function getSubjectFormattingRules(subject = "") {
 - Use LaTeX ($...$ / $$...$$) ONLY when genuine mathematical or scientific notation is needed. Never use \\cdotp (always use \\cdot).${tableAndStructureRule}`;
 }
 
+function enforceExamIsolation(text, examTrack = "", subject = "") {
+  const isJamb =
+    String(examTrack || "").toUpperCase() === "JAMB" ||
+    /\buse of english\b/i.test(String(subject || ""));
+  if (!isJamb || !text) return text;
+  // Strictly guarantee "JUPEB" NEVER leaks into JAMB UTME / Use of English content
+  return String(text).replace(/\bJUPEB\b/gi, "JAMB");
+}
+
+function getExamIsolationPrompt(examTrack = "", subject = "") {
+  const isJamb =
+    String(examTrack || "").toUpperCase() === "JAMB" ||
+    /\buse of english\b/i.test(String(subject || ""));
+  if (isJamb) {
+    return "\n\nSTRICT EXAM ISOLATION: This student is preparing strictly for JAMB UTME. NEVER mention \"JUPEB\" or \"A-Level JUPEB\" anywhere in your response. Reference only JAMB / UTME.";
+  }
+  return "";
+}
+
 function sanitizeLatexDelimiters(text) {
   // Defense in depth: normalize delimiters, fix LLM typos like \cdotp / m\cdot ps^{-1},
   // and collapse lone $ / $$ delimiter lines before returning or caching.
@@ -572,9 +591,13 @@ ${scopeLine}${styleInstruction}${globalTextbookRules}${subjectRules}
 
 Write full ${isJambTrack ? "JAMB UTME" : "JUPEB A-Level"} study notes on this topic.`;
 
+      const notesSystemForTrack = isJambTrack
+        ? `${NOTES_SYSTEM_PROMPT.replace(/\bJUPEB\b/g, "JAMB")}${getExamIsolationPrompt("JAMB", subject)}`
+        : NOTES_SYSTEM_PROMPT;
+
       const { res: aiRes, usedFallback } = await callGroqWithFallback({
         apiKey,
-        systemPrompt: NOTES_SYSTEM_PROMPT,
+        systemPrompt: notesSystemForTrack,
         userPrompt: notesUserPrompt,
         maxTokens: 5000,
         allowFallback: true,
@@ -602,7 +625,7 @@ Write full ${isJambTrack ? "JAMB UTME" : "JUPEB A-Level"} study notes on this to
         return;
       }
 
-      res.status(200).json({ text: sanitizeLatexDelimiters(notesText) });
+      res.status(200).json({ text: enforceExamIsolation(sanitizeLatexDelimiters(notesText), examTrack, subject) });
       return;
     }
 
@@ -733,7 +756,7 @@ The student tapped this follow-up question — answer it directly: ${followUpQue
 
       const { res: followupRes, usedFallback: followupUsedFallback } = await callGroqWithFallback({
         apiKey,
-        systemPrompt: FOLLOWUP_SYSTEM_PROMPT,
+        systemPrompt: FOLLOWUP_SYSTEM_PROMPT + getExamIsolationPrompt(body.examTrack, subject),
         userPrompt: followupUserPrompt,
         maxTokens: 900,
         allowFallback: true,
@@ -761,7 +784,7 @@ The student tapped this follow-up question — answer it directly: ${followUpQue
 
       await incrementSupabaseDailyAiUsage(decoded.uid, followupTodayKey, token);
 
-      res.status(200).json({ answer: sanitizeLatexDelimiters(answerText) });
+      res.status(200).json({ answer: enforceExamIsolation(sanitizeLatexDelimiters(answerText), body.examTrack, subject) });
       return;
     }
 
@@ -817,6 +840,7 @@ Help the student understand why the correct answer is right${studentAnswer ? ", 
       systemPrompt:
         SYSTEM_PROMPT +
         (style === "beginner" ? BEGINNER_ADDITION : "") +
+        getExamIsolationPrompt(body.examTrack, subject) +
         getSubjectFormattingRules(subject),
       userPrompt,
       // Bumped 1400 -> 1600: same explanation budget as before, plus room for
@@ -874,7 +898,13 @@ Help the student understand why the correct answer is right${studentAnswer ? ", 
 
     await incrementSupabaseDailyAiUsage(decoded.uid, todayKey, token);
 
-    res.status(200).json({ text: sanitizeLatexDelimiters(text), followUps });
+    res.status(200).json({
+      text: enforceExamIsolation(sanitizeLatexDelimiters(text), body.examTrack, subject),
+      followUps: followUps.map((f) => ({
+        ...f,
+        question: enforceExamIsolation(f.question, body.examTrack, subject),
+      })),
+    });
 
   } catch (err) {
     console.error("ai-tutor function error:", err);

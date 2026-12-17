@@ -360,8 +360,11 @@ function parseNotesIntoSlides(aiNotesText, topic, activeTrack, explainSimply) {
           : i === 0
           ? topic.title
           : `${topic.title} — Part ${i + 1}`;
-        const body = looksLikeHeading
-          ? lines.slice(1).join("\n\n").trim() || sec
+        // Preserve single newlines so Markdown pipe tables (| Col | Col |\n| --- | --- |) stay contiguous!
+        const rawLines = sec.split("\n");
+        const firstNonEmptyIdx = rawLines.findIndex((l) => l.trim().length > 0);
+        const body = looksLikeHeading && firstNonEmptyIdx >= 0
+          ? rawLines.slice(firstNonEmptyIdx + 1).join("\n").trim() || sec
           : sec;
 
         return {

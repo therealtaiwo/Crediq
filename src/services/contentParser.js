@@ -493,8 +493,10 @@ function expandJammedInlineOrdering(line) {
  *   - { type: "paragraph", text: string }
  */
 export function parseContentBlocks(raw, options = {}) {
-  const normalized = normalizeLearningText(raw, options);
+  let normalized = normalizeLearningText(raw, options);
   if (!normalized.trim()) return [];
+  // Collapse blank lines between consecutive Markdown pipe-table rows so tables ALWAYS render
+  normalized = normalized.replace(/(\|[^\n]+)\n{2,}(?=\|)/g, "$1\n");
 
   // Expand jammed inline numbered theory answers cleanly
   const preLines = normalized

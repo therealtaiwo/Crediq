@@ -6610,6 +6610,7 @@ async function getAiTutorExplanation({user,question,questionId,studentAnswer,sty
       method:"POST",
       headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},
       body:JSON.stringify({
+        examTrack:question.examTrack||user?.examTrack||"JAMB",
         subject:question.subject,topic:question.topic,question:question.question,
         options:question.options,correctAnswer:question.correctAnswer,studentAnswer,
         explanation:question.explanation,difficulty:question.difficulty,style,isLastFreeUse
@@ -6652,6 +6653,7 @@ async function getFollowUpAnswer({user,question,questionId,followUp,groundingExp
       headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},
       body:JSON.stringify({
         mode:"followup",
+        examTrack:question.examTrack||user?.examTrack||"JAMB",
         subject:question.subject,topic:question.topic,
         originalQuestion:question.question,groundingExplanation,
         followUpQuestion:followUp.question,difficulty:followUp.difficulty,type:followUp.type

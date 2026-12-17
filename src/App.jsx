@@ -14513,10 +14513,17 @@ export default function App() {
       }catch{}
       const sbUser=session?.user;
       if(sbUser){
+        // Instant cached boot (<50ms): if cached profile matches this user, enter dashboard immediately and refresh in background
+        const cachedMatch=UserCache.get();
+        if(cachedMatch&&cachedMatch.uid===sbUser.id&&cachedMatch.onboarded){
+          clearTimeout(safetyTimer);
+          setUser({...cachedMatch,isGuest:false});
+          setScreen("dashboard");
+        }
         try{
           let userData=await Promise.race([
             loadLearnerFullState(sbUser),
-            new Promise(resolve=>setTimeout(()=>resolve(UserCache.get()||null),5000)),
+            new Promise(resolve=>setTimeout(()=>resolve(cachedMatch||null),3500)),
           ]);
           clearTimeout(safetyTimer);
           if(!userData){

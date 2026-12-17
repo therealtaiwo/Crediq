@@ -8465,6 +8465,13 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
     setRevealed(answersByIndex[nextIdx]!=null);
   };
 
+  const jumpTo=targetIdx=>{
+    if(targetIdx<0||targetIdx>=session.length)return;
+    setIdx(targetIdx);
+    setSelectedOpt(answersByIndex[targetIdx]??null);
+    setRevealed(answersByIndex[targetIdx]!=null);
+  };
+
   // ── Completed session summary ──
   if(session&&showSummary){
     const correct=session.reduce((n,item,i)=>n+(answersMatch(answersByIndex[i],item.correctAnswer)?1:0),0);
@@ -8774,8 +8781,51 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
           );
         })}
 
-        {idx>0&&(
-          <button className="btn-press" onClick={previous} style={{height:46,padding:"0 16px",margin:"8px 0 4px",borderRadius:14,border:"1.5px solid #DDE5DE",background:"#FFFFFF",color:"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>← Previous question</button>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,margin:"10px 0 8px"}}>
+          {idx>0?(
+            <button className="btn-press" onClick={previous} style={{height:46,padding:"0 16px",borderRadius:14,border:"1.5px solid #DDE5DE",background:"#FFFFFF",color:"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>← Previous</button>
+          ):<div/>}
+          {!revealed&&(
+            <button className="btn-press" onClick={next} style={{height:46,padding:"0 18px",borderRadius:14,border:"1.5px solid #0B4644",background:"#0B4644",color:"#FFFFFF",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>
+              {idx+1>=session.length?"Finish Practice":"Next question →"}
+            </button>
+          )}
+        </div>
+
+        {/* Assessment Navigator — jump directly to any question */}
+        {session.length>1&&(
+          <div style={{margin:"10px 0 6px",padding:"12px 14px",borderRadius:16,background:"#FFFFFF",border:"1.5px solid #E4E8E3"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+              <span style={{fontSize:11,fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",color:"#56645E"}}>
+                Question Navigator
+              </span>
+              <span style={{fontSize:12,fontWeight:700,color:"#56645E"}}>
+                {Object.keys(answersByIndex).length}/{session.length} answered
+              </span>
+            </div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+              {session.map((item,i)=>{
+                const picked=answersByIndex[i];
+                const isCur=i===idx;
+                const isItemRight=picked!=null&&answersMatch(picked,item.correctAnswer);
+                let bg="#F7F8F5",fg="#0B4644",border="1.5px solid #E4E8E3";
+                if(isCur){bg="#FAB008";fg="#0B4644";border="2px solid #0B4644";}
+                else if(picked!=null&&isItemRight){bg="#EEF7F1";fg="#16684A";border="1.5px solid #16684A";}
+                else if(picked!=null){bg="#FDECEC";fg="#C93B2B";border="1.5px solid #C93B2B";}
+                return(
+                  <button
+                    key={item.id||i}
+                    type="button"
+                    onClick={()=>jumpTo(i)}
+                    aria-label={`Jump to question ${i+1}`}
+                    style={{minWidth:34,height:32,padding:"0 8px",borderRadius:10,background:bg,color:fg,border,fontFamily:"Onest,sans-serif",fontSize:12.5,fontWeight:800,cursor:"pointer"}}
+                  >
+                    {i+1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
 
         {revealed&&(

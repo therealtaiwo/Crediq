@@ -34,6 +34,7 @@ alter table public.partner_payouts
 alter table public.partner_payouts
   alter column paid_at drop not null,
   alter column paid_at drop default;
+alter table public.partner_payouts alter column status set default 'pending';
 
 alter table public.partner_commissions
   add constraint partner_commissions_payout_id_fkey

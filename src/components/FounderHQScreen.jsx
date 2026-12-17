@@ -57,6 +57,10 @@ export default function FounderHQScreen({ onExit }) {
   const [newPartnerNotes, setNewPartnerNotes] = useState("");
   const [qrPartner, setQrPartner] = useState(null);
   const [pushTestOnly, setPushTestOnly] = useState(true);
+  const [partnerActionBusy, setPartnerActionBusy] = useState(false);
+  const [payoutMonth, setPayoutMonth] = useState(new Date().toISOString().slice(0, 7) + "-01");
+  const [payoutReference, setPayoutReference] = useState("");
+
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
@@ -284,6 +288,51 @@ export default function FounderHQScreen({ onExit }) {
       notify(err.message, "err");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleSyncPartnerCommissions = async () => {
+    setPartnerActionBusy(true);
+    try {
+      const result = await apiCall("POST", "/api/admin", { action: "sync_partner_commissions" });
+      notify(`Commission sync complete: ${result.inserted || 0} new entries.`);
+      await loadPartners();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setPartnerActionBusy(false);
+    }
+  };
+
+  const handleGeneratePartnerPayouts = async () => {
+    setPartnerActionBusy(true);
+    try {
+      const result = await apiCall("POST", "/api/admin", { action: "generate_partner_payouts", payoutMonth });
+      notify(`Created ${result.created || 0} payout batch(es).`);
+      await loadPartners();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setPartnerActionBusy(false);
+    }
+  };
+
+  const handleMarkPartnerPayoutPaid = async (payoutId) => {
+    const paymentReference = payoutReference.trim();
+    if (!paymentReference) {
+      notify("Enter the actual transfer reference first.", "err");
+      return;
+    }
+    setPartnerActionBusy(true);
+    try {
+      await apiCall("POST", "/api/admin", { action: "mark_partner_payout_paid", payoutId, paymentReference });
+      setPayoutReference("");
+      notify("Payout marked as paid.");
+      await loadPartners();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setPartnerActionBusy(false);
     }
   };
 
@@ -1009,6 +1058,38 @@ export default function FounderHQScreen({ onExit }) {
                 </button>
               </div>
             </form>
+
+            <div style={S.card}>
+              <div style={S.cardTitle}>Commission settlement</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10, margin: "12px 0" }}>
+                <div><div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>ESTIMATED</div><strong>₦{partners.reduce((n, p) => n + Number(p.estimatedPayoutNgn || 0), 0).toLocaleString()}</strong></div>
+                <div><div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>LEDGER EARNED</div><strong>₦{partners.reduce((n, p) => n + Number(p.earnedCommissionNgn || 0), 0).toLocaleString()}</strong></div>
+                <div><div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>PENDING PAYOUT</div><strong>₦{partners.reduce((n, p) => n + Number(p.pendingPayoutNgn || 0), 0).toLocaleString()}</strong></div>
+                <div><div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>PAID OUT</div><strong>₦{partners.reduce((n, p) => n + Number(p.paidCommissionNgn || 0), 0).toLocaleString()}</strong></div>
+              </div>
+              <div style={{ fontSize: 12, color: "#56645E", marginBottom: 12 }}>
+                Estimated commission is a rough revenue-based figure. Ledger earned is calculated from individual eligible verified payments.
+              </div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <button type="button" onClick={handleSyncPartnerCommissions} disabled={partnerActionBusy} style={S.ghostBtn}>
+                  {partnerActionBusy ? "Working…" : "Sync verified payments"}
+                </button>
+                <input type="date" value={payoutMonth} onChange={(e) => setPayoutMonth(e.target.value.slice(0, 7) + "-01")} style={S.input} />
+                <button type="button" onClick={handleGeneratePartnerPayouts} disabled={partnerActionBusy} style={S.goldBtn}>
+                  Generate monthly payouts
+                </button>
+              </div>
+              <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "minmax(180px, 1fr) minmax(180px, 2fr)", gap: 8 }}>
+                <input value={payoutReference} onChange={(e) => setPayoutReference(e.target.value)} placeholder="Actual bank transfer reference" style={S.input} />
+                <div style={{ fontSize: 12, color: "#56645E", alignSelf: "center" }}>To mark a pending payout as paid, enter its transfer reference in the payout record action below.</div>
+              </div>
+              {(partners || []).flatMap((p) => (p.payouts || []).map((item) => ({ ...item, partnerName: p.partnerName }))).filter((item) => item.status === "pending").map((item) => (
+                <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderTop: "1px solid #E2EAE5", paddingTop: 10, marginTop: 10, flexWrap: "wrap" }}>
+                  <div><strong>{item.partnerName}</strong><div style={{ fontSize: 12, color: "#56645E" }}>{item.payoutMonth} · ₦{Number(item.amountNgn || 0).toLocaleString()}</div></div>
+                  <button type="button" onClick={() => handleMarkPartnerPayoutPaid(item.id)} disabled={partnerActionBusy || !payoutReference.trim()} style={S.ghostBtn}>Confirm transfer paid</button>
+                </div>
+              ))}
+            </div>
 
             {/* Partner Directory & Real Funnel Table */}
             <div style={S.card}>

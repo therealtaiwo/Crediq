@@ -391,14 +391,16 @@ export async function loadLearnerFullState(authUser) {
     }
   }
 
-  // Fallback to learner_profiles.subjects JSONB if learning_paths wasn't populated yet
+  // Fallback to learner_profiles.subjects JSONB ONLY if learning_paths wasn't populated yet
+  // (never resurrect a PAUSED/unselected track's old subjects when activePaths already defines the user's tracks!)
   const rawProfileSubjects = profile.subjects;
+  const hasActivePaths = activePaths.length > 0;
   if (rawProfileSubjects && typeof rawProfileSubjects === "object" && !Array.isArray(rawProfileSubjects)) {
-    if (Array.isArray(rawProfileSubjects.JUPEB) && subjectsByTrack.JUPEB.length === 0) {
+    if (Array.isArray(rawProfileSubjects.JUPEB) && subjectsByTrack.JUPEB.length === 0 && (!hasActivePaths || trackOrder.includes("JUPEB"))) {
       subjectsByTrack.JUPEB = rawProfileSubjects.JUPEB;
       if (!trackOrder.includes("JUPEB") && subjectsByTrack.JUPEB.length > 0) trackOrder.push("JUPEB");
     }
-    if (Array.isArray(rawProfileSubjects.JAMB) && subjectsByTrack.JAMB.length === 0) {
+    if (Array.isArray(rawProfileSubjects.JAMB) && subjectsByTrack.JAMB.length === 0 && (!hasActivePaths || trackOrder.includes("JAMB"))) {
       subjectsByTrack.JAMB = rawProfileSubjects.JAMB;
       if (!trackOrder.includes("JAMB") && subjectsByTrack.JAMB.length > 0) trackOrder.push("JAMB");
     }
@@ -623,19 +625,17 @@ export async function saveLearnerOnboardingAndPaths(uid, payload) {
   const mode = preparationMode || activeExamTrack || "JUPEB";
   const tracks = mode === "BOTH" ? ["JUPEB", "JAMB"] : [mode === "JAMB" ? "JAMB" : "JUPEB"];
 
-  const resolvedJupebSubjects =
-    jupebSubjects.length > 0
-      ? jupebSubjects
-      : tracks.includes("JUPEB")
-      ? subjects.filter((s) => s !== "Use of English").slice(0, 3)
-      : [];
+  const resolvedJupebSubjects = !tracks.includes("JUPEB")
+    ? []
+    : jupebSubjects.length > 0
+    ? jupebSubjects
+    : subjects.filter((s) => s !== "Use of English").slice(0, 3);
 
-  const resolvedJambSubjects =
-    jambSubjects.length > 0
-      ? jambSubjects
-      : tracks.includes("JAMB")
-      ? (subjects.includes("Use of English") ? subjects : ["Use of English", ...subjects]).slice(0, 4)
-      : [];
+  const resolvedJambSubjects = !tracks.includes("JAMB")
+    ? []
+    : jambSubjects.length > 0
+    ? jambSubjects
+    : (subjects.includes("Use of English") ? subjects : ["Use of English", ...subjects]).slice(0, 4);
 
   const subjectsByTrack = {
     JUPEB: resolvedJupebSubjects,

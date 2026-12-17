@@ -873,12 +873,9 @@ export function buildQNotifications({ user, history = [], nbs = null }) {
  * - Both exams: "JUPEB + JAMB · 4 subjects" or "JAMB + JUPEB · 5 subjects"
  */
 export function formatHomeExamPill(user) {
-  const byTrack = user?.subjectsByTrack || {};
-  const jambSubs = Array.isArray(byTrack.JAMB) ? byTrack.JAMB : [];
-  const jupebSubs = Array.isArray(byTrack.JUPEB) ? byTrack.JUPEB : [];
   const configured = getConfiguredExams(user);
-  const hasJamb = configured.includes("JAMB") || jambSubs.length > 0;
-  const hasJupeb = configured.includes("JUPEB") || jupebSubs.length > 0;
+  const hasJamb = configured.includes("JAMB");
+  const hasJupeb = configured.includes("JUPEB");
 
   if (hasJamb && hasJupeb) {
     const uniqueSubjects = getUniqueConfiguredSubjects(user);
@@ -904,8 +901,8 @@ export function getUniqueConfiguredSubjects(user) {
 
   const orderedTracks =
     activeTrack === "JAMB"
-      ? ["JAMB", "JUPEB"].filter((t) => configured.includes(t) || byTrack[t]?.length > 0)
-      : ["JUPEB", "JAMB"].filter((t) => configured.includes(t) || byTrack[t]?.length > 0);
+      ? ["JAMB", "JUPEB"].filter((t) => configured.includes(t))
+      : ["JUPEB", "JAMB"].filter((t) => configured.includes(t));
 
   const seen = new Set();
   const result = [];

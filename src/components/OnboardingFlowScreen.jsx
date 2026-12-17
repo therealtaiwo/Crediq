@@ -717,10 +717,10 @@ export default function OnboardingFlowScreen({
       const activeTrack = hasJamb ? "JAMB" : "JUPEB";
       const cleanJamb = hasJamb
         ? jambSubjects.map((s) => normalizeSubjectForBackend(s, "JAMB"))
-        : user?.subjectsByTrack?.JAMB || [];
+        : [];
       const cleanJupeb = hasJupeb
         ? jupebSubjects.map((s) => normalizeSubjectForBackend(s, "JUPEB"))
-        : user?.subjectsByTrack?.JUPEB || [];
+        : [];
 
       let pathResult = {
         name: cleanName,

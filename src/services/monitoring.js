@@ -234,7 +234,11 @@ export function installGlobalMonitoring() {
           await new Promise((resolve) => setTimeout(resolve, 700));
           response = await perform();
         } catch (retryError) {
-          if (monitored) reportAppEvent({
+          const isHiddenTab = typeof document !== "undefined" && document.visibilityState === "hidden";
+          const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+          // Mobile browsers immediately kill sockets when a user switches apps or locks their screen.
+          // Don't page Telegram with false-alarm incident reports for backgrounded or offline devices.
+          if (monitored && !isHiddenTab && !isOffline) reportAppEvent({
             eventName: "app_network_error",
             severity: "error",
             feature: "network",

@@ -77,21 +77,30 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     if (!isRootAppRoute) return;
+    // Network-first for HTML shell so a new deploy NEVER serves stale index.html
+    // pointing to deleted JS chunk hashes (which caused the dark-green splash hang).
+    // Falls back to cache if offline or if network takes > 4s.
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match("/").then((cached) => {
-          const networkFetch = fetch(new Request(request, { cache: "no-store" }))
-            .then((response) => {
-              if (response && response.status === 200) {
-                cache.put("/", response.clone());
-              }
-              return response;
-            })
-            .catch(() => cached);
-          // Return cached app shell immediately if available; otherwise wait for network
-          return cached || networkFetch;
-        })
-      )
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match("/");
+        const networkPromise = fetch(new Request(request, { cache: "no-store" }))
+          .then((response) => {
+            if (response && response.status === 200) {
+              cache.put("/", response.clone()).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => null);
+
+        if (!cached) {
+          const net = await networkPromise;
+          return net || Response.error();
+        }
+
+        const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve(null), 4000));
+        const fastNet = await Promise.race([networkPromise, timeoutPromise]);
+        return fastNet || cached;
+      })
     );
     return;
   }
@@ -104,21 +113,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for versioned JS/CSS assets to avoid stale deployment chunks.
-  // Cached copies are fallback only for network exceptions, never HTTP error responses.
+  // Cache-first for Vite content-hashed /assets/*.js|css (filenames change on every build,
+  // so a cache hit is guaranteed immutable and eliminates multi-second green splash waits).
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       const isBuildScript = url.pathname.startsWith("/assets/") && /\.(?:m?js|css)$/i.test(url.pathname);
       const cached = await cache.match(request);
       if (isBuildScript) {
-        try {
-          const response = await fetch(new Request(request, { cache: "no-store" }));
-          if (response && response.status === 200) await cache.put(request, response.clone());
-          return response;
-        } catch (error) {
-          if (cached) return cached;
-          throw error;
+        if (cached) return cached;
+        const response = await fetch(request);
+        const contentType = response?.headers?.get("content-type") || "";
+        // Never cache an HTML SPA fallback response under a .js/.css URL
+        if (response && response.status === 200 && !contentType.includes("text/html")) {
+          await cache.put(request, response.clone());
         }
+        return response;
       }
       if (cached) return cached;
       const response = await fetch(request);

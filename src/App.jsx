@@ -8327,13 +8327,27 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   const autoStartedRef=useRef(false);
   const qbLoaded=Object.keys(QB).length>0;
 
+  // Real JAMB Use of English allocates ~17-20% (10/60) to Prescribed Text (Wounds to Wings).
+  const pickGuidedSession=(all,subj,count=10)=>{
+    const shuffle=arr=>[...arr].sort(()=>Math.random()-0.5);
+    if(subj==="Use of English"){
+      const isNovel=q=>/prescribed text|wounds to wings/i.test(q.topic||"");
+      const novelQs=shuffle(all.filter(isNovel));
+      const otherQs=shuffle(all.filter(q=>!isNovel(q)));
+      const novelQuota=Math.min(novelQs.length,Math.max(2,Math.round(count*0.2)));
+      const combined=[...novelQs.slice(0,novelQuota),...otherQs.slice(0,count-novelQuota)];
+      return shuffle(combined).slice(0,count);
+    }
+    return shuffle(all).slice(0,count);
+  };
+
   // Auto-start guided session immediately if launched from Study or Tests with a subject
   useEffect(()=>{
     if(initialSubject&&qbLoaded&&!session&&!resumeSession&&!autoStartedRef.current){
       const all=getAllQuestionsForSubject(QB,initialSubject);
       if(all&&all.length>0){
         autoStartedRef.current=true;
-        const shuffled=[...all].sort(()=>Math.random()-0.5).slice(0,10);
+        const shuffled=pickGuidedSession(all,initialSubject,10);
         setSelSub(initialSubject);
         setSession(shuffled);
         setIdx(0);
@@ -8398,7 +8412,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   const startSession=()=>{
     const all=getAllQuestionsForSubject(QB,selSub);
     if(!all||all.length===0)return;
-    const shuffled=[...all].sort(()=>Math.random()-0.5).slice(0,10);
+    const shuffled=pickGuidedSession(all,selSub,10);
     setSession(shuffled);setIdx(0);setSelectedOpt(null);setRevealed(false);setAnswersByIndex({});setShowSummary(false);
   };
 

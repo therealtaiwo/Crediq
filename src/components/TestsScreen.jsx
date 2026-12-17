@@ -139,7 +139,20 @@ export default function TestsScreen({
         pool = filtered;
       }
     }
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+    // Match real JAMB UTME Use of English blueprint (~17% / 10 of 60 questions from Prescribed Text: Wounds to Wings)
+    if (subjectName === "Use of English" && (!topicFilter || topicFilter === "all")) {
+      const isNovel = (q) => /prescribed text|wounds to wings/i.test(q.topic || "");
+      const novelQs = shuffle(pool.filter(isNovel));
+      const otherQs = shuffle(pool.filter((q) => !isNovel(q)));
+      const novelQuota = Math.min(novelQs.length, Math.max(2, Math.round(count * (10 / 60))));
+      const mixed = shuffle([
+        ...novelQs.slice(0, novelQuota),
+        ...otherQs.slice(0, Math.max(0, count - novelQuota)),
+      ]);
+      return mixed.slice(0, count).map((q) => ({ ...q, subject: subjectName }));
+    }
+    const shuffled = shuffle(pool);
     return shuffled.slice(0, count).map((q) => ({ ...q, subject: subjectName }));
   };
 

@@ -51,3 +51,42 @@ end $;
 
 create index if not exists partner_commissions_payout_id_idx
   on public.partner_commissions (payout_id);
+
+-- Atomically mark a payout and all of its commission rows as paid.
+create or replace function public.mark_partner_payout_paid(
+  p_payout_id uuid,
+  p_payment_reference text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if nullif(trim(p_payment_reference), '') is null then
+    raise exception 'Payment reference is required';
+  end if;
+
+  update public.partner_payouts
+     set status = 'paid',
+         paid_at = now(),
+         payment_reference = left(trim(p_payment_reference), 120)
+   where id = p_payout_id
+     and status = 'pending';
+
+  if not found then
+    raise exception 'Payout is not pending or was already processed';
+  end if;
+
+  update public.partner_commissions
+     set status = 'paid'
+   where payout_id = p_payout_id
+     and status = 'pending';
+
+  return true;
+end;
+$$;
+
+revoke all on function public.mark_partner_payout_paid(uuid, text) from public;
+revoke all on function public.mark_partner_payout_paid(uuid, text) from anon, authenticated;
+grant execute on function public.mark_partner_payout_paid(uuid, text) to service_role;

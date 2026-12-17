@@ -43,6 +43,25 @@ async function sbSelect(table, query = "") {
   return res.json();
 }
 
+async function sbSelectAll(table, query = "", pageSize = 1000) {
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const separator = query ? "&" : "";
+    const url = `${SUPABASE_URL}/rest/v1/${table}?${query}${separator}limit=${pageSize}`;
+    const res = await fetch(url, {
+      headers: sbHeaders({ Range: `${offset}-${offset + pageSize - 1}`, "Range-Unit": "items" }),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      throw new Error(`Supabase ${table} paged query failed (${res.status}): ${detail.slice(0, 140)}`);
+    }
+    const page = await res.json();
+    rows.push(...page);
+    if (!Array.isArray(page) || page.length < pageSize) break;
+  }
+  return rows;
+}
+
 export default async function handler(req, res) {
   // 1. Strict server-side Supabase JWT verification
   const { user, error: authErr } = await verifySupabaseBearerToken(req);
@@ -648,17 +667,21 @@ export default async function handler(req, res) {
       if (action === "sync_partner_commissions") {
         // Idempotently create one ledger entry per verified NGN payment.
         // Referral attribution is taken from the learner profile's saved referral code.
-        const [refRows, profiles, paymentRows] = await Promise.all([
+        const [refRows, attributionRows, profiles, paymentRows] = await Promise.all([
           sbSelect("referrals", "select=id,referral_code,partner_type,commission_rate"),
-          sbSelect("learner_profiles", "select=id,referred_by,is_test_account&referred_by=not.is.null&limit=10000"),
-          sbSelect("payments", "select=id,learner_id,amount,currency,status,verified_at,created_at&order=created_at.asc&limit=10000"),
+          sbSelectAll("referral_attributions", "select=referral_id,referred_learner_id,attributed_at&order=attributed_at.asc"),
+          sbSelectAll("learner_profiles", "select=id,is_test_account"),
+          sbSelectAll("payments", "select=id,learner_id,amount,currency,status,verified_at,created_at&order=created_at.asc"),
         ]);
-        const partnerByCode = new Map(
-          (refRows || []).map((r) => [String(r.referral_code || "").trim().toUpperCase(), r])
-        );
-        const referralCodeByLearner = new Map(
-          (profiles || []).filter((p) => p.is_test_account !== true).map((p) => [p.id, String(p.referred_by || "").trim().toUpperCase()])
-        );
+        const partnerById = new Map((refRows || []).map((r) => [r.id, r]));
+        const testLearners = new Set((profiles || []).filter((p) => p.is_test_account === true).map((p) => p.id));
+        const attributionByLearner = new Map();
+        for (const attribution of attributionRows || []) {
+          if (testLearners.has(attribution.referred_learner_id)) continue;
+          if (!attributionByLearner.has(attribution.referred_learner_id)) {
+            attributionByLearner.set(attribution.referred_learner_id, attribution);
+          }
+        }
         const eligiblePayments = (paymentRows || []).filter((p) =>
           p?.learner_id &&
           ["verified", "success", "paid", "completed"].includes(String(p.status || "").toLowerCase()) &&
@@ -682,23 +705,28 @@ export default async function handler(req, res) {
           return result;
         };
         for (const [learnerId, learnerPayments] of paymentsByLearner) {
-          const referralCode = referralCodeByLearner.get(learnerId);
-          const partner = partnerByCode.get(referralCode);
+          const attribution = attributionByLearner.get(learnerId);
+          const partner = attribution ? partnerById.get(attribution.referral_id) : null;
           if (!partner) continue;
-          learnerPayments.sort((a, b) =>
+          const attributedAt = new Date(attribution.attributed_at);
+          const attributedPayments = learnerPayments.filter((payment) =>
+            new Date(payment.verified_at || payment.created_at) >= attributedAt
+          );
+          if (!attributedPayments.length) continue;
+          attributedPayments.sort((a, b) =>
             new Date(a.verified_at || a.created_at) - new Date(b.verified_at || b.created_at)
           );
-          const firstVerifiedAt = learnerPayments[0].verified_at || learnerPayments[0].created_at;
+          const firstVerifiedAt = attributedPayments[0].verified_at || attributedPayments[0].created_at;
           const eligibilityEndsAt = addMonthsClamped(firstVerifiedAt, 6);
           const DEFAULT_PARTNER_RATES = { tutorial_centre: 20, school: 15, student_ambassador: 20, creator_community: 20, campaign: 0 };
           const rate = Number(partner.commission_rate ?? DEFAULT_PARTNER_RATES[partner.partner_type] ?? 20);
           if (!Number.isFinite(rate) || rate <= 0 || rate > 50) continue;
-          for (const payment of learnerPayments) {
+          for (const payment of attributedPayments) {
             const verifiedAt = payment.verified_at || payment.created_at;
             const paymentDate = new Date(verifiedAt);
             if (paymentDate < new Date(firstVerifiedAt) || paymentDate >= eligibilityEndsAt) continue;
             const amount = Number(payment.amount);
-            const commissionAmount = Math.round(amount * rate) / 100;
+            const commissionAmount = Math.round((amount * rate / 100) * 100) / 100;
             if (commissionAmount <= 0) continue;
             ledgerRows.push({
               referral_id: partner.id,

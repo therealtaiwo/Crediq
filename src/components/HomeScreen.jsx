@@ -288,78 +288,95 @@ export default function HomeScreen({
 
         {isGuestOrUnsaved && showSavePlanPrompt && (
           <div
+            onClick={() => onDismissSavePlan && onDismissSavePlan()}
             style={{
-              background: "#FFFFFF",
-              border: "1.5px solid #F2D794",
-              borderRadius: "20px",
-              padding: "16px 16px 14px",
-              marginBottom: "16px",
-              boxShadow: "0 10px 26px rgba(11, 70, 68, 0.08)",
+              position: "fixed",
+              inset: 0,
+              background: "rgba(6, 33, 27, 0.56)",
+              backdropFilter: "blur(4px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "20px",
+              zIndex: 9990,
             }}
           >
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "10px", marginBottom: "8px" }}>
-              <div>
-                <div style={{ fontSize: "11px", fontWeight: 800, letterSpacing: "0.08em", color: "#B87E00", textTransform: "uppercase", marginBottom: "2px" }}>
-                  SAVE YOUR STUDY PLAN
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                background: "#FFFFFF",
+                border: "1.5px solid #F2D794",
+                borderRadius: "24px",
+                padding: "20px 20px 18px",
+                width: "100%",
+                maxWidth: "380px",
+                boxShadow: "0 24px 60px rgba(6, 33, 27, 0.28)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "10px", marginBottom: "10px" }}>
+                <div>
+                  <div style={{ fontSize: "11px", fontWeight: 800, letterSpacing: "0.08em", color: "#B87E00", textTransform: "uppercase", marginBottom: "4px" }}>
+                    SAVE YOUR STUDY PLAN
+                  </div>
+                  <div style={{ fontSize: "17px", fontWeight: 800, color: "#0B4644", lineHeight: 1.28 }}>
+                    Create a free account to save your progress &amp; continue anytime<span className="cq-gold-dot">.</span>
+                  </div>
                 </div>
-                <div style={{ fontSize: "16px", fontWeight: 800, color: "#0B4644", lineHeight: 1.25 }}>
-                  Sign up or log in to unlock lessons &amp; save progress<span className="cq-gold-dot">.</span>
-                </div>
+                {onDismissSavePlan && (
+                  <button
+                    type="button"
+                    onClick={onDismissSavePlan}
+                    aria-label="Dismiss save prompt"
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "#56645E",
+                      fontSize: "16px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      padding: "2px 4px",
+                    }}
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
-              {onDismissSavePlan && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "14px" }}>
                 <button
                   type="button"
-                  onClick={onDismissSavePlan}
-                  aria-label="Dismiss save prompt"
+                  className="btn-press"
+                  onClick={() => (onSaveProgress ? onSaveProgress("signup") : onNav && onNav("auth"))}
                   style={{
-                    background: "none",
+                    height: "44px",
+                    borderRadius: "12px",
                     border: "none",
-                    color: "#56645E",
-                    fontSize: "16px",
-                    fontWeight: 700,
+                    background: "#0B4644",
+                    color: "#FFFFFF",
+                    fontSize: "13.5px",
+                    fontWeight: 800,
                     cursor: "pointer",
-                    padding: "2px 4px",
                   }}
                 >
-                  ✕
+                  Create free account
                 </button>
-              )}
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "10px" }}>
-              <button
-                type="button"
-                className="btn-press"
-                onClick={() => (onSaveProgress ? onSaveProgress("signup") : onNav && onNav("auth"))}
-                style={{
-                  height: "42px",
-                  borderRadius: "12px",
-                  border: "none",
-                  background: "#0B4644",
-                  color: "#FFFFFF",
-                  fontSize: "13.5px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-              >
-                Create free account
-              </button>
-              <button
-                type="button"
-                className="btn-press"
-                onClick={() => (onSaveProgress ? onSaveProgress("login") : onNav && onNav("auth"))}
-                style={{
-                  height: "42px",
-                  borderRadius: "12px",
-                  border: "1.5px solid #D5E0D7",
-                  background: "#FFFCF3",
-                  color: "#0B4644",
-                  fontSize: "13.5px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-              >
-                Log in
-              </button>
+                <button
+                  type="button"
+                  className="btn-press"
+                  onClick={() => (onSaveProgress ? onSaveProgress("login") : onNav && onNav("auth"))}
+                  style={{
+                    height: "44px",
+                    borderRadius: "12px",
+                    border: "1.5px solid #D5E0D7",
+                    background: "#FFFCF3",
+                    color: "#0B4644",
+                    fontSize: "13.5px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  Log in
+                </button>
+              </div>
             </div>
           </div>
         )}

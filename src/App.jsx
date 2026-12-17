@@ -14340,6 +14340,8 @@ export default function App() {
   const attachUserListener=uid=>{
     if(userDocUnsub.current)clearInterval(userDocUnsub.current);
     userDocUnsub.current=setInterval(async()=>{
+      if(typeof document!=="undefined"&&document.visibilityState==="hidden")return;
+      if(typeof navigator!=="undefined"&&navigator.onLine===false)return;
       try{
         const {data:{session}}=await supabase.auth.getSession();
         if(!session?.user||session.user.id!==uid)return;
@@ -14356,7 +14358,7 @@ export default function App() {
           return fresh;
         });
       }catch{}
-    },25000);
+    },90000);
   };
 
   useEffect(()=>{
@@ -14819,9 +14821,6 @@ export default function App() {
           },
         });
       }catch{}
-    }
-    if(isGuestAccount(updatedUser)){
-      setShowSavePlanPrompt(true);
     }
     try{localStorage.setItem("cq_onboarding_done","1");}catch{}
     setScreen("dashboard");

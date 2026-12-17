@@ -217,6 +217,96 @@ export default async function handler(req, res) {
         return res.status(200).json({ anomalies: anomalies || [] });
       }
 
+      if (view === "partners") {
+        const [refRows, referredProfiles, sessionsRows, paymentsRows] = await Promise.all([
+          sbSelect(
+            "referrals",
+            "select=id,referral_code,referrer_learner_id,partner_name,partner_type,commission_rate,contact_info,notes,is_active,clicks,signups,conversions,earnings,created_at,updated_at&order=created_at.desc&limit=300"
+          ),
+          sbSelect(
+            "learner_profiles",
+            "select=id,display_name,email,referred_by,created_at&referred_by=not.is.null&limit=2000"
+          ),
+          sbSelect("learning_sessions", "select=learner_id&limit=5000"),
+          sbSelect("payments", "select=learner_id,amount,status&limit=2000"),
+        ]);
+
+        const meaningfulSet = new Set(
+          (sessionsRows || []).map((s) => s.learner_id).filter(Boolean)
+        );
+        const verifiedPayByLearner = {};
+        for (const p of paymentsRows || []) {
+          if (!p?.learner_id) continue;
+          const st = String(p.status || "").toLowerCase();
+          if (st && !["verified", "success", "paid", "completed"].includes(st)) continue;
+          verifiedPayByLearner[p.learner_id] =
+            (verifiedPayByLearner[p.learner_id] || 0) + (Number(p.amount) || 0);
+        }
+
+        const learnersByCode = {};
+        for (const prof of referredProfiles || []) {
+          const code = String(prof.referred_by || "").trim().toUpperCase();
+          if (!code) continue;
+          if (!learnersByCode[code]) learnersByCode[code] = [];
+          learnersByCode[code].push(prof);
+        }
+
+        const partners = (refRows || []).map((row) => {
+          const code = String(row.referral_code || "").trim().toUpperCase();
+          const referred = learnersByCode[code] || [];
+          const realSignups = referred.length;
+          const meaningfulLearners = referred.filter((u) => meaningfulSet.has(u.id)).length;
+          const paidUsers = referred.filter((u) => (verifiedPayByLearner[u.id] || 0) > 0);
+          const paidConversions = paidUsers.length;
+          const revenueNgn = paidUsers.reduce((sum, u) => sum + (verifiedPayByLearner[u.id] || 0), 0);
+          const commissionRate = Number(row.commission_rate ?? 20);
+          const estimatedPayoutNgn = Math.round((revenueNgn * commissionRate) / 100);
+
+          return {
+            id: row.id,
+            code,
+            partnerName: row.partner_name || code,
+            partnerType: row.partner_type || "student_ambassador",
+            commissionRate,
+            contactInfo: row.contact_info || "",
+            notes: row.notes || "",
+            isActive: row.is_active !== false,
+            clicks: Number(row.clicks) || 0,
+            signups: Math.max(realSignups, Number(row.signups) || 0),
+            meaningfulLearners,
+            paidConversions: Math.max(paidConversions, Number(row.conversions) || 0),
+            revenueNgn,
+            estimatedPayoutNgn,
+            shareUrl: `https://crediq.com.ng/?ref=${encodeURIComponent(code)}`,
+            createdAt: row.created_at,
+          };
+        });
+
+        const summary = partners.reduce(
+          (acc, p) => {
+            acc.totalPartners += 1;
+            acc.totalClicks += p.clicks;
+            acc.totalSignups += p.signups;
+            acc.totalMeaningful += p.meaningfulLearners;
+            acc.totalPaid += p.paidConversions;
+            acc.totalRevenueNgn += p.revenueNgn;
+            acc.totalPayoutNgn += p.estimatedPayoutNgn;
+            return acc;
+          },
+          {
+            totalPartners: 0,
+            totalClicks: 0,
+            totalSignups: 0,
+            totalMeaningful: 0,
+            totalPaid: 0,
+            totalRevenueNgn: 0,
+            totalPayoutNgn: 0,
+          }
+        );
+
+        return res.status(200).json({ partners, summary });
+      }
+
       return res.status(400).json({ error: `Unknown view: ${view}` });
     }
 
@@ -528,6 +618,96 @@ export default async function handler(req, res) {
           }
         }
         return res.status(200).json({ ok: true, sent, failed, total: (subs || []).length });
+      }
+
+      if (action === "create_partner") {
+        const VALID_TYPES = new Set([
+          "tutorial_centre",
+          "school",
+          "student_ambassador",
+          "creator_community",
+          "campaign",
+        ]);
+        const DEFAULT_RATES = {
+          tutorial_centre: 20,
+          school: 15,
+          student_ambassador: 20,
+          creator_community: 20,
+          campaign: 0,
+        };
+        const partnerName = String(body.partnerName || "").trim();
+        const partnerType = VALID_TYPES.has(body.partnerType) ? body.partnerType : "tutorial_centre";
+        const rawCode = String(body.code || partnerName)
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 28);
+        if (!partnerName || !rawCode) {
+          return res.status(400).json({ error: "Partner name and valid code are required" });
+        }
+        const rateNum =
+          body.commissionRate !== undefined && body.commissionRate !== ""
+            ? Math.min(50, Math.max(0, Number(body.commissionRate) || 0))
+            : DEFAULT_RATES[partnerType];
+
+        const insRes = await fetch(`${SUPABASE_URL}/rest/v1/referrals`, {
+          method: "POST",
+          headers: sbHeaders({ Prefer: "return=representation" }),
+          body: JSON.stringify({
+            referral_code: rawCode,
+            referrer_learner_id: user.id,
+            partner_name: partnerName,
+            partner_type: partnerType,
+            commission_rate: rateNum,
+            contact_info: String(body.contactInfo || "").trim().slice(0, 140),
+            notes: String(body.notes || "").trim().slice(0, 300),
+            is_active: true,
+            clicks: 0,
+            signups: 0,
+            conversions: 0,
+            earnings: 0,
+          }),
+        });
+        if (!insRes.ok) {
+          const txt = await insRes.text().catch(() => "");
+          return res.status(insRes.status === 409 ? 409 : 400).json({
+            error: insRes.status === 409 ? `Code "${rawCode}" already exists` : `Could not create partner: ${txt.slice(0, 140)}`,
+          });
+        }
+        const created = await insRes.json().catch(() => []);
+        return res.status(200).json({ ok: true, partner: created?.[0] || null });
+      }
+
+      if (action === "update_partner") {
+        const { id, isActive, commissionRate, partnerName, contactInfo, notes } = body;
+        if (!id) return res.status(400).json({ error: "Missing partner id" });
+        const patch = { updated_at: new Date().toISOString() };
+        if (typeof isActive === "boolean") patch.is_active = isActive;
+        if (commissionRate !== undefined && commissionRate !== "") {
+          patch.commission_rate = Math.min(50, Math.max(0, Number(commissionRate) || 0));
+        }
+        if (partnerName !== undefined) patch.partner_name = String(partnerName).trim().slice(0, 120);
+        if (contactInfo !== undefined) patch.contact_info = String(contactInfo).trim().slice(0, 140);
+        if (notes !== undefined) patch.notes = String(notes).trim().slice(0, 300);
+
+        const patchRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/referrals?id=eq.${encodeURIComponent(id)}`,
+          { method: "PATCH", headers: sbHeaders(), body: JSON.stringify(patch) }
+        );
+        if (!patchRes.ok) return res.status(500).json({ error: "Could not update partner" });
+        return res.status(200).json({ ok: true });
+      }
+
+      if (action === "delete_partner") {
+        const { id } = body;
+        if (!id) return res.status(400).json({ error: "Missing partner id" });
+        const delRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/referrals?id=eq.${encodeURIComponent(id)}`,
+          { method: "DELETE", headers: sbHeaders() }
+        );
+        if (!delRes.ok) return res.status(500).json({ error: "Could not delete partner" });
+        return res.status(200).json({ ok: true });
       }
 
       return res.status(400).json({ error: `Unknown action: ${action}` });

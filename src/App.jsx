@@ -14363,21 +14363,21 @@ export default function App() {
     const params=new URLSearchParams(window.location.search);
     const ref=params.get("ref");
     if(ref){
-      const code=ref.trim().toUpperCase();
-      localStorage.setItem("cq_ref",code);
+      const code=ref.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,"").slice(0,40);
+      if(code){
+        localStorage.setItem("cq_ref",code);
+        try{
+          const clickKey=`cq_ref_clicked_${code}`;
+          if(!sessionStorage.getItem(clickKey)){
+            sessionStorage.setItem(clickKey,"1");
+            supabase.rpc("increment_referral_click_v1",{p_referral_code:code}).catch(()=>{});
+          }
+        }catch{}
+      }
     }
   },[]);
 
   useEffect(()=>setStreak(Streak.get()),[]);
-
-  useEffect(()=>{
-    if(window.PaystackPop)return;
-    const s=document.createElement("script");
-    s.src="https://js.paystack.co/v1/inline.js";
-    s.async=true;
-    s.onerror=()=>console.error("[CrediQ] Paystack failed to load");
-    document.head.appendChild(s);
-  },[]);
 
   const withTimeout=(promise,ms,label)=>Promise.race([
     promise,

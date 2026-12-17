@@ -41,8 +41,21 @@ export default function FounderHQScreen({ onExit }) {
   // Anomalies & Push state
   const [anomalies, setAnomalies] = useState([]);
   const [loadingAnomalies, setLoadingAnomalies] = useState(false);
-  const [pushTitle, setPushTitle] = useState("Class has started.");
-  const [pushBody, setPushBody] = useState("I'm already on the board with your next lesson. Grab your seat.");
+  const [pushTitle, setPushTitle] = useState("Ready when you are.");
+  const [pushBody, setPushBody] = useState("Pick up your next topic or try five quick practice questions whenever you have a spare moment.");
+
+  // Partners & Referrals state
+  const [partners, setPartners] = useState([]);
+  const [partnerSummary, setPartnerSummary] = useState(null);
+  const [loadingPartners, setLoadingPartners] = useState(false);
+  const [partnerFilter, setPartnerFilter] = useState("all");
+  const [newPartnerName, setNewPartnerName] = useState("");
+  const [newPartnerType, setNewPartnerType] = useState("tutorial_centre");
+  const [newPartnerCode, setNewPartnerCode] = useState("");
+  const [newPartnerRate, setNewPartnerRate] = useState("20");
+  const [newPartnerContact, setNewPartnerContact] = useState("");
+  const [newPartnerNotes, setNewPartnerNotes] = useState("");
+  const [qrPartner, setQrPartner] = useState(null);
   const [pushTestOnly, setPushTestOnly] = useState(true);
 
   const [busy, setBusy] = useState(false);
@@ -190,13 +203,98 @@ export default function FounderHQScreen({ onExit }) {
     }
   }, [session, apiCall]);
 
+  const loadPartners = useCallback(async () => {
+    if (!session) return;
+    setLoadingPartners(true);
+    try {
+      const data = await apiCall("GET", "/api/admin?view=partners");
+      setPartners(data.partners || []);
+      setPartnerSummary(data.summary || null);
+    } catch (e) {
+      notify(e.message, "err");
+    } finally {
+      setLoadingPartners(false);
+    }
+  }, [session, apiCall]);
+
   useEffect(() => {
     if (!session?.user?.email || session.user.email.toLowerCase() !== FOUNDER_EMAIL) return;
     if (tab === "overview") loadOverview();
     if (tab === "users") loadUsers(userSearch);
     if (tab === "payments") loadPayments();
     if (tab === "issues") loadAnomalies();
-  }, [tab, session, loadOverview, loadUsers, loadPayments, loadAnomalies]);
+    if (tab === "partners") loadPartners();
+  }, [tab, session, loadOverview, loadUsers, loadPayments, loadAnomalies, loadPartners]);
+
+  const PARTNER_TYPE_META = {
+    tutorial_centre: { label: "Tutorial Centre", defaultRate: "20" },
+    school: { label: "School", defaultRate: "15" },
+    student_ambassador: { label: "Student Ambassador", defaultRate: "20" },
+    creator_community: { label: "Creator / Community", defaultRate: "20" },
+    campaign: { label: "Campaign", defaultRate: "0" },
+  };
+
+  const handlePartnerTypeChange = (nextType) => {
+    setNewPartnerType(nextType);
+    const meta = PARTNER_TYPE_META[nextType];
+    if (meta) setNewPartnerRate(meta.defaultRate);
+  };
+
+  const handleCreatePartner = async (e) => {
+    e.preventDefault();
+    if (!newPartnerName.trim()) {
+      notify("Enter a partner or campaign name", "err");
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiCall("POST", "/api/admin", {
+        action: "create_partner",
+        partnerName: newPartnerName.trim(),
+        partnerType: newPartnerType,
+        code: newPartnerCode.trim() || newPartnerName.trim(),
+        commissionRate: Number(newPartnerRate) || 0,
+        contactInfo: newPartnerContact.trim(),
+        notes: newPartnerNotes.trim(),
+      });
+      notify(`Created partner "${newPartnerName.trim()}"!`);
+      setNewPartnerName("");
+      setNewPartnerCode("");
+      setNewPartnerContact("");
+      setNewPartnerNotes("");
+      loadPartners();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTogglePartnerActive = async (partner) => {
+    setBusy(true);
+    try {
+      await apiCall("POST", "/api/admin", {
+        action: "update_partner",
+        id: partner.id,
+        isActive: !partner.isActive,
+      });
+      notify(`${partner.partnerName} ${partner.isActive ? "paused" : "activated"}`);
+      loadPartners();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCopyPartnerLink = async (url, label) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      notify(`Copied link for ${label}!`);
+    } catch {
+      notify(url);
+    }
+  };
 
   const handleTestPaystack = async () => {
     setBusy(true);
@@ -484,6 +582,7 @@ export default function FounderHQScreen({ onExit }) {
             { id: "overview", label: "Pulse & Health" },
             { id: "users", label: "Students & QA" },
             { id: "payments", label: "Payments" },
+            { id: "partners", label: "Partners & Referrals" },
             { id: "issues", label: "Issues & Push" },
           ].map((t) => (
             <button
@@ -834,7 +933,281 @@ export default function FounderHQScreen({ onExit }) {
           </div>
         )}
 
-        {/* ── TAB 4: CONTENT ANOMALIES & PUSH BROADCAST ───────────────────── */}
+        {/* ── TAB 4: PARTNERS & REFERRALS ─────────────────────────────────── */}
+        {tab === "partners" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={S.kpiGrid}>
+              <KpiCard label="Partners / Codes" value={partnerSummary?.totalPartners ?? partners.length} />
+              <KpiCard label="Link Clicks" value={partnerSummary?.totalClicks ?? 0} />
+              <KpiCard label="Referred Signups" value={partnerSummary?.totalSignups ?? 0} />
+              <KpiCard label="Meaningful Learners" value={partnerSummary?.totalMeaningful ?? 0} />
+              <KpiCard label="Paid Conversions" value={partnerSummary?.totalPaid ?? 0} />
+              <KpiCard
+                label="Est. Payouts"
+                value={`₦${Number(partnerSummary?.totalPayoutNgn || 0).toLocaleString()}`}
+              />
+            </div>
+
+            {/* Create Partner / Campaign Form */}
+            <form onSubmit={handleCreatePartner} style={S.card}>
+              <div style={S.cardTitle}>Create Tracked Partner or Referral Code</div>
+              <div style={S.cardSub}>
+                Generates a tracked link (<code>https://crediq.com.ng/?ref=CODE</code>) + QR code with real funnel attribution (Clicks → Signups → Meaningful Learners → Paid).
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10, marginTop: 12 }}>
+                <input
+                  value={newPartnerName}
+                  onChange={(e) => setNewPartnerName(e.target.value)}
+                  placeholder="Partner name (e.g. Apex Tutorial Lagos)"
+                  style={S.input}
+                />
+                <select
+                  value={newPartnerType}
+                  onChange={(e) => handlePartnerTypeChange(e.target.value)}
+                  style={S.input}
+                >
+                  <option value="tutorial_centre">Tutorial Centre (default 20%)</option>
+                  <option value="school">School (default 15%)</option>
+                  <option value="student_ambassador">Student Ambassador (default 20%)</option>
+                  <option value="creator_community">Creator / Community (default 20%)</option>
+                  <option value="campaign">Admin / Campaign (default 0%)</option>
+                </select>
+                <input
+                  value={newPartnerCode}
+                  onChange={(e) => setNewPartnerCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))}
+                  placeholder="Custom code (optional, e.g. APEX_LAGOS)"
+                  style={S.input}
+                />
+                <input
+                  type="number"
+                  min="0"
+                  max="50"
+                  value={newPartnerRate}
+                  onChange={(e) => setNewPartnerRate(e.target.value)}
+                  placeholder="Commission %"
+                  style={S.input}
+                />
+                <input
+                  value={newPartnerContact}
+                  onChange={(e) => setNewPartnerContact(e.target.value)}
+                  placeholder="Contact (WhatsApp / email / @handle)"
+                  style={S.input}
+                />
+                <input
+                  value={newPartnerNotes}
+                  onChange={(e) => setNewPartnerNotes(e.target.value)}
+                  placeholder="Notes (optional)"
+                  style={S.input}
+                />
+              </div>
+              <div style={{ marginTop: 12, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <button type="submit" disabled={busy} style={S.goldBtn}>
+                  Create Partner Link & QR
+                </button>
+                <button type="button" onClick={loadPartners} style={S.ghostBtn}>
+                  {loadingPartners ? "Refreshing…" : "Refresh Funnel"}
+                </button>
+              </div>
+            </form>
+
+            {/* Partner Directory & Real Funnel Table */}
+            <div style={S.card}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+                <div style={S.cardTitle}>Partner & Campaign Funnel ({partners.length})</div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {[
+                    { id: "all", label: "All" },
+                    { id: "tutorial_centre", label: "Tutorial Centres" },
+                    { id: "school", label: "Schools" },
+                    { id: "student_ambassador", label: "Ambassadors" },
+                    { id: "creator_community", label: "Creators" },
+                    { id: "campaign", label: "Campaigns" },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setPartnerFilter(f.id)}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: 99,
+                        border: "1px solid #D5E0D7",
+                        background: partnerFilter === f.id ? "#0B4644" : "#FFFFFF",
+                        color: partnerFilter === f.id ? "#FFFFFF" : "#0B4644",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {partners.filter((p) => partnerFilter === "all" || p.partnerType === partnerFilter).length === 0 ? (
+                <div style={{ padding: "18px 0", color: "#56645E", fontSize: 13.5 }}>
+                  No partner codes in this category yet. Create your first tracked code above!
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {partners
+                    .filter((p) => partnerFilter === "all" || p.partnerType === partnerFilter)
+                    .map((p) => {
+                      const typeMeta = PARTNER_TYPE_META[p.partnerType] || { label: p.partnerType };
+                      const waText = encodeURIComponent(
+                        `Hi! Here is your official CrediQ partner link for ${p.partnerName}: ${p.shareUrl}\n\nStudents can use CrediQ alongside classes to practice JAMB & JUPEB questions, see why answers are wrong, and know what to revise next.`
+                      );
+                      return (
+                        <div key={p.id} style={{ ...S.rowCard, flexDirection: "column", alignItems: "stretch", gap: 10 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
+                            <div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                                <span style={{ fontWeight: 800, color: "#0B4644", fontSize: 15 }}>
+                                  {p.partnerName}
+                                </span>
+                                <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 99, background: "#E6F1EC", color: "#0B4644" }}>
+                                  {typeMeta.label}
+                                </span>
+                                <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 99, background: "#FEF3D9", color: "#8A5300" }}>
+                                  {p.commissionRate}% comm.
+                                </span>
+                                {!p.isActive && (
+                                  <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 9px", borderRadius: 99, background: "#FDECEC", color: "#B42318" }}>
+                                    Paused
+                                  </span>
+                                )}
+                              </div>
+                              <div style={{ fontSize: 12.5, color: "#56645E", marginTop: 4 }}>
+                                Code: <strong>{p.code}</strong> · {p.shareUrl}
+                                {p.contactInfo ? ` · ${p.contactInfo}` : ""}
+                              </div>
+                            </div>
+
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyPartnerLink(p.shareUrl, p.partnerName)}
+                                style={S.ghostBtn}
+                              >
+                                Copy Link
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setQrPartner(p)}
+                                style={S.ghostBtn}
+                              >
+                                QR Code
+                              </button>
+                              <a
+                                href={`https://wa.me/?text=${waText}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{ ...S.ghostBtn, textDecoration: "none", display: "inline-flex", alignItems: "center" }}
+                              >
+                                WhatsApp
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleTogglePartnerActive(p)}
+                                style={S.ghostBtn}
+                              >
+                                {p.isActive ? "Pause" : "Resume"}
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Real Funnel Strip */}
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8, background: "#F7F6F1", padding: "10px 12px", borderRadius: 12 }}>
+                            <div>
+                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>CLICKS</div>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: "#0B4644" }}>{p.clicks}</div>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>SIGNUPS</div>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: "#0B4644" }}>{p.signups}</div>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>MEANINGFUL</div>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: "#0B7A53" }}>{p.meaningfulLearners}</div>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>PAID</div>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: "#0B4644" }}>{p.paidConversions}</div>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>REVENUE</div>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: "#0B4644" }}>₦{Number(p.revenueNgn || 0).toLocaleString()}</div>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>EST. PAYOUT</div>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: "#B26A00" }}>₦{Number(p.estimatedPayoutNgn || 0).toLocaleString()}</div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+
+            {/* Shareable QR Modal */}
+            {qrPartner && (
+              <div
+                onClick={() => setQrPartner(null)}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  background: "rgba(6, 33, 27, 0.65)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 9999,
+                  padding: 16,
+                }}
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    background: "#FFFFFF",
+                    borderRadius: 24,
+                    padding: 28,
+                    maxWidth: 360,
+                    width: "100%",
+                    textAlign: "center",
+                    boxShadow: "0 24px 60px rgba(0,0,0,0.3)",
+                  }}
+                >
+                  <div style={{ fontWeight: 900, fontSize: 18, color: "#0B4644" }}>
+                    {qrPartner.partnerName}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: "#56645E", marginTop: 4, wordBreak: "break-all" }}>
+                    {qrPartner.shareUrl}
+                  </div>
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=12&data=${encodeURIComponent(qrPartner.shareUrl)}`}
+                    alt={`QR for ${qrPartner.partnerName}`}
+                    style={{ width: 240, height: 240, margin: "18px auto", borderRadius: 14, border: "1px solid #E2EAE5" }}
+                  />
+                  <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                    <a
+                      href={`https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=16&data=${encodeURIComponent(qrPartner.shareUrl)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ ...S.goldBtn, textDecoration: "none", display: "inline-flex", alignItems: "center" }}
+                    >
+                      Open Hi-Res QR
+                    </a>
+                    <button type="button" onClick={() => setQrPartner(null)} style={S.ghostBtn}>
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── TAB 5: CONTENT ANOMALIES & PUSH BROADCAST ───────────────────── */}
         {tab === "issues" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <form onSubmit={handleBroadcastPush} style={S.card}>

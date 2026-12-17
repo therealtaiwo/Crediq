@@ -259,7 +259,16 @@ export default async function handler(req, res) {
           const paidUsers = referred.filter((u) => (verifiedPayByLearner[u.id] || 0) > 0);
           const paidConversions = paidUsers.length;
           const revenueNgn = paidUsers.reduce((sum, u) => sum + (verifiedPayByLearner[u.id] || 0), 0);
-          const commissionRate = Number(row.commission_rate ?? 20);
+          const DEFAULT_PARTNER_COMMISSION_RATES = {
+            tutorial_centre: 20,
+            school: 15,
+            student_ambassador: 20,
+            creator_community: 20,
+            campaign: 0,
+          };
+          const commissionRate = Number(
+            row.commission_rate ?? DEFAULT_PARTNER_COMMISSION_RATES[row.partner_type] ?? 20
+          );
           const estimatedPayoutNgn = Math.round((revenueNgn * commissionRate) / 100);
 
           return {

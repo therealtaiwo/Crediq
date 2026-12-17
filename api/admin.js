@@ -218,7 +218,7 @@ export default async function handler(req, res) {
       }
 
       if (view === "partners") {
-        const [refRows, referredProfiles, sessionsRows, paymentsRows] = await Promise.all([
+        const [refRows, referredProfiles, sessionsRows, paymentsRows, commissionRows, payoutRows] = await Promise.all([
           sbSelect(
             "referrals",
             "select=id,referral_code,referrer_learner_id,partner_name,partner_type,commission_rate,contact_info,notes,is_active,clicks,signups,conversions,earnings,created_at,updated_at&order=created_at.desc&limit=300"
@@ -229,6 +229,8 @@ export default async function handler(req, res) {
           ),
           sbSelect("learning_sessions", "select=learner_id&limit=5000"),
           sbSelect("payments", "select=learner_id,amount,status&limit=2000"),
+          sbSelect("partner_commissions", "select=id,referral_id,commission_amount_ngn,status,payout_id&limit=10000"),
+          sbSelect("partner_payouts", "select=id,referral_id,payout_month,amount_ngn,status,paid_at,payment_reference,notes&order=payout_month.desc&limit=1000"),
         ]);
 
         const meaningfulSet = new Set(
@@ -286,6 +288,20 @@ export default async function handler(req, res) {
             paidConversions: Math.max(paidConversions, Number(row.conversions) || 0),
             revenueNgn,
             estimatedPayoutNgn,
+            earnedCommissionNgn: (commissionRows || []).filter((c) => c.referral_id === row.id)
+              .reduce((sum, c) => sum + Number(c.commission_amount_ngn || 0), 0),
+            pendingPayoutNgn: (payoutRows || []).filter((p) => p.referral_id === row.id && p.status === "pending")
+              .reduce((sum, p) => sum + Number(p.amount_ngn || 0), 0),
+            paidCommissionNgn: (payoutRows || []).filter((p) => p.referral_id === row.id && p.status === "paid")
+              .reduce((sum, p) => sum + Number(p.amount_ngn || 0), 0),
+            payouts: (payoutRows || []).filter((p) => p.referral_id === row.id).map((p) => ({
+              id: p.id,
+              payoutMonth: p.payout_month,
+              amountNgn: Number(p.amount_ngn || 0),
+              status: p.status,
+              paidAt: p.paid_at,
+              paymentReference: p.payment_reference || "",
+            })),
             shareUrl: `https://crediq.com.ng/?ref=${encodeURIComponent(code)}`,
             createdAt: row.created_at,
           };

@@ -107,35 +107,49 @@ function pickDeterministic(list, seed) {
   return list[hash % list.length];
 }
 
+function getWatDateKey(dateInput = Date.now()) {
+  const ms = typeof dateInput === "number" ? dateInput : new Date(dateInput).getTime();
+  if (Number.isNaN(ms)) return "";
+  return new Date(ms + 3600000).toISOString().slice(0, 10);
+}
+
 function buildQNotificationPayload(sub, watHour, insight = null) {
   const seed = sub.id || sub.learner_id;
   const dayOfYear = Math.floor(Date.now() / 86400000);
-  const examLabel = insight?.exam || "exam";
-  const focusSubject = insight?.weakSubject || insight?.untouchedSubject || examLabel;
+  const examLabel = insight?.exam || "study";
+  const focusSubject = insight?.weakSubject || insight?.untouchedSubject || (insight?.enrolledSubjects?.[0] || "");
   const hourLabel = watHour === 0 ? "12 AM" : watHour === 12 ? "12 PM" : watHour > 12 ? `${watHour - 12} PM` : `${watHour} AM`;
 
-  // Build prioritized Learning Habit System candidates (respectful, contextual, zero guilt/shame)
+  // Build prioritized Learning Habit System candidates (respectful, contextual, truthful, zero guilt/shame)
   const candidates = [];
 
-  // 1. Difficult topic support (verified performance gap)
-  if (insight?.weakSubject && typeof insight.weakAccuracy === "number" && insight.weakAccuracy < 72) {
+  // 1. Difficult topic support (only when verified performance gap exists AND user enabled weak_topic_rematch)
+  if (
+    sub.weak_topic_rematch !== false &&
+    insight?.weakSubject &&
+    typeof insight.weakAccuracy === "number" &&
+    insight.weakAccuracy < 72
+  ) {
+    const targetName = insight.weakTopic || insight.weakSubject;
     candidates.push({
-      title: `Review ${insight.weakSubject}?`,
-      body: `Some questions on ${insight.weakSubject} were challenging. Want to go through the concept again?`,
+      title: `Review ${targetName}?`,
+      body: `Some questions on ${targetName} were tricky. Want to look through the concept again with Q?`,
       url: "/?tab=study",
       tag: "crediq-difficult-topic",
     });
   }
 
-  // 2. Small learning opportunity (5-minute quick action)
+  // 2. Small learning opportunity (5-minute quick action — only name a subject if we genuinely know one)
   candidates.push({
     title: "Got five minutes?",
-    body: `Try five quick questions on ${focusSubject} whenever you have a spare moment.`,
+    body: focusSubject
+      ? `Try five quick questions on ${focusSubject} whenever you have a spare moment.`
+      : "Try five quick practice questions whenever you have a spare moment.",
     url: "/?tab=tests",
     tag: "crediq-quick-action",
   });
 
-  // 3. Revision / memory opportunity
+  // 3. Revision / memory opportunity (only when grounded in a real studied or enrolled subject)
   if (insight?.weakSubject || (insight?.enrolledSubjects && insight.enrolledSubjects.length > 0)) {
     const revSubj = insight.weakSubject || insight.enrolledSubjects[0];
     candidates.push({
@@ -146,7 +160,7 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
     });
   }
 
-  // 4. Gentle return (inactive 3+ days, no guilt/shame)
+  // 4. Gentle return (verified inactive 3+ days, no guilt/shame)
   if (insight?.daysInactive >= 3) {
     candidates.push({
       title: "Ready to continue learning?",
@@ -156,11 +170,11 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
     });
   }
 
-  // 5. Progress recognition (verified recent consistency)
-  if (insight?.streak >= 2) {
+  // 5. Genuine progress recognition (only when verified >= 2 distinct study days in past 7 days & milestones enabled)
+  if (sub.exam_milestones !== false && insight?.recentStudyDays >= 2) {
     candidates.push({
       title: "Real progress this week.",
-      body: `You've been putting in steady work on ${examLabel}. Continue at your own pace.`,
+      body: `You've studied on ${insight.recentStudyDays} days this week for ${examLabel}. Keep going at your own pace.`,
       url: "/?tab=progress",
       tag: "crediq-progress",
     });
@@ -168,8 +182,8 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
 
   // 6. Student-selected study session
   candidates.push({
-    title: `Your ${examLabel} session is ready.`,
-    body: `Scheduled for ${hourLabel}. Ready when you are?`,
+    title: insight?.exam ? `Your ${insight.exam} session is ready.` : "Ready when you are.",
+    body: `Scheduled for ${hourLabel}. Pick up a topic or try a quick practice set.`,
     url: "/?tab=study",
     tag: "crediq-scheduled-session",
   });
@@ -256,75 +270,135 @@ export default async function handler(req, res) {
       return true;
     });
 
-    // Batch-fetch live learner NBS signals (enrolled subjects, weakest/untouched subject, inactivity days, exam countdown, streak)
+    // Batch-fetch live learner context from verified Supabase tables:
+    //   - learner_profiles (id, display_name, subjects, updated_at)
+    //   - learning_paths (learner_id, exam_id, status)
+    //   - learning_sessions (learner_id, started_at, ended_at, status, provenance — last 14 days)
     const insightsByLearner = {};
+    const todayWat = getWatDateKey(nowMs);
+    const fourteenDaysAgoIso = new Date(nowMs - 14 * 86400000).toISOString();
+    const sevenDaysAgoMs = nowMs - 7 * 86400000;
     const learnerIds = [...new Set(eligible.map((s) => s.learner_id).filter(Boolean))];
     if (learnerIds.length > 0) {
       const idFilter = `in.(${learnerIds.map((id) => encodeURIComponent(id)).join(",")})`;
-      const [profilesRes, masteryRes] = await Promise.all([
+      const [profilesRes, pathsRes, sessionsRes] = await Promise.all([
         fetch(
-          `${SUPABASE_URL}/rest/v1/learner_profiles?select=id,display_name,subjects,streak_days,updated_at,last_active_at,active_exam&id=${idFilter}&limit=500`,
+          `${SUPABASE_URL}/rest/v1/learner_profiles?select=id,display_name,subjects,updated_at&id=${idFilter}&limit=500`,
           { headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` } }
         ).catch(() => null),
         fetch(
-          `${SUPABASE_URL}/rest/v1/subject_mastery?select=learner_id,subject,accuracy,questions_attempted&learner_id=${idFilter}&limit=1000`,
+          `${SUPABASE_URL}/rest/v1/learning_paths?select=learner_id,exam_id,status,updated_at&learner_id=${idFilter}&status=eq.ACTIVE&limit=500`,
+          { headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` } }
+        ).catch(() => null),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/learning_sessions?select=learner_id,started_at,ended_at,status,provenance&learner_id=${idFilter}&started_at=gte.${encodeURIComponent(fourteenDaysAgoIso)}&order=started_at.desc&limit=1000`,
           { headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` } }
         ).catch(() => null),
       ]);
 
       const profiles = profilesRes?.ok ? await profilesRes.json().catch(() => []) : [];
-      const mastery = masteryRes?.ok ? await masteryRes.json().catch(() => []) : [];
-      const touchedByLearner = {};
+      const paths = pathsRes?.ok ? await pathsRes.json().catch(() => []) : [];
+      const sessions = sessionsRes?.ok ? await sessionsRes.json().catch(() => []) : [];
+
+      const activeExamByLearner = {};
+      for (const lp of Array.isArray(paths) ? paths : []) {
+        if (!lp?.learner_id || activeExamByLearner[lp.learner_id]) continue;
+        const rawExam = String(lp.exam_id || "").toUpperCase();
+        activeExamByLearner[lp.learner_id] = rawExam.includes("JAMB") ? "JAMB" : rawExam.includes("JUPEB") ? "JUPEB" : "JAMB";
+      }
 
       for (const p of Array.isArray(profiles) ? profiles : []) {
         const rawName = String(p.display_name || "").trim();
         const first = rawName && !/^(learner|student|guest)$/i.test(rawName) ? rawName.split(" ")[0] : "";
-        const exam = String(p.active_exam || "JAMB").toUpperCase();
-        const lastActiveRaw = p.last_active_at || p.updated_at;
-        const daysInactive = lastActiveRaw
-          ? Math.max(0, Math.floor((nowMs - new Date(lastActiveRaw).getTime()) / 86400000))
+        const exam = activeExamByLearner[p.id] || (p.subjects?.JAMB?.length ? "JAMB" : p.subjects?.JUPEB?.length ? "JUPEB" : "");
+        const fallbackDaysInactive = p.updated_at
+          ? Math.max(0, Math.floor((nowMs - new Date(p.updated_at).getTime()) / 86400000))
           : 0;
         insightsByLearner[p.id] = {
           firstName: first,
           exam,
-          daysToExam: getExamDaysLeft(exam),
-          daysInactive,
-          streak: Number(p.streak_days || 0),
-          enrolledSubjects: extractEnrolledSubjects(p.subjects, exam),
+          daysToExam: exam ? getExamDaysLeft(exam) : null,
+          daysInactive: fallbackDaysInactive,
+          studiedToday: false,
+          recentStudyDays: 0,
+          enrolledSubjects: extractEnrolledSubjects(p.subjects, exam || "JAMB"),
           weakSubject: null,
+          weakTopic: null,
           weakAccuracy: null,
           untouchedSubject: null,
         };
       }
 
-      for (const m of Array.isArray(mastery) ? mastery : []) {
-        if (!m.learner_id || !m.subject) continue;
-        if (!touchedByLearner[m.learner_id]) touchedByLearner[m.learner_id] = new Set();
-        touchedByLearner[m.learner_id].add(String(m.subject).toLowerCase());
+      const touchedByLearner = {};
+      const studyDaysByLearner = {};
+      const latestSessionMsByLearner = {};
 
-        const acc = Number(m.accuracy);
-        if (Number.isNaN(acc)) continue;
-        const entry = insightsByLearner[m.learner_id] || {
-          firstName: "",
-          exam: "JAMB",
-          daysToExam: getExamDaysLeft("JAMB"),
-          daysInactive: 0,
-          streak: 0,
-          enrolledSubjects: [],
-          weakSubject: null,
-          weakAccuracy: null,
-          untouchedSubject: null,
-        };
-        if (entry.weakAccuracy === null || acc < entry.weakAccuracy) {
-          entry.weakSubject = m.subject;
-          entry.weakAccuracy = acc;
+      for (const sess of Array.isArray(sessions) ? sessions : []) {
+        const lid = sess?.learner_id;
+        if (!lid) continue;
+        const prov = sess.provenance && typeof sess.provenance === "object" ? sess.provenance : {};
+        const startMs = sess.started_at ? new Date(sess.started_at).getTime() : 0;
+
+        if (!insightsByLearner[lid]) {
+          insightsByLearner[lid] = {
+            firstName: "",
+            exam: activeExamByLearner[lid] || String(prov.examCode || "").toUpperCase() || "",
+            daysToExam: null,
+            daysInactive: 0,
+            studiedToday: false,
+            recentStudyDays: 0,
+            enrolledSubjects: [],
+            weakSubject: null,
+            weakTopic: null,
+            weakAccuracy: null,
+            untouchedSubject: null,
+          };
         }
-        insightsByLearner[m.learner_id] = entry;
+        const entry = insightsByLearner[lid];
+
+        if (startMs > 0) {
+          if (!latestSessionMsByLearner[lid] || startMs > latestSessionMsByLearner[lid]) {
+            latestSessionMsByLearner[lid] = startMs;
+          }
+          const sessWatDay = getWatDateKey(startMs);
+          if (sessWatDay === todayWat) {
+            entry.studiedToday = true;
+          }
+          if (startMs >= sevenDaysAgoMs) {
+            if (!studyDaysByLearner[lid]) studyDaysByLearner[lid] = new Set();
+            studyDaysByLearner[lid].add(sessWatDay);
+          }
+        }
+
+        const subj = String(prov.subject || prov.subjectName || "").trim();
+        if (subj) {
+          if (!touchedByLearner[lid]) touchedByLearner[lid] = new Set();
+          touchedByLearner[lid].add(subj.toLowerCase());
+        }
+
+        const acc =
+          typeof prov.pct === "number"
+            ? prov.pct
+            : typeof prov.accuracy === "number"
+            ? prov.accuracy
+            : typeof prov.score === "number" && typeof prov.total === "number" && prov.total > 0
+            ? Math.round((prov.score / prov.total) * 100)
+            : null;
+        if (subj && acc !== null && !Number.isNaN(acc)) {
+          if (entry.weakAccuracy === null || acc < entry.weakAccuracy) {
+            entry.weakSubject = subj;
+            entry.weakTopic = String(prov.topic || prov.topicTitle || "").trim() || null;
+            entry.weakAccuracy = acc;
+          }
+        }
       }
 
-      // Compute first untouched enrolled subject (e.g., "You haven't touched Chemistry.")
       for (const id of Object.keys(insightsByLearner)) {
         const entry = insightsByLearner[id];
+        if (latestSessionMsByLearner[id]) {
+          entry.daysInactive = Math.max(0, Math.floor((nowMs - latestSessionMsByLearner[id]) / 86400000));
+        }
+        entry.recentStudyDays = studyDaysByLearner[id] ? studyDaysByLearner[id].size : 0;
         const touched = touchedByLearner[id] || new Set();
         const untouched = (entry.enrolledSubjects || []).find(
           (subj) => !touched.has(String(subj).toLowerCase())
@@ -333,13 +407,20 @@ export default async function handler(req, res) {
       }
     }
 
+    // Suppress notifications for learners who ALREADY completed a study/practice session today (WAT)
+    const toDispatch = eligible.filter((sub) => {
+      const insight = sub.learner_id ? insightsByLearner[sub.learner_id] : null;
+      return !insight?.studiedToday;
+    });
+    const suppressedStudiedToday = eligible.length - toDispatch.length;
+
     let sent = 0;
     let failed = 0;
     let removedExpired = 0;
     const nowIso = new Date().toISOString();
 
     await Promise.allSettled(
-      eligible.map(async (sub) => {
+      toDispatch.map(async (sub) => {
         const insight = sub.learner_id ? insightsByLearner[sub.learner_id] || null : null;
         const payload = JSON.stringify(buildQNotificationPayload(sub, watHour, insight));
         try {
@@ -389,6 +470,7 @@ export default async function handler(req, res) {
       watHour,
       matchedSubscriptions: Array.isArray(subs) ? subs.length : 0,
       eligibleForPush: eligible.length,
+      suppressedStudiedToday,
       sent,
       failed,
       removedExpired,

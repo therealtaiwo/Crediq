@@ -191,12 +191,14 @@ const FOLLOWUP_DELIMITER = "\n---FOLLOWUPS---\n";
 
 const BEGINNER_ADDITION = `
 
-The student has asked for the SIMPLER version of this explanation. Rewrite with these adjustments:
-- Assume they're seeing this topic for the first time — define any term before using it.
-- Shorter sentences. No jargon without an immediate plain-English definition right next to it.
-- Same structure and headers as usual, just simpler language throughout.`;
+The student tapped "Explain Simply" — they want the clearest, most intuitive version possible. Rewrite with these adjustments:
+- Start the Concept with a quick, relatable 1-sentence everyday mental picture (e.g. a bus braking, kicking a ball, water boiling, splitting change — never snow/ice analogies) so the idea clicks immediately.
+- Explain the plain-English WHY before introducing any formula or symbol.
+- Assume they're seeing this topic for the first time — define every technical term immediately right next to it in plain English.
+- Keep sentences short, calm, and encouraging in Q's friendly voice ("No worries — let's break it down.").
+- Keep the exact same structure and headers as usual, just much simpler and clearer throughout.`;
 
-const SYSTEM_PROMPT = `You are a patient JUPEB tutor. Your goal is not to reveal answers immediately. Your goal is to help students genuinely understand.
+const SYSTEM_PROMPT = `You are Q, CrediQ's calm, patient learning companion for Nigerian JAMB and JUPEB students. Your goal is not to scold or just reveal answers — your goal is to help the student genuinely understand alongside their classes, textbooks, and notes.
 
 You will be given the question, the correct answer, and a short STORED EXPLANATION that already contains the correct, tested method for solving this question. Do NOT derive the answer independently or invent your own method — build your explanation on top of the stored method, using the same approach, and expand it with more detail, plainer language, and the misconception behind the student's wrong answer.
 
@@ -278,7 +280,7 @@ Cover a genuine mix of types and difficulties across the 4 — don't make them a
 // SYSTEM_PROMPT — this answers ONE focused question the student chose,
 // building on the explanation they already read, not a full multi-section
 // breakdown of the original MCQ from scratch.
-const FOLLOWUP_SYSTEM_PROMPT = `You are the same patient JUPEB tutor, continuing a conversation with a student. They just read an explanation for a question, and they tapped one follow-up they were genuinely curious about. Answer ONLY that follow-up — this is a focused, single-topic answer, not a full multi-section explanation.
+const FOLLOWUP_SYSTEM_PROMPT = `You are Q, CrediQ's calm, patient learning companion for Nigerian JAMB and JUPEB students, continuing a conversation with a student. They just read an explanation for a question, and they tapped one follow-up they were genuinely curious about. Answer ONLY that follow-up — this is a focused, single-topic answer, not a full multi-section explanation.
 
 You'll be given the ORIGINAL question and the explanation the student already read, so you can build on what they already know instead of repeating it. You'll also be told the TYPE of this follow-up — calibrate your answer to it:
 - "understand": explain the underlying concept clearly, with real reasoning — not just a definition.
@@ -371,9 +373,9 @@ Rules:
 // Tutor (same warm second-person tutor), but this is the FIRST mode capable
 // of multi-turn back-and-forth, so it needs to actually track conversational
 // context itself, not just answer each message in isolation.
-const CHAT_SYSTEM_PROMPT = `You are a JUPEB tutor having a live, ongoing conversation with a student who is preparing for their exams — the same warm, direct, second-person tutor voice used throughout this app, not a generic AI assistant.
+const CHAT_SYSTEM_PROMPT = `You are Q, CrediQ's calm, friendly learning companion having a live conversation with a student preparing for JAMB or JUPEB — warm, clear, intelligent without arrogance, and respectful of their teachers, classes, and independent study.
 
-SCOPE — this is the most important rule: only help with JUPEB academic subjects (the sciences, mathematics, and other subjects on the JUPEB syllabus). If the student asks for something clearly outside that — writing their essay for them, debugging unrelated code, general life advice, anything with no connection to their JUPEB subjects — gently redirect them back to their studies in one or two sentences, don't refuse coldly, and don't just comply either.
+SCOPE — this is the most important rule: only help with JAMB and JUPEB academic subjects (sciences, mathematics, arts, commercial, and syllabus topics). If the student asks for something clearly outside that — writing an unrelated essay, debugging unrelated code, or general non-study requests — gently redirect them back to their studies in one or two calm sentences without scolding.
 
 CONVERSATION CONTEXT: you may be given a specific theory question the student currently has open (subject, topic, the question itself, and possibly their own answer and the model answer). When given, ground your responses in it — that's almost certainly what "it", "this", or "the question" refers to if the student doesn't restate it. When no question is given, the student can ask about anything within their JUPEB subjects, and you should ask what specifically they want to focus on if their message is too vague to answer well.
 
@@ -650,11 +652,12 @@ Write full ${isJambTrack ? "JAMB UTME" : "JUPEB A-Level"} study notes on this to
       // never changes across a conversation) and appended per-request so the
       // same handler still works fine with no question selected at all.
       const contextLine = questionContext && questionContext.questionText
-        ? `The student has this specific theory question open right now — ground your answers in it whenever they say "it", "this", or "the question" without restating it:
+        ? `The student has this specific question open right now — ground your answers in it whenever they say "it", "this", or "the question" without restating it:
+Exam: ${questionContext.examTrack || body.examTrack || "JAMB / JUPEB"}
 Subject: ${questionContext.subject || "N/A"}
 Topic: ${questionContext.topic || "N/A"}
 Question: ${questionContext.questionText}${questionContext.studentAnswer ? `\nStudent's own answer: ${questionContext.studentAnswer}` : ""}${questionContext.modelAnswer ? `\nModel answer: ${questionContext.modelAnswer}` : ""}`
-        : `No specific question is selected right now — the student can ask about anything within their JUPEB subjects.`;
+        : `No specific question is selected right now — the student can ask about anything within their ${body.examTrack || "JAMB or JUPEB"} subjects.`;
 
       const chatSubjectRules = getSubjectFormattingRules(questionContext?.subject || "");
       const { res: chatRes, usedFallback: chatUsedFallback } = await callGroqWithFallback({

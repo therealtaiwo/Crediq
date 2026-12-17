@@ -133,8 +133,8 @@ self.addEventListener("fetch", (event) => {
 // to the native CrediQ Android shell (CrediQ's Q icon & name, zero browser bar).
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Class has started.",
-    body: "I'm already on the board with your next lesson. Grab your seat.",
+    title: "Ready when you are.",
+    body: "Pick up your next topic or try a few practice questions whenever you have a spare moment.",
     url: "/",
     tag: "crediq-study-reminder",
   };
@@ -150,10 +150,11 @@ self.addEventListener("push", (event) => {
     } catch {}
   }
 
+  // Omit `icon` (Android LargeIcon) so installed TWA/PWA notifications show ONLY
+  // the single clean CrediQ app icon on the left — never a duplicate square on the right.
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/icons/icon-192.png",
       badge: "/q-notification.png",
       tag: payload.tag || "crediq-reminder",
       renotify: false,

@@ -120,8 +120,7 @@ export async function enableStudyNotifications(learnerId, prefs = {}) {
     const reg = await navigator.serviceWorker.ready;
     if (reg?.showNotification) {
       reg.showNotification("Reminders are active.", {
-        body: `I'll check in at ${formatWatHour(merged.studyHourWat)} WAT — one sharp nudge a day, zero noise.`,
-        icon: "/icons/icon-192.png",
+        body: `I'll check in at ${formatWatHour(merged.studyHourWat)} WAT — one helpful nudge a day, zero noise.`,
         badge: "/q-notification.png",
         tag: "crediq-welcome-push",
       });

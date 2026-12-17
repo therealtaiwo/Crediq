@@ -629,6 +629,187 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, sent, failed, total: (subs || []).length });
       }
 
+      if (action === "sync_partner_commissions") {
+        // Idempotently create one ledger entry per verified NGN payment.
+        // Referral attribution is taken from the learner profile's saved referral code.
+        const [refRows, profiles, paymentRows] = await Promise.all([
+          sbSelect("referrals", "select=id,referral_code,partner_type,commission_rate"),
+          sbSelect("learner_profiles", "select=id,referred_by&referred_by=not.is.null&limit=10000"),
+          sbSelect("payments", "select=id,learner_id,amount,currency,status,verified_at,created_at&order=created_at.asc&limit=10000"),
+        ]);
+        const partnerByCode = new Map(
+          (refRows || []).map((r) => [String(r.referral_code || "").trim().toUpperCase(), r])
+        );
+        const referralCodeByLearner = new Map(
+          (profiles || []).map((p) => [p.id, String(p.referred_by || "").trim().toUpperCase()])
+        );
+        const eligiblePayments = (paymentRows || []).filter((p) =>
+          p?.learner_id &&
+          ["verified", "success", "paid", "completed"].includes(String(p.status || "").toLowerCase()) &&
+          String(p.currency || "NGN").toUpperCase() === "NGN" &&
+          Number(p.amount) > 0
+        );
+        const paymentsByLearner = new Map();
+        for (const payment of eligiblePayments) {
+          const list = paymentsByLearner.get(payment.learner_id) || [];
+          list.push(payment);
+          paymentsByLearner.set(payment.learner_id, list);
+        }
+        const ledgerRows = [];
+        const addMonthsClamped = (date, months) => {
+          const result = new Date(date);
+          const day = result.getUTCDate();
+          result.setUTCDate(1);
+          result.setUTCMonth(result.getUTCMonth() + months);
+          const lastDay = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
+          result.setUTCDate(Math.min(day, lastDay));
+          return result;
+        };
+        for (const [learnerId, learnerPayments] of paymentsByLearner) {
+          const referralCode = referralCodeByLearner.get(learnerId);
+          const partner = partnerByCode.get(referralCode);
+          if (!partner) continue;
+          learnerPayments.sort((a, b) =>
+            new Date(a.verified_at || a.created_at) - new Date(b.verified_at || b.created_at)
+          );
+          const firstVerifiedAt = learnerPayments[0].verified_at || learnerPayments[0].created_at;
+          const eligibilityEndsAt = addMonthsClamped(firstVerifiedAt, 6);
+          const rate = Number(partner.commission_rate ?? 0);
+          if (!Number.isFinite(rate) || rate <= 0 || rate > 50) continue;
+          for (const payment of learnerPayments) {
+            const verifiedAt = payment.verified_at || payment.created_at;
+            const paymentDate = new Date(verifiedAt);
+            if (paymentDate < new Date(firstVerifiedAt) || paymentDate >= eligibilityEndsAt) continue;
+            const amount = Number(payment.amount);
+            const commissionAmount = Math.round(amount * rate) / 100;
+            if (commissionAmount <= 0) continue;
+            ledgerRows.push({
+              referral_id: partner.id,
+              payment_id: payment.id,
+              learner_id: learnerId,
+              payment_amount_ngn: amount,
+              commission_rate: rate,
+              commission_amount_ngn: commissionAmount,
+              first_verified_payment_at: firstVerifiedAt,
+              payment_verified_at: verifiedAt,
+              eligibility_ends_at: eligibilityEndsAt.toISOString(),
+              payout_month: paymentDate.toISOString().slice(0, 7) + "-01",
+              status: "pending",
+            });
+          }
+        }
+        let inserted = 0;
+        for (let i = 0; i < ledgerRows.length; i += 100) {
+          const response = await fetch(`${SUPABASE_URL}/rest/v1/partner_commissions?on_conflict=payment_id`, {
+            method: "POST",
+            headers: sbHeaders({ Prefer: "resolution=ignore-duplicates,return=representation" }),
+            body: JSON.stringify(ledgerRows.slice(i, i + 100)),
+          });
+          if (!response.ok) {
+            const detail = await response.text().catch(() => "");
+            throw new Error(`Commission sync failed: ${detail.slice(0, 220)}`);
+          }
+          const created = await response.json().catch(() => []);
+          inserted += Array.isArray(created) ? created.length : 0;
+        }
+        return res.status(200).json({
+          ok: true,
+          scannedPayments: eligiblePayments.length,
+          eligibleLedgerEntries: ledgerRows.length,
+          inserted,
+        });
+      }
+
+      if (action === "generate_partner_payouts") {
+        const payoutMonth = String(body.payoutMonth || new Date().toISOString().slice(0, 7) + "-01");
+        if (!/^\\d{4}-\\d{2}-01$/.test(payoutMonth)) {
+          return res.status(400).json({ error: "payoutMonth must be YYYY-MM-01" });
+        }
+        const pendingRows = await sbSelect(
+          "partner_commissions",
+          "select=id,referral_id,commission_amount_ngn&status=eq.pending&payout_id=is.null&limit=10000"
+        );
+        const grouped = new Map();
+        for (const row of pendingRows || []) {
+          const group = grouped.get(row.referral_id) || { ids: [], amount: 0 };
+          group.ids.push(row.id);
+          group.amount += Number(row.commission_amount_ngn || 0);
+          grouped.set(row.referral_id, group);
+        }
+        const createdPayouts = [];
+        for (const [referralId, group] of grouped) {
+          const amount = Math.round(group.amount * 100) / 100;
+          if (amount < 5000) continue; // Leave it pending to carry forward.
+          const existing = await sbSelect(
+            "partner_payouts",
+            `select=id&referral_id=eq.${encodeURIComponent(referralId)}&payout_month=eq.${encodeURIComponent(payoutMonth)}&limit=1`
+          );
+          if (existing?.length) continue;
+          const response = await fetch(`${SUPABASE_URL}/rest/v1/partner_payouts`, {
+            method: "POST",
+            headers: sbHeaders({ Prefer: "return=representation" }),
+            body: JSON.stringify({
+              referral_id: referralId,
+              payout_month: payoutMonth,
+              amount_ngn: amount,
+              status: "pending",
+              paid_at: null,
+              notes: "Generated from eligible commission ledger.",
+            }),
+          });
+          if (!response.ok) {
+            const detail = await response.text().catch(() => "");
+            throw new Error(`Payout creation failed: ${detail.slice(0, 220)}`);
+          }
+          const payout = (await response.json().catch(() => []))?.[0];
+          if (!payout?.id) continue;
+          const linkResponse = await fetch(
+            `${SUPABASE_URL}/rest/v1/partner_commissions?id=in.(${group.ids.join(",")})&payout_id=is.null`,
+            {
+              method: "PATCH",
+              headers: sbHeaders(),
+              body: JSON.stringify({ payout_id: payout.id }),
+            }
+          );
+          if (!linkResponse.ok) {
+            throw new Error("Payout was created but ledger linking failed. Reconcile this payout before retrying.");
+          }
+          createdPayouts.push({ id: payout.id, referralId, amountNgn: amount });
+        }
+        return res.status(200).json({ ok: true, payoutMonth, created: createdPayouts.length, payouts: createdPayouts });
+      }
+
+      if (action === "mark_partner_payout_paid") {
+        const payoutId = String(body.payoutId || "");
+        const paymentReference = String(body.paymentReference || "").trim().slice(0, 120);
+        if (!payoutId || !paymentReference) {
+          return res.status(400).json({ error: "Payout ID and actual bank/payment reference are required" });
+        }
+        const response = await fetch(
+          `${SUPABASE_URL}/rest/v1/partner_payouts?id=eq.${encodeURIComponent(payoutId)}&status=eq.pending`,
+          {
+            method: "PATCH",
+            headers: sbHeaders({ Prefer: "return=representation" }),
+            body: JSON.stringify({ status: "paid", paid_at: new Date().toISOString(), payment_reference: paymentReference }),
+          }
+        );
+        if (!response.ok) return res.status(500).json({ error: "Could not update payout status" });
+        const changed = await response.json().catch(() => []);
+        if (!changed?.length) return res.status(409).json({ error: "Payout is not pending or was already processed" });
+        const ledgerResponse = await fetch(
+          `${SUPABASE_URL}/rest/v1/partner_commissions?payout_id=eq.${encodeURIComponent(payoutId)}&status=eq.pending`,
+          {
+            method: "PATCH",
+            headers: sbHeaders(),
+            body: JSON.stringify({ status: "paid" }),
+          }
+        );
+        if (!ledgerResponse.ok) {
+          return res.status(500).json({ error: "Payout marked paid, but ledger status update failed. Reconcile before further payouts." });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
       if (action === "create_partner") {
         const VALID_TYPES = new Set([
           "tutorial_centre",

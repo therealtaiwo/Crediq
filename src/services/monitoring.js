@@ -289,7 +289,9 @@ export function installGlobalMonitoring() {
       }
       return response;
     } catch (error) {
-      if (monitored && !externalSignal?.aborted && !useDeadline) reportAppEvent({
+      const isHiddenTab = typeof document !== "undefined" && document.visibilityState === "hidden";
+      const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+      if (monitored && !externalSignal?.aborted && !useDeadline && !isHiddenTab && !isOffline) reportAppEvent({
         eventName: "app_network_error",
         severity: "error",
         feature: "network",

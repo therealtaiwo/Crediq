@@ -712,6 +712,17 @@ export default function AuthNewScreen({
                 {showPw ? "Hide" : "Show"}
               </button>
             </div>
+
+            {mode === "signup" && password.length > 0 && (
+              <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "8px", fontSize: "12px", fontWeight: 700 }}>
+                <span style={{ color: password.length >= 6 ? "#16684A" : "#64748B", transition: "color 180ms ease" }}>
+                  {password.length >= 6 ? "✓" : "○"} 6+ characters
+                </span>
+                <span style={{ color: /[A-Za-z]/.test(password) && /\d/.test(password) ? "#16684A" : "#64748B", transition: "color 180ms ease" }}>
+                  {/[A-Za-z]/.test(password) && /\d/.test(password) ? "✓" : "○"} Letter + number (stronger)
+                </span>
+              </div>
+            )}
           </div>
 
           {error && (

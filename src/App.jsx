@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment, lazy, Suspense } from "react";
 import { AnimatedNumber } from "./components/MotionPrimitives";
+import { OfflineBanner, runWithThemeCircleReveal } from "./components/UiStatesAndMotion";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, Play, Target, BarChart2, Shuffle, Flame, Sun, Moon, LogOut,
@@ -3130,6 +3131,13 @@ function BottomNav({active,onChange}) {
               onClick={()=>onChange(it.key)}
               aria-current={on?"page":undefined}
             >
+              {on&&(
+                <motion.span
+                  layoutId="cq-bottom-nav-pill"
+                  className="cq-nav-active-pill"
+                  transition={{type:"spring",stiffness:460,damping:34}}
+                />
+              )}
               {it.renderIcon(on)}
               <span className="cq-nav-label">{it.label}</span>
               <span className="cq-nav-indicator"/>
@@ -14280,10 +14288,20 @@ export default function App() {
   const [systemPrefersDark,setSystemPrefersDark]=useState(()=>{
     try{return Boolean(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);}catch{return false;}
   });
+  const lastTapRef=useRef({x:null,y:null});
+  useEffect(()=>{
+    const recordTap=e=>{lastTapRef.current={x:e.clientX,y:e.clientY};};
+    window.addEventListener("pointerdown",recordTap,{passive:true});
+    return ()=>window.removeEventListener("pointerdown",recordTap);
+  },[]);
   const dark=themeMode==="dark"||(themeMode==="system"&&systemPrefersDark);
   const setDark=next=>{
     const resolved=typeof next==="function"?next(dark):Boolean(next);
-    setThemeMode(resolved?"dark":"light");
+    runWithThemeCircleReveal(
+      ()=>setThemeMode(resolved?"dark":"light"),
+      lastTapRef.current.x,
+      lastTapRef.current.y
+    );
   };
 
   useEffect(()=>{
@@ -15436,6 +15454,7 @@ export default function App() {
         setShowSessionMismatch(false);
       }} onLogout={handleLogout} T={T}/>}
 
+      <OfflineBanner/>
       {/* Desktop sidebar — all authenticated non-exam screens */}
       {showSidebar&&<SideNav active={screen} onChange={navChange} user={user} dark={dark} setDark={setDark} T={T} onUpgrade={()=>setShowPremiumGate(true)} onLogout={handleLogout} onProfile={()=>setScreen("profile")} onSwitchTrack={handleSwitchExamTrack}/>}
 

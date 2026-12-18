@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { AnimatedCounter, OfflineBanner, SkeletonCard } from "./UiStatesAndMotion";
 
 const SESSION_KEY = "cq_partner_session_v1";
 
@@ -557,6 +558,7 @@ export default function PartnerPortalScreen({ onExit }) {
 
   return (
     <div style={S.page}>
+      <OfflineBanner />
       {ToastEl}
       <div style={S.topbar}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -608,11 +610,21 @@ export default function PartnerPortalScreen({ onExit }) {
         )}
 
         {!activePartner ? (
-          <div style={S.card}>
-            <div style={{ fontSize: 16, fontWeight: 700 }}>
-              {loading ? "Loading your partner dashboard…" : "No partner codes found for this email."}
+          loading ? (
+            <div style={{ display: "grid", gap: 16 }}>
+              <SkeletonCard lines={4} height={22} />
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+                <SkeletonCard lines={4} />
+                <SkeletonCard lines={4} />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div style={S.card}>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>
+                No partner codes found for this email.
+              </div>
+            </div>
+          )
         ) : (
           <>
             {/* HERO EARNINGS & PAYOUT SUMMARY */}
@@ -648,7 +660,7 @@ export default function PartnerPortalScreen({ onExit }) {
                     Pending Payout Balance
                   </div>
                   <div style={{ fontSize: 34, fontWeight: 900, color: "#F5A623", lineHeight: 1.1 }}>
-                    {fmtNaira(activePartner.pendingBalanceNgn)}
+                    <AnimatedCounter value={activePartner.pendingBalanceNgn} prefix="₦" />
                   </div>
                   <div style={{ fontSize: 12, color: "rgba(255,255,255,0.72)", marginTop: 4 }}>
                     Earned {fmtNaira(activePartner.totalEarnedNgn)} · Paid Out {fmtNaira(activePartner.paidOutNgn)}
@@ -683,7 +695,9 @@ export default function PartnerPortalScreen({ onExit }) {
                     <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.72)", textTransform: "uppercase" }}>
                       {k.label}
                     </div>
-                    <div style={{ fontSize: 28, fontWeight: 900, marginTop: 4 }}>{k.val}</div>
+                    <div style={{ fontSize: 28, fontWeight: 900, marginTop: 4 }}>
+                      <AnimatedCounter value={k.val} />
+                    </div>
                     <div style={{ fontSize: 12, color: "rgba(255,255,255,0.62)", marginTop: 2 }}>{k.sub}</div>
                   </div>
                 ))}
@@ -825,6 +839,18 @@ export default function PartnerPortalScreen({ onExit }) {
                       placeholder="0123456789"
                       style={S.input}
                     />
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        marginTop: 5,
+                        color: accountNumber.length === 10 ? "#0D6E4E" : "#64748B",
+                      }}
+                    >
+                      {accountNumber.length === 10
+                        ? "✓ 10-digit NUBAN account number complete"
+                        : `${accountNumber.length}/10 digits entered`}
+                    </div>
                   </div>
 
                   <div style={{ marginBottom: 12 }}>

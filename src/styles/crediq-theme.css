@@ -81,3 +81,151 @@
 .btn-press:active {
   transform: scale(0.982) !important;
 }
+
+/* ==========================================================================
+   CREDIQ MOTION CRAFT & 7-UI-STATES UPGRADE
+   (Never linear, 200-280ms ease-out, tactile press, skeletons, circular VT)
+   ========================================================================== */
+
+/* 1. Universal tactile press (scale 0.96 -> spring back) */
+button:not(:disabled),
+a.cq-tactile,
+.cq-nav-btn,
+.cq-subject-card {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+}
+
+button:not(:disabled):active,
+a.cq-tactile:active,
+.cq-nav-btn:active {
+  transform: scale(0.96);
+}
+
+/* 2. Tabular numerals for jitter-free animated counters */
+.cq-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Staggered list item entrance (38ms per item, ease-out, 240ms) */
+@keyframes cqStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cq-stagger-item {
+  animation: cqStaggerIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 38ms);
+}
+
+/* 4. Shimmering Skeleton Loaders (zero layout shift -> smooth content fade) */
+@keyframes cqShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.cq-skeleton {
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 46, 34, 0.06) 25%,
+    rgba(6, 46, 34, 0.12) 50%,
+    rgba(6, 46, 34, 0.06) 75%
+  );
+  background-size: 200% 100%;
+  animation: cqShimmer 1.35s ease-in-out infinite;
+}
+
+[data-theme="dark"] .cq-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 25%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.06) 75%
+  );
+  background-size: 200% 100%;
+}
+
+.cq-skeleton-card {
+  background: var(--cq-surface, #FFFFFF);
+  border: 1px solid var(--cq-border, rgba(6, 46, 34, 0.09));
+  border-radius: 20px;
+  padding: 18px;
+}
+
+/* 5. Bottom Nav sliding spring indicator */
+.cq-nav-btn {
+  position: relative;
+}
+.cq-nav-active-pill {
+  position: absolute;
+  inset: 4px 6px;
+  border-radius: 14px;
+  background: rgba(11, 70, 68, 0.09);
+  pointer-events: none;
+  z-index: 0;
+}
+[data-theme="dark"] .cq-nav-active-pill {
+  background: rgba(24, 169, 116, 0.16);
+}
+.cq-nav-btn > *:not(.cq-nav-active-pill) {
+  position: relative;
+  z-index: 1;
+}
+
+/* 6. Circular Theme-Switch View Transition (expands from exact tap point) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* 7. Micro-Particle Celebration Burst (360ms) */
+@keyframes cqParticleFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.25);
+  }
+}
+
+.cq-particle-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  pointer-events: none;
+  animation: cqParticleFly 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cq-stagger-item,
+  .cq-skeleton,
+  .cq-particle-dot {
+    animation: none !important;
+  }
+  button:not(:disabled):active {
+    transform: none !important;
+  }
+}

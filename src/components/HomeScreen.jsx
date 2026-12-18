@@ -472,11 +472,12 @@ export default function HomeScreen({
           </h3>
 
           <div className="cq-subjects-grid">
-            {subjects.map((sub) => (
+            {subjects.map((sub, idx) => (
               <button
                 key={sub}
                 type="button"
-                className="cq-subject-card"
+                className="cq-subject-card cq-stagger-item"
+                style={{ "--i": idx }}
                 onClick={() => handleSubjectCardClick(sub)}
               >
                 <SubjectIconBadge subject={sub} />

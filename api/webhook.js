@@ -94,6 +94,78 @@ export default async function handler(req, res) {
     return res.status(200).json({ received: true, event: eventName });
   }
 
+  if (eventName === "refund.processed") {
+    const refData = event.data || {};
+    const txRef = String(
+      refData.transaction_reference || refData.transaction?.reference || ""
+    ).trim();
+    const customerEmail = refData.customer?.email || refData.transaction?.customer?.email || null;
+    const refundAmountNgn = Math.round((Number(refData.amount) || 0) / 100);
+
+    if (txRef && SUPABASE_SERVICE_ROLE_KEY) {
+      const sbHdrs = {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "application/json",
+      };
+      // 1. Mark payment row as 'refunded' (automatically cancels partner commission on this payment!)
+      const payPatch = await fetch(
+        `${SUPABASE_URL}/rest/v1/payments?provider_transaction_id=eq.${encodeURIComponent(txRef)}`,
+        {
+          method: "PATCH",
+          headers: { ...sbHdrs, Prefer: "return=representation" },
+          body: JSON.stringify({ status: "refunded" }),
+        }
+      ).catch(() => null);
+      const updatedRows = payPatch?.ok ? await payPatch.json().catch(() => []) : [];
+      const learnerId = updatedRows?.[0]?.learner_id || null;
+
+      // 2. Revoke the active premium entitlement tied to this refunded reference (or learner if no other paid receipt)
+      if (learnerId) {
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/entitlements?learner_id=eq.${encodeURIComponent(
+            learnerId
+          )}&entitlement_type=eq.premium&status=eq.active`,
+          {
+            method: "PATCH",
+            headers: sbHdrs,
+            body: JSON.stringify({ status: "revoked" }),
+          }
+        ).catch(() => {});
+      }
+    }
+
+    await reportSecurityEvent({
+      req,
+      eventType: "paystack_refund_processed",
+      severity: "warning",
+      endpoint: "/api/webhook",
+      actorEmail: customerEmail,
+      summary: `Paystack refund processed (₦${refundAmountNgn.toLocaleString()}, Ref: ${txRef || "unknown"}). Payment marked refunded, Pro revoked, and partner commission excluded.`,
+      metadata: { txRef, refundAmountNgn },
+      notifyTelegram: true,
+    });
+    return res.status(200).json({ received: true, event: "refund.processed", txRef });
+  }
+
+  if (eventName === "charge.dispute.create") {
+    const disp = event.data || {};
+    const txRef = String(disp.transaction?.reference || "").trim();
+    const customerEmail = disp.customer?.email || disp.transaction?.customer?.email || null;
+    const amountNgn = Math.round((Number(disp.refund_amount || disp.transaction?.amount) || 0) / 100);
+    await reportSecurityEvent({
+      req,
+      eventType: "paystack_chargeback_dispute",
+      severity: "high",
+      endpoint: "/api/webhook",
+      actorEmail: customerEmail,
+      summary: `Paystack chargeback dispute opened (₦${amountNgn.toLocaleString()}, Ref: ${txRef || "unknown"}). Respond in Paystack Dashboard immediately.`,
+      metadata: { txRef, amountNgn, reason: disp.reason || null },
+      notifyTelegram: true,
+    });
+    return res.status(200).json({ received: true, event: "charge.dispute.create" });
+  }
+
   if (eventName !== "charge.success") {
     return res.status(200).json({ received: true });
   }

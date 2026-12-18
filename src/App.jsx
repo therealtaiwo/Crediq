@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment, lazy, Suspense } from "react";
 import { AnimatedNumber } from "./components/MotionPrimitives";
-import { OfflineBanner, runWithThemeCircleReveal } from "./components/UiStatesAndMotion";
+import { OfflineBanner as OfflineStatusPill, runWithThemeCircleReveal } from "./components/UiStatesAndMotion";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, Play, Target, BarChart2, Shuffle, Flame, Sun, Moon, LogOut,
@@ -15454,7 +15454,7 @@ export default function App() {
         setShowSessionMismatch(false);
       }} onLogout={handleLogout} T={T}/>}
 
-      <OfflineBanner/>
+      <OfflineStatusPill/>
       {/* Desktop sidebar — all authenticated non-exam screens */}
       {showSidebar&&<SideNav active={screen} onChange={navChange} user={user} dark={dark} setDark={setDark} T={T} onUpgrade={()=>setShowPremiumGate(true)} onLogout={handleLogout} onProfile={()=>setScreen("profile")} onSwitchTrack={handleSwitchExamTrack}/>}
 

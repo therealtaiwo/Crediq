@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { motion } from "framer-motion";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { QMascotImage } from "./CrediQIcons";
 import { PlanRevealCinema } from "./MotionPrimitives";
 import { getDaysUntilExam } from "../config/examConfig";

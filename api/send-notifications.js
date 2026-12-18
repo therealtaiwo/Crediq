@@ -515,8 +515,14 @@ export default async function handler(req, res) {
           : Number(sub.study_hour_wat ?? 19);
       const nightHour = 21;                    // 9 PM WAT
 
+      // Catch-up safety net: if the morning 5–6 AM slot was missed (e.g. cron jitter) and nothing was sent today yet,
+      // allow 7 AM WAT to deliver the morning warmup cleanly.
+      const sentToday = sub.last_sent_at && getWatDateKey(sub.last_sent_at) === todayWat;
+      const morningCatchup = watHour === 7 && !sentToday;
+
       return (
         watHour === morningHour ||
+        morningCatchup ||
         watHour === afternoonHour ||
         watHour === peakHour ||
         watHour === nightHour

@@ -6,6 +6,7 @@ import {
 } from "./_lib/supabaseAdmin.js";
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY || "";
+const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || "";
 const SENDER_EMAIL = "hello@crediq.com.ng";
 const SENDER_NAME = "CrediQ";
 
@@ -291,6 +292,44 @@ export default async function handler(req, res) {
           accessToken: signed.token,
           expiresAt: signed.expiresAt,
           email,
+        });
+      }
+
+      // 2.5. Live Nigerian NUBAN Account Name Verification (OPay/PalmPay style via Paystack)
+      if (action === "resolve_account") {
+        const user = verifyPartnerToken(req);
+        if (!user) return res.status(401).json({ error: "Session expired. Please sign in again." });
+
+        const accountNumber = String(body.accountNumber || "").replace(/\D/g, "");
+        const bankCode = String(body.bankCode || "").trim();
+        if (!/^\d{10}$/.test(accountNumber) || !bankCode) {
+          return res.status(400).json({ error: "Enter a 10-digit account number and select a bank." });
+        }
+        if (!PAYSTACK_SECRET_KEY) {
+          return res.status(200).json({ ok: false, manualFallback: true, error: "Auto-lookup unavailable." });
+        }
+
+        const psRes = await fetch(
+          `https://api.paystack.co/bank/resolve?account_number=${encodeURIComponent(accountNumber)}&bank_code=${encodeURIComponent(bankCode)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+              Accept: "application/json",
+            },
+          }
+        );
+        const psData = await psRes.json().catch(() => ({}));
+        if (!psRes.ok || !psData?.status || !psData?.data?.account_name) {
+          return res.status(400).json({
+            ok: false,
+            error: psData?.message || "Could not verify that account number with the selected bank. Check the digits or bank.",
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          accountName: String(psData.data.account_name).trim(),
+          accountNumber: String(psData.data.account_number || accountNumber),
         });
       }
 

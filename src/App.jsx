@@ -2615,9 +2615,9 @@ function ToastContainer({toasts}) {
           gap:10,
           boxShadow:"0 10px 28px rgba(11,70,68,0.16)",
         }}>
-          {t.type==="success"&&<CheckCircle size={17} color="#FAB008"/>}
-          {t.type==="error"&&<AlertCircle size={17} color="#C93B2B"/>}
-          {t.type==="info"&&<Sparkles size={17} color="#D99B00"/>}
+          {t.type==="success"&&<CheckCircle size={16} color="#FAB008"/>}
+          {t.type==="error"&&<AlertCircle size={16} color="#C93B2B"/>}
+          {t.type==="info"&&<span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:"#D99B00",flexShrink:0}}/>}
           <span style={{fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,color:t.type==="success"?"#FFFFFF":t.type==="error"?"#A82518":"#0B4644",flex:1}}>{t.msg}</span>
         </div>
       ))}
@@ -8763,7 +8763,26 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
 
       <div className="exam-prog-track"><div className="exam-prog-fill" style={{width:`${Math.round(((idx+(revealed?1:0))/session.length)*100)}%`}}/></div>
 
-      <div style={{padding:"22px 18px",maxWidth:720,margin:"0 auto",width:"100%"}}>
+      <div
+        onTouchStart={(e)=>{
+          if(e.touches.length!==1){return;}
+          e.currentTarget.dataset.sx=String(e.touches[0].clientX);
+          e.currentTarget.dataset.sy=String(e.touches[0].clientY);
+        }}
+        onTouchEnd={(e)=>{
+          if(e.changedTouches.length!==1)return;
+          const sx=Number(e.currentTarget.dataset.sx);
+          const sy=Number(e.currentTarget.dataset.sy);
+          if(!Number.isFinite(sx)||!Number.isFinite(sy))return;
+          const dx=e.changedTouches[0].clientX-sx;
+          const dy=Math.abs(e.changedTouches[0].clientY-sy);
+          if(Math.abs(dx)>64&&Math.abs(dx)>dy*1.6){
+            if(dx<0&&idx+1<session.length)jumpTo(idx+1);
+            else if(dx>0&&idx>0)jumpTo(idx-1);
+          }
+        }}
+        style={{padding:"22px 18px",maxWidth:720,margin:"0 auto",width:"100%"}}
+      >
         {q.topic&&(
           <div style={{display:"inline-flex",background:"#E8EFEA",border:"1px solid #D5E0D7",borderRadius:999,padding:"5px 12px",fontSize:12,fontWeight:700,color:"#0B4644",marginBottom:14}}>
             {q.topic}
@@ -11565,7 +11584,7 @@ function FounderDashboardScreen({onBack,T,showToast}){
               const copyExport=()=>{
                 const json=generateExport();
                 navigator.clipboard?.writeText(json)
-                  .then(()=>showToast?.("Full export copied — paste into Claude or ChatGPT 🔥","success"))
+                  .then(()=>showToast?.("Full export copied","success"))
                   .catch(()=>showToast?.("Couldn't copy — try download instead","error"));
               };
 
@@ -13550,7 +13569,7 @@ function ProfileScreen({user,streak,onBack,onLogout,onNav,dark,setDark,T,showToa
   const nextTier=UNLOCK_TIERS.find(t=>refCount<t.min);
   const pct=nextTier?Math.min(100,(refCount/nextTier.min)*100):100;
   const referralLink=`https://credi-q.vercel.app/?ref=${user.referralCode||""}`;
-  const copyLink=()=>{navigator.clipboard.writeText(referralLink).then(()=>showToast("Referral link copied! 🔥","success")).catch(()=>showToast("Copy failed","error"));};
+  const copyLink=()=>{navigator.clipboard.writeText(referralLink).then(()=>showToast("Referral link copied.","success")).catch(()=>showToast("Copy failed","error"));};
 
   return (
     <div className="screen-enter" style={{minHeight:"100dvh",background:T.bg,color:T.text,paddingBottom:80}}>

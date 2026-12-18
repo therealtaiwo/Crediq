@@ -9,11 +9,24 @@ const ANON_KEY =
   process.env.VITE_SUPABASE_ANON_KEY ||
   SERVICE_KEY;
 
-function setHeaders(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+const ALLOWED_ORIGINS = new Set([
+  "https://crediq.com.ng",
+  "https://www.crediq.com.ng",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function setHeaders(req, res) {
+  const origin = req?.headers?.origin || "";
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Cache-Control", "no-store");
 }
 
@@ -85,7 +98,7 @@ async function findPartnerRowsByEmail(email) {
 }
 
 export default async function handler(req, res) {
-  setHeaders(res);
+  setHeaders(req, res);
   if (req.method === "OPTIONS") return res.status(200).end();
 
   if (!SERVICE_KEY) {

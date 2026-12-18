@@ -120,6 +120,19 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
   const focusSubject = insight?.weakSubject || insight?.untouchedSubject || (insight?.enrolledSubjects?.[0] || "");
   const hourLabel = watHour === 0 ? "12 AM" : watHour === 12 ? "12 PM" : watHour > 12 ? `${watHour - 12} PM` : `${watHour} AM`;
 
+  // 0. HIGHEST PRIORITY: Paused / unfinished Study or Practice session in the last 48h
+  if (insight?.pausedSubject) {
+    const label = insight.pausedTopic || insight.pausedSubject;
+    const modeWord = insight.pausedMode === "practice" ? "practice" : "study session";
+    const destTab = insight.pausedMode === "practice" ? "tests" : "study";
+    return {
+      title: `Pick up ${insight.pausedSubject} where you paused.`,
+      body: `You left your ${label} ${modeWord} halfway through. Jump right back in — your progress is saved.`,
+      url: `/?tab=${destTab}&from_notif=crediq-paused-session`,
+      tag: "crediq-paused-session",
+    };
+  }
+
   // Build prioritized Learning Habit System candidates (respectful, contextual, truthful, zero guilt/shame)
   const candidates = [];
 
@@ -188,10 +201,10 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
     tag: "crediq-scheduled-session",
   });
 
-  // Rotate cleanly across eligible candidates by day to avoid repeating the same message
+  // Rotate cleanly across eligible candidates by day + hour so morning/afternoon/evening/night never repeat
   const chosen =
     candidates.length > 0
-      ? candidates[dayOfYear % candidates.length]
+      ? candidates[(dayOfYear + watHour) % candidates.length]
       : { ...pickDeterministic(DAILY_COACH_MESSAGES, seed), tag: "crediq-daily-study" };
   const sep = chosen.url.includes("?") ? "&" : "?";
   return { ...chosen, url: `${chosen.url}${sep}from_notif=${encodeURIComponent(chosen.tag)}` };
@@ -328,12 +341,16 @@ export default async function handler(req, res) {
           weakTopic: null,
           weakAccuracy: null,
           untouchedSubject: null,
+          pausedSubject: null,
+          pausedTopic: null,
+          pausedMode: null,
         };
       }
 
       const touchedByLearner = {};
       const studyDaysByLearner = {};
       const latestSessionMsByLearner = {};
+      const fortyEightHoursAgoMs = nowMs - 48 * 3600000;
 
       for (const sess of Array.isArray(sessions) ? sessions : []) {
         const lid = sess?.learner_id;
@@ -354,7 +371,29 @@ export default async function handler(req, res) {
             weakTopic: null,
             weakAccuracy: null,
             untouchedSubject: null,
+            pausedSubject: null,
+            pausedTopic: null,
+            pausedMode: null,
           };
+        }
+
+        // Detect unfinished/paused Study or Practice session started within the last 48h
+        const sessStatus = String(sess.status || "").toLowerCase();
+        const isPaused =
+          (!sess.ended_at || ["in_progress", "paused", "started", "active", "abandoned"].includes(sessStatus)) &&
+          sessStatus !== "completed" &&
+          startMs >= fortyEightHoursAgoMs;
+        if (isPaused && !insightsByLearner[lid].pausedSubject) {
+          const pSub = String(prov.subject || prov.subjectName || "").trim();
+          const pTopic = String(prov.topic || prov.topicName || "").trim();
+          const pMode = String(prov.mode || "").toLowerCase().includes("study") || String(prov.mode || "").toLowerCase().includes("note")
+            ? "study"
+            : "practice";
+          if (pSub) {
+            insightsByLearner[lid].pausedSubject = pSub;
+            insightsByLearner[lid].pausedTopic = pTopic || null;
+            insightsByLearner[lid].pausedMode = pMode;
+          }
         }
         const entry = insightsByLearner[lid];
 

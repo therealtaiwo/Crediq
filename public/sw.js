@@ -163,12 +163,15 @@ self.addEventListener("push", (event) => {
   // Use a 48x48 invisible PNG (1 corner pixel at alpha=1/255) as `icon` (Android LargeIcon)
   // so Chromium accepts it as a valid non-empty bitmap and skips its grey "C" fallback circle,
   // leaving ONLY the crisp Q app icon on the left.
+  // Use a unique tag per delivery so Android OEM skins (HiOS/XOS/MIUI/OneUI) treat every
+  // push as a brand-new high-priority notification instead of silently updating an existing one.
+  const uniqueTag = `${payload.tag || "crediq-reminder"}-${Date.now()}`;
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "/transparent-48.png",
       badge: "/q-notification.png?v=5",
-      tag: payload.tag || "crediq-reminder",
+      tag: uniqueTag,
       renotify: true,
       silent: false,
       vibrate: [180, 80, 180],

@@ -3,29 +3,29 @@ import { AnimatedCounter, OfflineBanner, SkeletonCard } from "./UiStatesAndMotio
 
 const SESSION_KEY = "cq_partner_session_v1";
 
-// Official Nigerian banks + Paystack/NIBSS bank codes + authentic brand colours
+// Official Nigerian banks + Paystack/NIBSS bank codes + local logos in /banks/*.png
 const NIGERIAN_BANKS = [
-  { name: "OPay", code: "999992", short: "OP", bg: "#1DCF9F", fg: "#FFFFFF", popular: true },
-  { name: "PalmPay", code: "999991", short: "PP", bg: "#6F2CFF", fg: "#FFFFFF", popular: true },
-  { name: "Moniepoint MFB", code: "50515", short: "MP", bg: "#0361F0", fg: "#FFFFFF", popular: true },
-  { name: "Kuda Bank", code: "50211", short: "K", bg: "#40196D", fg: "#FFFFFF", popular: true },
+  { name: "OPay", code: "999992", short: "OP", bg: "#1DCF9F", fg: "#FFFFFF", logo: "/banks/opay.png", popular: true },
+  { name: "PalmPay", code: "999991", short: "PP", bg: "#6F2CFF", fg: "#FFFFFF", logo: "/banks/palmpay.png", popular: true },
+  { name: "Moniepoint MFB", code: "50515", short: "MP", bg: "#0361F0", fg: "#FFFFFF", logo: "/banks/moniepoint.png", popular: true },
+  { name: "Kuda Bank", code: "50211", short: "K", bg: "#40196D", fg: "#FFFFFF", logo: "/banks/kuda.png", popular: true },
   { name: "GTBank", code: "058", short: "GT", bg: "#DD4F05", fg: "#FFFFFF", popular: true },
-  { name: "Access Bank", code: "044", short: "AC", bg: "#F58220", fg: "#FFFFFF", popular: true },
-  { name: "Zenith Bank", code: "057", short: "ZB", bg: "#E30613", fg: "#FFFFFF", popular: true },
-  { name: "UBA", code: "033", short: "UBA", bg: "#D92027", fg: "#FFFFFF", popular: true },
+  { name: "Access Bank", code: "044", short: "AC", bg: "#F58220", fg: "#FFFFFF", logo: "/banks/access.png", popular: true },
+  { name: "Zenith Bank", code: "057", short: "ZB", bg: "#E30613", fg: "#FFFFFF", logo: "/banks/zenith.png", popular: true },
+  { name: "UBA", code: "033", short: "UBA", bg: "#D92027", fg: "#FFFFFF", logo: "/banks/uba.png", popular: true },
   { name: "First Bank", code: "011", short: "FB", bg: "#003B65", fg: "#FFFFFF", popular: true },
-  { name: "Fidelity Bank", code: "070", short: "FD", bg: "#00703C", fg: "#FFFFFF" },
-  { name: "FCMB", code: "214", short: "FC", bg: "#5C2684", fg: "#FFFFFF" },
-  { name: "Wema Bank (ALAT)", code: "035", short: "WM", bg: "#A8005B", fg: "#FFFFFF" },
+  { name: "Fidelity Bank", code: "070", short: "FD", bg: "#00703C", fg: "#FFFFFF", logo: "/banks/fidelity.png" },
+  { name: "FCMB", code: "214", short: "FC", bg: "#5C2684", fg: "#FFFFFF", logo: "/banks/fcmb.png" },
+  { name: "Wema Bank (ALAT)", code: "035", short: "WM", bg: "#A8005B", fg: "#FFFFFF", logo: "/banks/wema.png" },
   { name: "Stanbic IBTC", code: "221", short: "SB", bg: "#0033A1", fg: "#FFFFFF" },
-  { name: "Sterling Bank", code: "232", short: "ST", bg: "#D71920", fg: "#FFFFFF" },
-  { name: "Polaris Bank", code: "076", short: "PB", bg: "#7C227A", fg: "#FFFFFF" },
-  { name: "Union Bank", code: "032", short: "UB", bg: "#009ADE", fg: "#FFFFFF" },
-  { name: "Ecobank Nigeria", code: "050", short: "EC", bg: "#005C97", fg: "#FFFFFF" },
-  { name: "Jaiz Bank", code: "301", short: "JB", bg: "#006837", fg: "#FFFFFF" },
-  { name: "Keystone Bank", code: "082", short: "KB", bg: "#00529B", fg: "#FFFFFF" },
-  { name: "Providus Bank", code: "101", short: "PR", bg: "#F5A623", fg: "#062E22" },
-  { name: "Carbon", code: "565", short: "CB", bg: "#4E2A84", fg: "#FFFFFF" },
+  { name: "Sterling Bank", code: "232", short: "ST", bg: "#D71920", fg: "#FFFFFF", logo: "/banks/sterling.png" },
+  { name: "Polaris Bank", code: "076", short: "PB", bg: "#7C227A", fg: "#FFFFFF", logo: "/banks/polaris.png" },
+  { name: "Union Bank", code: "032", short: "UB", bg: "#009ADE", fg: "#FFFFFF", logo: "/banks/union.png" },
+  { name: "Ecobank Nigeria", code: "050", short: "EC", bg: "#005C97", fg: "#FFFFFF", logo: "/banks/ecobank.png" },
+  { name: "Jaiz Bank", code: "301", short: "JB", bg: "#006837", fg: "#FFFFFF", logo: "/banks/jaiz.png" },
+  { name: "Keystone Bank", code: "082", short: "KB", bg: "#00529B", fg: "#FFFFFF", logo: "/banks/keystone.png" },
+  { name: "Providus Bank", code: "101", short: "PR", bg: "#F5A623", fg: "#062E22", logo: "/banks/providus.png" },
+  { name: "Carbon", code: "565", short: "CB", bg: "#4E2A84", fg: "#FFFFFF", logo: "/banks/carbon.png" },
   { name: "Unity Bank", code: "215", short: "UN", bg: "#00843D", fg: "#FFFFFF" },
 ];
 
@@ -52,7 +52,35 @@ const fmtDate = (iso) => {
 };
 
 function BankBadge({ bank, size = 34 }) {
+  const [imgFailed, setImgFailed] = useState(false);
   const b = bank || { short: "BK", bg: "#0B4644", fg: "#FFFFFF" };
+  if (b.logo && !imgFailed) {
+    return (
+      <span
+        style={{
+          width: size,
+          height: size,
+          borderRadius: Math.round(size * 0.3),
+          background: "#FFFFFF",
+          border: "1px solid rgba(6,46,34,0.1)",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 4,
+          boxSizing: "border-box",
+          flexShrink: 0,
+          overflow: "hidden",
+        }}
+      >
+        <img
+          src={b.logo}
+          alt={b.name || "Bank"}
+          onError={() => setImgFailed(true)}
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
+        />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"

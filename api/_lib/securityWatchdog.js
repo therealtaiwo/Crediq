@@ -165,3 +165,91 @@ export async function reportSecurityEvent({
 
   await Promise.allSettled(tasks);
 }
+
+/**
+ * Automated daily silent-abuse sweep (Ghost Pro accounts, AI bill spikes, self-referrals).
+ * Runs silently when everything is clean; pages CrediQ Monitor Telegram only if anomalies are found.
+ */
+export async function runSilentAbuseAudit(req = null) {
+  if (!SUPABASE_SERVICE_ROLE_KEY || !SUPABASE_URL) {
+    return { skipped: true, reason: "missing_service_key" };
+  }
+
+  const headers = {
+    apikey: SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+  };
+  const fetchJson = async (path) => {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers });
+    return r.ok ? r.json().catch(() => []) : [];
+  };
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [activeEnts, allPayments, aiUsageRows, refRows, referredProfiles] = await Promise.all([
+    fetchJson("entitlements?select=id,learner_id,source,source_reference,expires_at&entitlement_type=eq.premium&status=eq.active&limit=1000"),
+    fetchJson("payments?select=learner_id,status&limit=2000"),
+    fetchJson(`ai_tutor_usage?select=learner_id,usage_date,usage_count&usage_date=eq.${todayIso}&usage_count=gte.35&limit=50`),
+    fetchJson("referrals?select=referral_code,partner_email,referrer_learner_id&limit=300"),
+    fetchJson("learner_profiles?select=id,email,referred_by&referred_by=not.is.null&limit=2000"),
+  ]);
+
+  const paidIds = new Set(
+    (allPayments || [])
+      .filter((p) => {
+        const st = String(p.status || "").toLowerCase();
+        return !st || ["verified", "success", "paid", "completed"].includes(st);
+      })
+      .map((p) => p.learner_id)
+      .filter(Boolean)
+  );
+  const nowMs = Date.now();
+  const ghostPro = (activeEnts || []).filter((e) => {
+    if (e.expires_at && new Date(e.expires_at).getTime() <= nowMs) return false;
+    const src = String(e.source || "").toLowerCase();
+    if (src === "founder" || src === "referral") return false;
+    return !paidIds.has(e.learner_id);
+  });
+
+  const partnerByCode = {};
+  for (const r of refRows || []) {
+    const c = String(r.referral_code || "").trim().toUpperCase();
+    if (c) partnerByCode[c] = r;
+  }
+  const selfRefs = (referredProfiles || []).filter((u) => {
+    const partner = partnerByCode[String(u.referred_by || "").trim().toUpperCase()];
+    if (!partner) return false;
+    const pEmail = String(partner.partner_email || "").trim().toLowerCase();
+    const uEmail = String(u.email || "").trim().toLowerCase();
+    return (pEmail && uEmail && pEmail === uEmail) || (partner.referrer_learner_id && u.id === partner.referrer_learner_id);
+  });
+
+  const aiSpikes = aiUsageRows || [];
+  const findings = [];
+  if (ghostPro.length > 0) findings.push(`${ghostPro.length} Ghost Pro account(s) without Paystack receipt`);
+  if (aiSpikes.length > 0) findings.push(`${aiSpikes.length} AI usage spike(s) (>= 35 calls today)`);
+  if (selfRefs.length > 0) findings.push(`${selfRefs.length} self-referral attempt(s)`);
+
+  if (findings.length > 0) {
+    await reportSecurityEvent({
+      req,
+      eventType: "daily_silent_abuse_audit",
+      severity: ghostPro.length > 0 ? "critical" : "high",
+      endpoint: "/api/send-notifications?mode=security_audit",
+      summary: `Daily Security Sweep flagged: ${findings.join(" | ")}. Open Founder HQ -> Security to review.`,
+      metadata: {
+        ghostProCount: ghostPro.length,
+        aiSpikeCount: aiSpikes.length,
+        selfReferralCount: selfRefs.length,
+      },
+      notifyTelegram: true,
+    });
+  }
+
+  return {
+    ok: true,
+    clean: findings.length === 0,
+    ghostProCount: ghostPro.length,
+    aiSpikeCount: aiSpikes.length,
+    selfReferralCount: selfRefs.length,
+  };
+}

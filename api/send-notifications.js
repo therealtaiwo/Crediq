@@ -10,7 +10,7 @@
 
 import webpush from "web-push";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY } from "./_lib/supabaseAdmin.js";
-import { reportSecurityEvent } from "./_lib/securityWatchdog.js";
+import { reportSecurityEvent, runSilentAbuseAudit } from "./_lib/securityWatchdog.js";
 
 function getCurrentWatHour() {
   const now = new Date();
@@ -227,8 +227,20 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Allow direct manual/scheduled silent-abuse audit via ?mode=security_audit
+  if (req.query?.mode === "security_audit") {
+    const audit = await runSilentAbuseAudit(req);
+    res.status(200).json(audit);
+    return;
+  }
+
   const watHour = getCurrentWatHour();
   const watMinute = new Date().getUTCMinutes();
+
+  // Piggyback automatic daily silent-abuse sweep at 7:00 AM WAT inside the existing hourly cron (zero extra setup)
+  if (req.query?.mode === "hourly" && watHour === 7) {
+    await runSilentAbuseAudit(req).catch(() => {});
+  }
   // Quiet hours guardrail: never disturb students between 10:00 PM and 5:25 AM WAT
   // (Morning warmup opens at 5:30 AM – 6:30 AM WAT when Nigerian students wake up!)
   if (watHour >= 22 || watHour < 5 || (watHour === 5 && watMinute < 25)) {

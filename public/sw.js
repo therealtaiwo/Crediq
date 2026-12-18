@@ -21,7 +21,7 @@ self.addEventListener("install", (event) => {
           "/manifest.json",
           "/favicon.svg",
           "/icons/icon-192.png",
-          "/q-notification.png?v=3",
+          "/q-notification.png?v=4",
           "/transparent-48.png",
           "/images/q/256/q-neutral.webp",
           "/images/q/256/q-helpful.webp",
@@ -167,7 +167,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "/transparent-48.png",
-      badge: "/q-notification.png?v=3",
+      badge: "/q-notification.png?v=4",
       tag: payload.tag || "crediq-reminder",
       renotify: true,
       silent: false,

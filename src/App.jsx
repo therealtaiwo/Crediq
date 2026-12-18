@@ -14745,11 +14745,15 @@ export default function App() {
       await Promise.all(subjects.map(async subject=>{
         const cacheKey=`questions_v3_${activeTrack}_${subject}`;
         const CACHE_TTL_MS=24*60*60*1000; // 24h TTL so question bank updates always propagate
+        let stalePayload=null;
         try{
           const cached=await IDB.get(cacheKey);
           const payload=cached&&cached.__v3?cached.data:null;
           const isFresh=cached&&cached.__v3&&(Date.now()-(cached.cachedAt||0)<CACHE_TTL_MS);
-          if(isFresh&&payload&&Object.keys(payload).length>0){qb[subject]=payload;return;}
+          if(payload&&Object.keys(payload).length>0){
+            if(isFresh){qb[subject]=payload;return;}
+            stalePayload=payload;
+          }
         }catch{}
         const startedAt=Date.now();
         reportAppEvent({eventName:"question_load_started",severity:"info",feature:"question_bank",examTrack:activeTrack,subjectCode:subject});
@@ -14758,24 +14762,28 @@ export default function App() {
           list=await withTimeout(fetchQuestionsFromSupabase(subject,activeTrack),20000,`QB fetch (${activeTrack} ${subject})`);
         }catch(fetchErr){
           console.error(`QB fetch failed for ${activeTrack} ${subject}:`,fetchErr);
-          reportAppEvent({
-            eventName:"question_load_failed",
-            severity:"error",
-            feature:"question_bank",
-            examTrack:activeTrack,
-            subjectCode:subject,
-            errorCode:fetchErr?.code||fetchErr?.name||"FETCH_ERROR",
-            errorMessage:fetchErr?.message||"Question fetch failed",
-            metadata:{
-              duration_ms:Date.now()-startedAt,
-              canonical_subject_code:fetchErr?.subjectCode||null,
-              raw_count:Number.isFinite(fetchErr?.rawCount)?fetchErr.rawCount:null,
-              rejected_count:Number.isFinite(fetchErr?.rejectedCount)?fetchErr.rejectedCount:null,
-              response_type:fetchErr?.responseType||null,
-              response_keys:Array.isArray(fetchErr?.responseKeys)?fetchErr.responseKeys:null,
-              rpc_error_code:fetchErr?.code||null,
-            }
-          });
+          if(stalePayload){qb[subject]=stalePayload;return;}
+          const isTransientOffline=(typeof navigator!=="undefined"&&navigator.onLine===false)||(typeof document!=="undefined"&&document.visibilityState==="hidden");
+          if(!isTransientOffline){
+            reportAppEvent({
+              eventName:"question_load_failed",
+              severity:"error",
+              feature:"question_bank",
+              examTrack:activeTrack,
+              subjectCode:subject,
+              errorCode:fetchErr?.code||fetchErr?.name||"FETCH_ERROR",
+              errorMessage:fetchErr?.message||"Question fetch failed",
+              metadata:{
+                duration_ms:Date.now()-startedAt,
+                canonical_subject_code:fetchErr?.subjectCode||null,
+                raw_count:Number.isFinite(fetchErr?.rawCount)?fetchErr.rawCount:null,
+                rejected_count:Number.isFinite(fetchErr?.rejectedCount)?fetchErr.rejectedCount:null,
+                response_type:fetchErr?.responseType||null,
+                response_keys:Array.isArray(fetchErr?.responseKeys)?fetchErr.responseKeys:null,
+                rpc_error_code:fetchErr?.code||null,
+              }
+            });
+          }
           return;
         }
         if(!Array.isArray(list)||list.length===0){

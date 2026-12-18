@@ -276,10 +276,20 @@ export async function fetchQuestionsFromSupabase(uiSubject, examTrack = "JUPEB")
     return memoryQuestionCache.get(cacheKey);
   }
 
-  const { data, error } = await supabase.rpc("get_published_questions_for_subject_v1", {
+  let rpcRes = await supabase.rpc("get_published_questions_for_subject_v1", {
     p_exam_code: track,
     p_subject_code: canonicalCode,
   });
+
+  // One automatic retry after 1.2s for transient Nigerian mobile data drops ("Failed to fetch")
+  if (rpcRes.error && /failed to fetch|network|load failed|timeout/i.test(String(rpcRes.error.message || ""))) {
+    await new Promise((r) => setTimeout(r, 1200));
+    rpcRes = await supabase.rpc("get_published_questions_for_subject_v1", {
+      p_exam_code: track,
+      p_subject_code: canonicalCode,
+    });
+  }
+  const { data, error } = rpcRes;
 
   // Do not turn transport/RPC failures into an empty question bank. The caller
   // needs the original error so monitoring can distinguish a failed fetch from

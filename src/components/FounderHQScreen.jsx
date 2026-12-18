@@ -53,9 +53,13 @@ export default function FounderHQScreen({ onExit }) {
   const [newPartnerType, setNewPartnerType] = useState("tutorial_centre");
   const [newPartnerCode, setNewPartnerCode] = useState("");
   const [newPartnerRate, setNewPartnerRate] = useState("20");
+  const [newPartnerEmail, setNewPartnerEmail] = useState("");
   const [newPartnerContact, setNewPartnerContact] = useState("");
   const [newPartnerNotes, setNewPartnerNotes] = useState("");
   const [qrPartner, setQrPartner] = useState(null);
+  const [payoutPartner, setPayoutPartner] = useState(null);
+  const [payoutAmount, setPayoutAmount] = useState("");
+  const [payoutRef, setPayoutRef] = useState("");
   const [pushTestOnly, setPushTestOnly] = useState(true);
 
   const [busy, setBusy] = useState(false);
@@ -254,14 +258,80 @@ export default function FounderHQScreen({ onExit }) {
         partnerType: newPartnerType,
         code: newPartnerCode.trim() || newPartnerName.trim(),
         commissionRate: Number(newPartnerRate) || 0,
+        partnerEmail: newPartnerEmail.trim().toLowerCase(),
         contactInfo: newPartnerContact.trim(),
         notes: newPartnerNotes.trim(),
       });
       notify(`Created partner "${newPartnerName.trim()}"!`);
       setNewPartnerName("");
       setNewPartnerCode("");
+      setNewPartnerEmail("");
       setNewPartnerContact("");
       setNewPartnerNotes("");
+      loadPartners();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSetPartnerEmail = async (partner) => {
+    const entered = window.prompt(
+      `Enter portal login email for ${partner.partnerName} (used for 6-digit OTP sign-in at /partner):`,
+      partner.partnerEmail || ""
+    );
+    if (entered === null) return;
+    setBusy(true);
+    try {
+      await apiCall("POST", "/api/admin", {
+        action: "update_partner",
+        id: partner.id,
+        partnerEmail: entered.trim().toLowerCase(),
+      });
+      notify(`Updated portal email for ${partner.partnerName}!`);
+      loadPartners();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRecordPayout = async (e) => {
+    e.preventDefault();
+    if (!payoutPartner) return;
+    const amt = Number(payoutAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      notify("Enter a valid payout amount in Naira.", "err");
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiCall("POST", "/api/admin", {
+        action: "record_payout",
+        referralId: payoutPartner.id,
+        amountNgn: amt,
+        reference: payoutRef.trim(),
+      });
+      notify(`Recorded ₦${amt.toLocaleString()} payout for ${payoutPartner.partnerName}!`);
+      setPayoutPartner(null);
+      setPayoutAmount("");
+      setPayoutRef("");
+      loadPartners();
+    } catch (err) {
+      notify(err.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeletePartner = async (partner) => {
+    if (!window.confirm(`Delete partner "${partner.partnerName}" (${partner.code})? This cannot be undone.`)) return;
+    setBusy(true);
+    try {
+      await apiCall("POST", "/api/admin", { action: "delete_partner", id: partner.id });
+      notify(`Deleted partner ${partner.code}`);
       loadPartners();
     } catch (err) {
       notify(err.message, "err");
@@ -988,9 +1058,16 @@ export default function FounderHQScreen({ onExit }) {
                   style={S.input}
                 />
                 <input
+                  type="email"
+                  value={newPartnerEmail}
+                  onChange={(e) => setNewPartnerEmail(e.target.value)}
+                  placeholder="Partner email (for /partner OTP login)"
+                  style={S.input}
+                />
+                <input
                   value={newPartnerContact}
                   onChange={(e) => setNewPartnerContact(e.target.value)}
-                  placeholder="Contact (WhatsApp / email / @handle)"
+                  placeholder="WhatsApp / phone / @handle"
                   style={S.input}
                 />
                 <input
@@ -1055,7 +1132,7 @@ export default function FounderHQScreen({ onExit }) {
                     .map((p) => {
                       const typeMeta = PARTNER_TYPE_META[p.partnerType] || { label: p.partnerType };
                       const waText = encodeURIComponent(
-                        `Hi! Here is your official CrediQ partner link for ${p.partnerName}: ${p.shareUrl}\n\nStudents can use CrediQ alongside classes to practice JAMB & JUPEB questions, see why answers are wrong, and know what to revise next.`
+                        `Hi! Welcome to CrediQ Partners for ${p.partnerName}.\n\nYour tracked student link: ${p.shareUrl}\n\nTrack your clicks, signups, earnings & add your bank account for payouts anytime at: https://crediq.com.ng/partner (sign in with ${p.partnerEmail || "your registered email"} via 6-digit OTP).`
                       );
                       return (
                         <div key={p.id} style={{ ...S.rowCard, flexDirection: "column", alignItems: "stretch", gap: 10 }}>
@@ -1079,7 +1156,13 @@ export default function FounderHQScreen({ onExit }) {
                               </div>
                               <div style={{ fontSize: 12.5, color: "#56645E", marginTop: 4 }}>
                                 Code: <strong>{p.code}</strong> · {p.shareUrl}
+                                {p.partnerEmail ? ` · Portal Email: ${p.partnerEmail}` : " · No portal email yet"}
                                 {p.contactInfo ? ` · ${p.contactInfo}` : ""}
+                              </div>
+                              <div style={{ fontSize: 12, color: p.accountNumber ? "#0B7A53" : "#9A6700", marginTop: 4, fontWeight: 600 }}>
+                                {p.accountNumber
+                                  ? `Bank: ${p.bankName} · ${p.accountNumber} · ${p.accountName}`
+                                  : "Bank account not submitted yet (partner can fill it at /partner)"}
                               </div>
                             </div>
 
@@ -1108,16 +1191,41 @@ export default function FounderHQScreen({ onExit }) {
                               </a>
                               <button
                                 type="button"
+                                onClick={() => handleSetPartnerEmail(p)}
+                                style={S.ghostBtn}
+                              >
+                                {p.partnerEmail ? "Edit Email" : "Add Email"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPayoutPartner(p);
+                                  setPayoutAmount(String(p.pendingBalanceNgn || ""));
+                                  setPayoutRef("");
+                                }}
+                                style={{ ...S.ghostBtn, borderColor: "#D4A017", color: "#8A5300" }}
+                              >
+                                Record Payout
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleTogglePartnerActive(p)}
                                 style={S.ghostBtn}
                               >
                                 {p.isActive ? "Pause" : "Resume"}
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePartner(p)}
+                                style={{ ...S.ghostBtn, color: "#B42318", borderColor: "#F3D0CE" }}
+                              >
+                                Delete
+                              </button>
                             </div>
                           </div>
 
                           {/* Real Funnel Strip */}
-                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8, background: "#F7F6F1", padding: "10px 12px", borderRadius: 12 }}>
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))", gap: 8, background: "#F7F6F1", padding: "10px 12px", borderRadius: 12 }}>
                             <div>
                               <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>CLICKS</div>
                               <div style={{ fontSize: 16, fontWeight: 900, color: "#0B4644" }}>{p.clicks}</div>
@@ -1139,8 +1247,12 @@ export default function FounderHQScreen({ onExit }) {
                               <div style={{ fontSize: 16, fontWeight: 900, color: "#0B4644" }}>₦{Number(p.revenueNgn || 0).toLocaleString()}</div>
                             </div>
                             <div>
-                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>EST. PAYOUT</div>
-                              <div style={{ fontSize: 16, fontWeight: 900, color: "#B26A00" }}>₦{Number(p.estimatedPayoutNgn || 0).toLocaleString()}</div>
+                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>PAID OUT</div>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: "#0B7A53" }}>₦{Number(p.paidOutNgn || 0).toLocaleString()}</div>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 11, color: "#56645E", fontWeight: 700 }}>PENDING</div>
+                              <div style={{ fontSize: 16, fontWeight: 900, color: "#B26A00" }}>₦{Number(p.pendingBalanceNgn || 0).toLocaleString()}</div>
                             </div>
                           </div>
                         </div>
@@ -1149,6 +1261,80 @@ export default function FounderHQScreen({ onExit }) {
                 </div>
               )}
             </div>
+
+            {/* Record Partner Payout Modal */}
+            {payoutPartner && (
+              <div
+                onClick={() => setPayoutPartner(null)}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  background: "rgba(6, 33, 27, 0.65)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 9999,
+                  padding: 16,
+                }}
+              >
+                <form
+                  onSubmit={handleRecordPayout}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    background: "#FFFFFF",
+                    borderRadius: 24,
+                    padding: 26,
+                    maxWidth: 400,
+                    width: "100%",
+                    boxShadow: "0 24px 60px rgba(0,0,0,0.3)",
+                  }}
+                >
+                  <div style={{ fontWeight: 900, fontSize: 18, color: "#0B4644" }}>
+                    Record Payout — {payoutPartner.partnerName}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: "#56645E", marginTop: 4 }}>
+                    Pending Balance: <strong>₦{Number(payoutPartner.pendingBalanceNgn || 0).toLocaleString()}</strong>
+                  </div>
+                  {payoutPartner.accountNumber ? (
+                    <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "#F4F8F5", fontSize: 12.5, color: "#0B4644" }}>
+                      <strong>{payoutPartner.bankName}</strong> · {payoutPartner.accountNumber}
+                      <br />
+                      {payoutPartner.accountName}
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "#FEF3D9", fontSize: 12.5, color: "#8A5300" }}>
+                      Partner has not saved bank details at /partner yet.
+                    </div>
+                  )}
+                  <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={payoutAmount}
+                      onChange={(e) => setPayoutAmount(e.target.value)}
+                      placeholder="Amount paid (₦)"
+                      style={S.input}
+                    />
+                    <input
+                      type="text"
+                      value={payoutRef}
+                      onChange={(e) => setPayoutRef(e.target.value)}
+                      placeholder="Transfer reference / receipt note (optional)"
+                      style={S.input}
+                    />
+                  </div>
+                  <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 16 }}>
+                    <button type="button" onClick={() => setPayoutPartner(null)} style={S.ghostBtn}>
+                      Cancel
+                    </button>
+                    <button type="submit" disabled={busy} style={S.goldBtn}>
+                      {busy ? "Saving…" : "Confirm Payout"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
 
             {/* Shareable QR Modal */}
             {qrPartner && (

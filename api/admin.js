@@ -218,24 +218,36 @@ export default async function handler(req, res) {
       }
 
       if (view === "partners") {
-        const [refRows, referredProfiles, sessionsRows, paymentsRows] = await Promise.all([
+        const [refRows, referredProfiles] = await Promise.all([
           sbSelect(
             "referrals",
-            "select=id,referral_code,referrer_learner_id,partner_name,partner_type,commission_rate,contact_info,notes,is_active,clicks,signups,conversions,earnings,created_at,updated_at&order=created_at.desc&limit=300"
+            "select=id,referral_code,referrer_learner_id,partner_name,partner_type,partner_email,commission_rate,contact_info,notes,is_active,clicks,signups,conversions,earnings,bank_name,account_number,account_name,payout_updated_at,paid_out_ngn,created_at,updated_at&order=created_at.desc&limit=300"
           ),
           sbSelect(
             "learner_profiles",
-            "select=id,display_name,email,referred_by,created_at&referred_by=not.is.null&limit=2000"
+            "select=id,display_name,email,referred_by,created_at&referred_by=not.is.null&limit=5000"
           ),
-          sbSelect("learning_sessions", "select=learner_id&limit=5000"),
-          sbSelect("payments", "select=learner_id,amount,status&limit=2000"),
         ]);
 
+        // Fetch sessions & payments ONLY for referred learners (eliminates 5,000-row global truncation bug)
+        const referredIds = (referredProfiles || []).map((p) => p.id).filter(Boolean);
+        let sessionsRows = [];
+        let paymentsRows = [];
+        for (let i = 0; i < referredIds.length; i += 100) {
+          const inIds = referredIds.slice(i, i + 100).join(",");
+          const [sChunk, pChunk] = await Promise.all([
+            sbSelect("learning_sessions", `select=learner_id&learner_id=in.(${inIds})&limit=5000`).catch(() => []),
+            sbSelect("payments", `select=learner_id,amount,status&learner_id=in.(${inIds})&limit=2000`).catch(() => []),
+          ]);
+          sessionsRows = sessionsRows.concat(sChunk || []);
+          paymentsRows = paymentsRows.concat(pChunk || []);
+        }
+
         const meaningfulSet = new Set(
-          (sessionsRows || []).map((s) => s.learner_id).filter(Boolean)
+          sessionsRows.map((s) => s.learner_id).filter(Boolean)
         );
         const verifiedPayByLearner = {};
-        for (const p of paymentsRows || []) {
+        for (const p of paymentsRows) {
           if (!p?.learner_id) continue;
           const st = String(p.status || "").toLowerCase();
           if (st && !["verified", "success", "paid", "completed"].includes(st)) continue;
@@ -261,12 +273,15 @@ export default async function handler(req, res) {
           const revenueNgn = paidUsers.reduce((sum, u) => sum + (verifiedPayByLearner[u.id] || 0), 0);
           const commissionRate = Number(row.commission_rate ?? 20);
           const estimatedPayoutNgn = Math.round((revenueNgn * commissionRate) / 100);
+          const paidOutNgn = Number(row.paid_out_ngn) || 0;
+          const pendingBalanceNgn = Math.max(0, estimatedPayoutNgn - paidOutNgn);
 
           return {
             id: row.id,
             code,
             partnerName: row.partner_name || code,
             partnerType: row.partner_type || "student_ambassador",
+            partnerEmail: row.partner_email || "",
             commissionRate,
             contactInfo: row.contact_info || "",
             notes: row.notes || "",
@@ -277,7 +292,14 @@ export default async function handler(req, res) {
             paidConversions: Math.max(paidConversions, Number(row.conversions) || 0),
             revenueNgn,
             estimatedPayoutNgn,
+            paidOutNgn,
+            pendingBalanceNgn,
+            bankName: row.bank_name || "",
+            accountNumber: row.account_number || "",
+            accountName: row.account_name || "",
+            payoutUpdatedAt: row.payout_updated_at || null,
             shareUrl: `https://crediq.com.ng/?ref=${encodeURIComponent(code)}`,
+            portalUrl: "https://crediq.com.ng/partner",
             createdAt: row.created_at,
           };
         });
@@ -291,6 +313,8 @@ export default async function handler(req, res) {
             acc.totalPaid += p.paidConversions;
             acc.totalRevenueNgn += p.revenueNgn;
             acc.totalPayoutNgn += p.estimatedPayoutNgn;
+            acc.totalPaidOutNgn += p.paidOutNgn;
+            acc.totalPendingNgn += p.pendingBalanceNgn;
             return acc;
           },
           {
@@ -301,6 +325,8 @@ export default async function handler(req, res) {
             totalPaid: 0,
             totalRevenueNgn: 0,
             totalPayoutNgn: 0,
+            totalPaidOutNgn: 0,
+            totalPendingNgn: 0,
           }
         );
 
@@ -651,6 +677,8 @@ export default async function handler(req, res) {
             ? Math.min(50, Math.max(0, Number(body.commissionRate) || 0))
             : DEFAULT_RATES[partnerType];
 
+        const partnerEmail = String(body.partnerEmail || "").trim().toLowerCase().slice(0, 140) || null;
+
         const insRes = await fetch(`${SUPABASE_URL}/rest/v1/referrals`, {
           method: "POST",
           headers: sbHeaders({ Prefer: "return=representation" }),
@@ -659,6 +687,7 @@ export default async function handler(req, res) {
             referrer_learner_id: user.id,
             partner_name: partnerName,
             partner_type: partnerType,
+            partner_email: partnerEmail,
             commission_rate: rateNum,
             contact_info: String(body.contactInfo || "").trim().slice(0, 140),
             notes: String(body.notes || "").trim().slice(0, 300),
@@ -667,6 +696,7 @@ export default async function handler(req, res) {
             signups: 0,
             conversions: 0,
             earnings: 0,
+            paid_out_ngn: 0,
           }),
         });
         if (!insRes.ok) {
@@ -680,7 +710,7 @@ export default async function handler(req, res) {
       }
 
       if (action === "update_partner") {
-        const { id, isActive, commissionRate, partnerName, contactInfo, notes } = body;
+        const { id, isActive, commissionRate, partnerName, partnerEmail, contactInfo, notes } = body;
         if (!id) return res.status(400).json({ error: "Missing partner id" });
         const patch = { updated_at: new Date().toISOString() };
         if (typeof isActive === "boolean") patch.is_active = isActive;
@@ -688,6 +718,9 @@ export default async function handler(req, res) {
           patch.commission_rate = Math.min(50, Math.max(0, Number(commissionRate) || 0));
         }
         if (partnerName !== undefined) patch.partner_name = String(partnerName).trim().slice(0, 120);
+        if (partnerEmail !== undefined) {
+          patch.partner_email = String(partnerEmail || "").trim().toLowerCase().slice(0, 140) || null;
+        }
         if (contactInfo !== undefined) patch.contact_info = String(contactInfo).trim().slice(0, 140);
         if (notes !== undefined) patch.notes = String(notes).trim().slice(0, 300);
 
@@ -697,6 +730,50 @@ export default async function handler(req, res) {
         );
         if (!patchRes.ok) return res.status(500).json({ error: "Could not update partner" });
         return res.status(200).json({ ok: true });
+      }
+
+      if (action === "record_payout") {
+        const { referralId, amountNgn, reference, notes } = body;
+        const amt = Number(amountNgn);
+        if (!referralId || !Number.isFinite(amt) || amt <= 0) {
+          return res.status(400).json({ error: "Valid partner id and payout amount (₦) are required." });
+        }
+        const refRows = await sbSelect(
+          "referrals",
+          `select=id,referral_code,paid_out_ngn,bank_name,account_number,account_name&id=eq.${encodeURIComponent(referralId)}&limit=1`
+        );
+        const partner = refRows?.[0];
+        if (!partner) return res.status(404).json({ error: "Partner not found" });
+
+        const insPayout = await fetch(`${SUPABASE_URL}/rest/v1/partner_payouts`, {
+          method: "POST",
+          headers: sbHeaders({ Prefer: "return=representation" }),
+          body: JSON.stringify({
+            referral_id: partner.id,
+            referral_code: partner.referral_code,
+            amount_ngn: amt,
+            bank_name: partner.bank_name || null,
+            account_number: partner.account_number || null,
+            account_name: partner.account_name || null,
+            reference: String(reference || "").trim().slice(0, 120) || null,
+            notes: String(notes || "").trim().slice(0, 240) || null,
+            paid_by: user.email || user.id,
+          }),
+        });
+        if (!insPayout.ok) {
+          return res.status(500).json({ error: "Could not record payout ledger entry." });
+        }
+
+        const newPaidOut = (Number(partner.paid_out_ngn) || 0) + amt;
+        await fetch(`${SUPABASE_URL}/rest/v1/referrals?id=eq.${encodeURIComponent(partner.id)}`, {
+          method: "PATCH",
+          headers: sbHeaders(),
+          body: JSON.stringify({
+            paid_out_ngn: newPaidOut,
+            updated_at: new Date().toISOString(),
+          }),
+        });
+        return res.status(200).json({ ok: true, paidOutNgn: newPaidOut });
       }
 
       if (action === "delete_partner") {

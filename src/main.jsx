@@ -23,9 +23,13 @@ window.addEventListener('vite:preloadError', (event) => {
 });
 
 const FounderHQScreen = lazy(() => import('./components/FounderHQScreen.jsx'));
-const isFounderRoute =
-  typeof window !== 'undefined' &&
-  window.location.pathname.replace(/\/+$/, '') === '/founder-hq';
+const PartnerPortalScreen = lazy(() => import('./components/PartnerPortalScreen.jsx'));
+const cleanPathname =
+  typeof window !== 'undefined'
+    ? window.location.pathname.replace(/\/+$/, '')
+    : '';
+const isFounderRoute = cleanPathname === '/founder-hq';
+const isPartnerRoute = cleanPathname === '/partner' || cleanPathname === '/partners';
 
 // Apply saved theme immediately before first paint (zero white flash!)
 try {
@@ -43,6 +47,14 @@ createRoot(document.getElementById('root')).render(
     {isFounderRoute ? (
       <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', fontFamily: 'Onest, sans-serif', color: '#0B4644' }}>Loading…</div>}>
         <FounderHQScreen
+          onExit={() => {
+            window.location.href = '/';
+          }}
+        />
+      </Suspense>
+    ) : isPartnerRoute ? (
+      <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', fontFamily: 'Onest, sans-serif', color: '#0B4644' }}>Loading Partner Portal…</div>}>
+        <PartnerPortalScreen
           onExit={() => {
             window.location.href = '/';
           }}

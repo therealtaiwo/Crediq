@@ -1,15 +1,21 @@
 // api/partner.js — Partner Portal API (Email OTP Auth, Live Funnel, Bank Payout Details & Ledger)
-import { applySecurityHeaders } from "./_lib/securityHeaders.js";
+import {
+  SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY as SERVICE_KEY,
+} from "./_lib/supabaseAdmin.js";
 
-const SUPABASE_URL =
-  process.env.SUPABASE_URL ||
-  process.env.VITE_SUPABASE_URL ||
-  "https://glkzjciuoqdcfkkavioj.supabase.co";
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const ANON_KEY =
   process.env.SUPABASE_ANON_KEY ||
   process.env.VITE_SUPABASE_ANON_KEY ||
   SERVICE_KEY;
+
+function setHeaders(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "no-store");
+}
 
 function sbHeaders(extra = {}) {
   return {
@@ -79,7 +85,7 @@ async function findPartnerRowsByEmail(email) {
 }
 
 export default async function handler(req, res) {
-  applySecurityHeaders(req, res, { methods: "GET, POST, OPTIONS" });
+  setHeaders(res);
   if (req.method === "OPTIONS") return res.status(200).end();
 
   if (!SERVICE_KEY) {

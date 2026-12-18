@@ -1,13 +1,13 @@
-// api/partner.js — Partner Portal API (Email OTP Auth, Live Funnel, Bank Payout Details & Ledger)
+// api/partner.js — Partner Portal API (Brevo 6-Digit Email OTP, Signed Session Token, Live Funnel, Bank Details & Payout Ledger)
+import crypto from "node:crypto";
 import {
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY as SERVICE_KEY,
 } from "./_lib/supabaseAdmin.js";
 
-const ANON_KEY =
-  process.env.SUPABASE_ANON_KEY ||
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  SERVICE_KEY;
+const BREVO_API_KEY = process.env.BREVO_API_KEY || "";
+const SENDER_EMAIL = "hello@crediq.com.ng";
+const SENDER_NAME = "CrediQ";
 
 const ALLOWED_ORIGINS = new Set([
   "https://crediq.com.ng",
@@ -50,18 +50,85 @@ async function sbSelect(table, query) {
   return res.json();
 }
 
-async function verifyJwt(req) {
-  const auth = req.headers.authorization || "";
-  const token = auth.replace(/^Bearer\s+/i, "").trim();
-  if (!token) return null;
+function hashOtp(email, code) {
+  return crypto
+    .createHmac("sha256", SERVICE_KEY)
+    .update(`${String(email).toLowerCase().trim()}:${String(code).trim()}`)
+    .digest("hex");
+}
 
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` },
+function signPartnerToken(email) {
+  const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 3600; // 7 days
+  const payload = Buffer.from(
+    JSON.stringify({ email: String(email).toLowerCase().trim(), role: "partner", exp })
+  ).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", SERVICE_KEY)
+    .update(`partner_v1.${payload}`)
+    .digest("base64url");
+  return { token: `cqpt_${payload}.${sig}`, expiresAt: exp };
+}
+
+function verifyPartnerToken(req) {
+  const auth = req.headers.authorization || "";
+  const raw = auth.replace(/^Bearer\s+/i, "").trim();
+  if (!raw || !raw.startsWith("cqpt_")) return null;
+  const parts = raw.slice(5).split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expected = crypto
+    .createHmac("sha256", SERVICE_KEY)
+    .update(`partner_v1.${payload}`)
+    .digest("base64url");
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!data?.email || data.role !== "partner") return null;
+    if (Date.now() / 1000 > Number(data.exp || 0)) return null;
+    return { email: String(data.email).toLowerCase().trim() };
+  } catch {
+    return null;
+  }
+}
+
+async function sendPartnerOtpEmail(toEmail, partnerName, code) {
+  if (!BREVO_API_KEY) {
+    throw new Error("Email service is not configured on the server (missing BREVO_API_KEY).");
+  }
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": BREVO_API_KEY,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: SENDER_NAME, email: SENDER_EMAIL },
+      to: [{ email: toEmail, name: partnerName || "CrediQ Partner" }],
+      subject: `${code} is your CrediQ Partner Portal login code`,
+      htmlContent: `
+        <div style="font-family: 'Onest', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #FFFCF3; border: 1px solid #E4E8E3; border-radius: 20px; padding: 28px; color: #062E22;">
+          <div style="font-size: 22px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 14px;">
+            CrediQ<span style="color: #F5A623;">.</span>
+            <span style="font-size: 12px; font-weight: 700; color: #16684A; margin-left: 8px;">Partner Portal</span>
+          </div>
+          <p style="font-size: 15px; line-height: 1.55; margin: 0 0 18px;">
+            Hi ${partnerName ? partnerName.replace(/[<>&]/g, "") : "Partner"}, use the 6-digit code below to sign in to your CrediQ Partner Portal:
+          </p>
+          <div style="background: #062E22; color: #FFFFFF; border-radius: 14px; padding: 18px; text-align: center; font-size: 32px; font-weight: 900; letter-spacing: 0.25em; margin-bottom: 18px;">
+            ${code}
+          </div>
+          <p style="font-size: 13px; color: #526961; margin: 0;">
+            This code expires in 10 minutes. If you didn’t request this code, you can safely ignore this email.
+          </p>
+        </div>
+      `,
+    }),
   });
-  if (!res.ok) return null;
-  const user = await res.json().catch(() => null);
-  if (!user?.id || !user?.email) return null;
-  return user;
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    throw new Error(`Brevo email delivery failed (${res.status}): ${txt.slice(0, 140)}`);
+  }
 }
 
 function maskStudentName(displayName, id) {
@@ -86,7 +153,6 @@ function maskEmail(email) {
 async function findPartnerRowsByEmail(email) {
   const clean = String(email || "").trim().toLowerCase();
   if (!clean) return [];
-  // PostgREST case-insensitive exact match using ilike without wildcards
   const safe = encodeURIComponent(clean);
   const rows = await sbSelect(
     "referrals",
@@ -106,11 +172,11 @@ export default async function handler(req, res) {
   }
 
   try {
-    // ── POST: OTP AUTH & PARTNER SELF-SERVICE ACTIONS ────────────────────────
+    // ── POST: BREVO 6-DIGIT OTP AUTH & BANK DETAILS ──────────────────────────
     if (req.method === "POST") {
       const { action, ...body } = req.body || {};
 
-      // 1. Send 6-digit Email OTP via Supabase Auth (Brevo SMTP: hello@crediq.com.ng)
+      // 1. Send 6-digit Email OTP via Brevo API
       if (action === "request_otp") {
         const email = String(body.email || "").trim().toLowerCase();
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -125,30 +191,43 @@ export default async function handler(req, res) {
           });
         }
 
-        const otpRes = await fetch(`${SUPABASE_URL}/auth/v1/otp`, {
+        // Light rate-limit: max 1 OTP per 30 seconds per email
+        const recent = await sbSelect(
+          "partner_otps",
+          `select=created_at&email=eq.${encodeURIComponent(email)}&order=created_at.desc&limit=1`
+        ).catch(() => []);
+        if (recent?.[0]?.created_at) {
+          const ageMs = Date.now() - new Date(recent[0].created_at).getTime();
+          if (ageMs < 30_000) {
+            return res.status(429).json({
+              error: "A login code was just sent. Please wait 30 seconds before requesting another.",
+            });
+          }
+        }
+
+        const code = String(crypto.randomInt(100000, 1000000));
+        const codeHash = hashOtp(email, code);
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+        const insOtp = await fetch(`${SUPABASE_URL}/rest/v1/partner_otps`, {
           method: "POST",
-          headers: {
-            apikey: ANON_KEY,
-            "Content-Type": "application/json",
-          },
+          headers: sbHeaders(),
           body: JSON.stringify({
             email,
-            create_user: true,
-            data: { role: "partner", partner_name: partnerRows[0].partner_name || "" },
+            code_hash: codeHash,
+            expires_at: expiresAt,
+            attempts: 0,
           }),
         });
-
-        if (!otpRes.ok) {
-          const txt = await otpRes.text().catch(() => "");
-          let msg = "Could not send login code. Please wait 60 seconds and try again.";
-          try {
-            const parsed = JSON.parse(txt);
-            if (parsed?.msg || parsed?.error_description || parsed?.message) {
-              msg = parsed.msg || parsed.error_description || parsed.message;
-            }
-          } catch {}
-          return res.status(otpRes.status === 429 ? 429 : 400).json({ error: msg });
+        if (!insOtp.ok) {
+          return res.status(500).json({ error: "Could not create login code. Please try again." });
         }
+
+        await sendPartnerOtpEmail(
+          email,
+          partnerRows[0].partner_name || partnerRows[0].referral_code,
+          code
+        );
 
         return res.status(200).json({
           ok: true,
@@ -160,8 +239,8 @@ export default async function handler(req, res) {
       // 2. Verify 6-digit Email OTP
       if (action === "verify_otp") {
         const email = String(body.email || "").trim().toLowerCase();
-        const token = String(body.token || "").replace(/\s+/g, "").trim();
-        if (!email || !/^\d{6,8}$/.test(token)) {
+        const token = String(body.token || "").replace(/\D/g, "").trim();
+        if (!email || token.length !== 6) {
           return res.status(400).json({ error: "Enter the 6-digit code sent to your email." });
         }
 
@@ -170,48 +249,54 @@ export default async function handler(req, res) {
           return res.status(403).json({ error: "Email is not registered as a CrediQ partner." });
         }
 
-        let authPayload = null;
-        let lastErr = "Invalid or expired code. Request a fresh code and try again.";
-
-        for (const otpType of ["email", "magiclink", "signup"]) {
-          const vRes = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
-            method: "POST",
-            headers: {
-              apikey: ANON_KEY,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ email, token, type: otpType }),
-          });
-          if (vRes.ok) {
-            authPayload = await vRes.json().catch(() => null);
-            if (authPayload?.access_token) break;
-          } else {
-            const txt = await vRes.text().catch(() => "");
-            try {
-              const parsed = JSON.parse(txt);
-              if (parsed?.msg || parsed?.error_description) {
-                lastErr = parsed.msg || parsed.error_description;
-              }
-            } catch {}
-          }
+        const otpRows = await sbSelect(
+          "partner_otps",
+          `select=id,code_hash,expires_at,used_at,attempts&email=eq.${encodeURIComponent(email)}&used_at=is.null&order=created_at.desc&limit=1`
+        );
+        const latest = otpRows?.[0];
+        if (!latest) {
+          return res.status(401).json({ error: "No active login code found. Request a new code." });
+        }
+        if (new Date(latest.expires_at).getTime() < Date.now()) {
+          return res.status(401).json({ error: "That code has expired. Request a fresh code." });
+        }
+        if ((Number(latest.attempts) || 0) >= 5) {
+          return res.status(429).json({ error: "Too many wrong attempts. Request a new code." });
         }
 
-        if (!authPayload?.access_token) {
-          return res.status(401).json({ error: lastErr });
+        const expectedHash = hashOtp(email, token);
+        const match =
+          latest.code_hash.length === expectedHash.length &&
+          crypto.timingSafeEqual(Buffer.from(latest.code_hash), Buffer.from(expectedHash));
+
+        if (!match) {
+          await fetch(`${SUPABASE_URL}/rest/v1/partner_otps?id=eq.${encodeURIComponent(latest.id)}`, {
+            method: "PATCH",
+            headers: sbHeaders(),
+            body: JSON.stringify({ attempts: (Number(latest.attempts) || 0) + 1 }),
+          }).catch(() => {});
+          return res.status(401).json({ error: "Incorrect code. Check your email and try again." });
         }
 
+        // Mark code used
+        await fetch(`${SUPABASE_URL}/rest/v1/partner_otps?id=eq.${encodeURIComponent(latest.id)}`, {
+          method: "PATCH",
+          headers: sbHeaders(),
+          body: JSON.stringify({ used_at: new Date().toISOString() }),
+        }).catch(() => {});
+
+        const signed = signPartnerToken(email);
         return res.status(200).json({
           ok: true,
-          accessToken: authPayload.access_token,
-          refreshToken: authPayload.refresh_token || "",
-          expiresAt: authPayload.expires_at || Math.floor(Date.now() / 1000) + 3600,
+          accessToken: signed.token,
+          expiresAt: signed.expiresAt,
           email,
         });
       }
 
       // 3. Authenticated Partner Self-Service: Save Nigerian Bank Payout Details
       if (action === "update_bank_details") {
-        const user = await verifyJwt(req);
+        const user = verifyPartnerToken(req);
         if (!user) return res.status(401).json({ error: "Session expired. Please sign in again." });
 
         const partnerRows = await findPartnerRowsByEmail(user.email);
@@ -267,9 +352,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: `Unknown action: ${action}` });
     }
 
-    // ── GET: PARTNER DASHBOARD DATA (JWT-VERIFIED) ───────────────────────────
+    // ── GET: PARTNER DASHBOARD DATA ──────────────────────────────────────────
     if (req.method === "GET") {
-      const user = await verifyJwt(req);
+      const user = verifyPartnerToken(req);
       if (!user) return res.status(401).json({ error: "Please sign in with your partner email." });
 
       const partnerRows = await findPartnerRowsByEmail(user.email);
@@ -284,7 +369,6 @@ export default async function handler(req, res) {
         .filter(Boolean);
       const refIds = partnerRows.map((r) => r.id);
 
-      // Query referred learners ONLY for this partner's code(s)
       const inCodes = codes.map((c) => `"${c.replace(/"/g, "")}"`).join(",");
       const referredProfiles = codes.length
         ? await sbSelect(
@@ -297,21 +381,14 @@ export default async function handler(req, res) {
 
       let sessionsRows = [];
       let paymentsRows = [];
-      if (learnerIds.length > 0) {
-        // Chunk in groups of 100 to stay well under PostgREST URL limits
-        const chunks = [];
-        for (let i = 0; i < learnerIds.length; i += 100) {
-          chunks.push(learnerIds.slice(i, i + 100));
-        }
-        for (const chunk of chunks) {
-          const inIds = chunk.join(",");
-          const [sRows, pRows] = await Promise.all([
-            sbSelect("learning_sessions", `select=learner_id&learner_id=in.(${inIds})&limit=2000`).catch(() => []),
-            sbSelect("payments", `select=learner_id,amount,status,created_at&learner_id=in.(${inIds})&limit=1000`).catch(() => []),
-          ]);
-          sessionsRows = sessionsRows.concat(sRows || []);
-          paymentsRows = paymentsRows.concat(pRows || []);
-        }
+      for (let i = 0; i < learnerIds.length; i += 100) {
+        const inIds = learnerIds.slice(i, i + 100).join(",");
+        const [sRows, pRows] = await Promise.all([
+          sbSelect("learning_sessions", `select=learner_id&learner_id=in.(${inIds})&limit=2000`).catch(() => []),
+          sbSelect("payments", `select=learner_id,amount,status,created_at&learner_id=in.(${inIds})&limit=1000`).catch(() => []),
+        ]);
+        sessionsRows = sessionsRows.concat(sRows || []);
+        paymentsRows = paymentsRows.concat(pRows || []);
       }
 
       const payoutsRows = refIds.length

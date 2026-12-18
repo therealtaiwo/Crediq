@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment, lazy, Suspense } from "react";
+import { flushSync } from "react-dom";
 import { AnimatedNumber } from "./components/MotionPrimitives";
 import { OfflineBanner as OfflineStatusPill, runWithThemeCircleReveal } from "./components/UiStatesAndMotion";
 import { motion, AnimatePresence } from "framer-motion";
@@ -5906,17 +5907,19 @@ function ScientificCalc({T,onClose}){
 
   const toRad=v=>deg?v*(Math.PI/180):v;
 
-  // Touch drag handler — drag the calc up/down to reposition
+  // Touch drag handler — drag up to reposition, swipe down past 75px to close naturally
   const onTouchStart=e=>{
     startY.current=e.touches[0].clientY;
     startDragY.current=dragY;
   };
   const onTouchMove=e=>{
     const delta=e.touches[0].clientY-startY.current;
-    // Allow dragging up (negative) to expose more of the question
-    // Cap: can't drag below 0 (bottom) or more than 300px up
-    const newY=Math.min(0,Math.max(-320,startDragY.current+delta));
+    const newY=Math.min(180,Math.max(-320,startDragY.current+delta));
     setDragY(newY);
+  };
+  const onTouchEnd=()=>{
+    if(dragY>75){onClose&&onClose();return;}
+    if(dragY>0)setDragY(0);
   };
 
   const press=btn=>{
@@ -6058,10 +6061,11 @@ function ScientificCalc({T,onClose}){
         boxShadow:"0 16px 44px rgba(11,70,68,0.28)",
         border:"2px solid #0B4644",
       }}>
-        {/* Drag handle — touch here to drag */}
+        {/* Drag handle — drag up to move, swipe down to dismiss */}
         <div
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
           style={{display:"flex",justifyContent:"center",alignItems:"center",padding:"10px 0 6px",cursor:"grab",touchAction:"none"}}>
           <div style={{width:40,height:4,borderRadius:2,background:"#D5DDD8"}}/>
         </div>
@@ -8477,14 +8481,16 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
     setIdx(prevIdx);
     setSelectedOpt(answersByIndex[prevIdx]??null);
     setRevealed(answersByIndex[prevIdx]!=null);
+    window.scrollTo({top:0,behavior:"smooth"});
   };
 
   const next=()=>{
-    if(idx+1>=session.length){clearResumeSnapshot();setShowSummary(true);return;}
+    if(idx+1>=session.length){clearResumeSnapshot();setShowSummary(true);window.scrollTo({top:0,behavior:"smooth"});return;}
     const nextIdx=idx+1;
     setIdx(nextIdx);
     setSelectedOpt(answersByIndex[nextIdx]??null);
     setRevealed(answersByIndex[nextIdx]!=null);
+    window.scrollTo({top:0,behavior:"smooth"});
   };
 
   const jumpTo=targetIdx=>{
@@ -8492,6 +8498,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
     setIdx(targetIdx);
     setSelectedOpt(answersByIndex[targetIdx]??null);
     setRevealed(answersByIndex[targetIdx]!=null);
+    window.scrollTo({top:0,behavior:"smooth"});
   };
 
   // ── Completed session summary ──
@@ -8510,8 +8517,9 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
             <div style={{height:9,background:"#F0F2ED",borderRadius:99,overflow:"hidden",marginTop:18}}><div style={{height:"100%",width:(Math.round(correct/session.length*100))+"%",background:"#16684A",borderRadius:99}}/></div>
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
-            <BtnPrimary onClick={()=>{setSession(null);setShowSummary(false);setAnswersByIndex({});setIdx(0);setSelectedOpt(null);setRevealed(false);}}>Practise another subject →</BtnPrimary>
-            <button className="btn-press" onClick={()=>{setIdx(0);setSelectedOpt(answersByIndex[0]??null);setRevealed(answersByIndex[0]!=null);setShowSummary(false);}} style={{height:48,borderRadius:14,border:"1.5px solid #DDE5DE",background:"#FFFFFF",color:"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>Review answers</button>
+            <BtnPrimary onClick={()=>{startSession();window.scrollTo({top:0,behavior:"smooth"});}}>Practice 10 more {selSub} →</BtnPrimary>
+            <button className="btn-press" onClick={()=>{endSession();onBack&&onBack();}} style={{height:48,borderRadius:14,border:"1.5px solid #0B4644",background:"#FFFFFF",color:"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>Done · Back to Tests</button>
+            <button className="btn-press" onClick={()=>{setIdx(0);setSelectedOpt(answersByIndex[0]??null);setRevealed(answersByIndex[0]!=null);setShowSummary(false);window.scrollTo({top:0,behavior:"smooth"});}} style={{height:46,borderRadius:14,border:"1.5px solid #DDE5DE",background:"transparent",color:"#56645E",fontFamily:"Onest,sans-serif",fontSize:13.5,fontWeight:700,cursor:"pointer"}}>Review answers</button>
           </div>
         </div>
       </div>
@@ -14309,15 +14317,25 @@ export default function App() {
   });
   const lastTapRef=useRef({x:null,y:null});
   useEffect(()=>{
-    const recordTap=e=>{lastTapRef.current={x:e.clientX,y:e.clientY};};
-    window.addEventListener("pointerdown",recordTap,{passive:true});
-    return ()=>window.removeEventListener("pointerdown",recordTap);
+    const recordTap=e=>{
+      if(e.clientX||e.clientY) lastTapRef.current={x:e.clientX,y:e.clientY};
+    };
+    window.addEventListener("pointerdown",recordTap,{passive:true,capture:true});
+    window.addEventListener("click",recordTap,{passive:true,capture:true});
+    return ()=>{
+      window.removeEventListener("pointerdown",recordTap,{capture:true});
+      window.removeEventListener("click",recordTap,{capture:true});
+    };
   },[]);
   const dark=themeMode==="dark"||(themeMode==="system"&&systemPrefersDark);
   const setDark=next=>{
     const resolved=typeof next==="function"?next(dark):Boolean(next);
+    const nextTheme=resolved?"dark":"light";
     runWithThemeCircleReveal(
-      ()=>setThemeMode(resolved?"dark":"light"),
+      ()=>{
+        document.documentElement.setAttribute("data-theme",nextTheme);
+        flushSync(()=>setThemeMode(nextTheme));
+      },
       lastTapRef.current.x,
       lastTapRef.current.y
     );

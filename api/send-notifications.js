@@ -231,13 +231,14 @@ export default async function handler(req, res) {
   webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
   try {
-    // Support both daily 7 PM WAT Vercel Hobby cron (sends to all enabled subscribers not sent in 18h)
-    // and hourly cron mode (?mode=hourly matches exact study_hour_wat + 9 PM streak-savers).
+    // Support both daily Vercel cron and Duolingo-style 4-slot hourly cadence (?mode=hourly):
+    //   8 AM WAT (Morning Warmup), 2 PM WAT (After-Class Check-in), student's study_hour_wat (default 7 PM),
+    //   and 9 PM WAT (Streak Saver). Auto-stops immediately once the student studies today.
     const isHourlyMode = req.query?.mode === "hourly";
-    const isStreakSaverHour = watHour === 21;
+    const isMultiSlotHour = watHour === 8 || watHour === 14 || watHour === 21;
     const filter = isHourlyMode
-      ? isStreakSaverHour
-        ? `enabled=eq.true&or=(study_hour_wat.eq.${watHour},streak_saver.eq.true)`
+      ? isMultiSlotHour
+        ? `enabled=eq.true`
         : `enabled=eq.true&study_hour_wat.eq.${watHour}`
       : `enabled=eq.true`;
 
@@ -265,7 +266,8 @@ export default async function handler(req, res) {
       }
       if (s.last_sent_at) {
         const hoursSince = (nowMs - new Date(s.last_sent_at).getTime()) / 3600000;
-        if (hoursSince < 18) return false; // Anti-spam guardrail: max ~1 push/day
+        // 3.5-hour spacing allows up to 4 smart nudges/day (8 AM, 2 PM, 7 PM, 9 PM) without spamming
+        if (hoursSince < 3.5) return false;
       }
       return true;
     });

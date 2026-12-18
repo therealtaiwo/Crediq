@@ -22,6 +22,7 @@ self.addEventListener("install", (event) => {
           "/favicon.svg",
           "/icons/icon-192.png",
           "/q-notification.png",
+          "/transparent-1x1.png",
           "/images/q/256/q-neutral.webp",
           "/images/q/256/q-helpful.webp",
           "/images/q/256/q-thinking.webp",
@@ -159,11 +160,12 @@ self.addEventListener("push", (event) => {
     } catch {}
   }
 
-  // Omit `icon` (Android LargeIcon) so installed TWA/PWA notifications show ONLY
-  // the single clean CrediQ app icon on the left — never a duplicate square on the right.
+  // Use a 1x1 transparent PNG as `icon` (Android LargeIcon) so Android does NOT draw
+  // a grey "C" monogram circle on the right — leaving ONLY the crisp Q app icon on the left.
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
+      icon: "/transparent-1x1.png",
       badge: "/q-notification.png",
       tag: payload.tag || "crediq-reminder",
       renotify: false,

@@ -412,7 +412,7 @@ export default async function handler(req, res) {
       const referredProfiles = codes.length
         ? await sbSelect(
             "learner_profiles",
-            `select=id,display_name,referred_by,created_at&referred_by=in.(${encodeURIComponent(inCodes)})&order=created_at.desc&limit=1000`
+            `select=id,display_name,email,referred_by,created_at&referred_by=in.(${encodeURIComponent(inCodes)})&order=created_at.desc&limit=1000`
           ).catch(() => [])
         : [];
 
@@ -446,13 +446,28 @@ export default async function handler(req, res) {
         paidByLearner[p.learner_id] = (paidByLearner[p.learner_id] || 0) + (Number(p.amount) || 0);
       }
 
+      const partnerEmailByCode = {};
+      for (const row of partnerRows) {
+        const c = String(row.referral_code || "").trim().toUpperCase();
+        if (c) partnerEmailByCode[c] = String(row.partner_email || user.email || "").trim().toLowerCase();
+      }
+
+      const isSelfReferral = (prof, code) => {
+        const pEmail = partnerEmailByCode[code] || "";
+        const uEmail = String(prof?.email || "").trim().toLowerCase();
+        return Boolean(pEmail && uEmail && pEmail === uEmail);
+      };
+
       const learnersByCode = {};
       for (const prof of referredProfiles) {
         const code = String(prof.referred_by || "").trim().toUpperCase();
-        if (!code) continue;
+        if (!code || isSelfReferral(prof, code)) continue;
         if (!learnersByCode[code]) learnersByCode[code] = [];
         learnersByCode[code].push(prof);
       }
+
+      const PAYOUT_MIN_NGN = 5000;
+      const PAYOUT_MIN_PAID_STUDENTS = 3;
 
       const partners = partnerRows.map((row) => {
         const code = String(row.referral_code || "").trim().toUpperCase();
@@ -465,6 +480,9 @@ export default async function handler(req, res) {
         const totalEarnedNgn = Math.round((revenueNgn * commissionRate) / 100);
         const paidOutNgn = Number(row.paid_out_ngn) || 0;
         const pendingBalanceNgn = Math.max(0, totalEarnedNgn - paidOutNgn);
+        const eligibleForPayout =
+          pendingBalanceNgn >= PAYOUT_MIN_NGN ||
+          (paidConversions >= PAYOUT_MIN_PAID_STUDENTS && pendingBalanceNgn > 0);
 
         return {
           id: row.id,
@@ -478,11 +496,14 @@ export default async function handler(req, res) {
           clicks: Number(row.clicks) || 0,
           signups: Math.max(referred.length, Number(row.signups) || 0),
           meaningfulLearners,
-          paidConversions: Math.max(paidConversions, Number(row.conversions) || 0),
+          paidConversions,
           revenueNgn,
           totalEarnedNgn,
           paidOutNgn,
           pendingBalanceNgn,
+          payoutMinNgn: PAYOUT_MIN_NGN,
+          payoutMinPaidStudents: PAYOUT_MIN_PAID_STUDENTS,
+          eligibleForPayout,
           bankName: row.bank_name || "",
           accountNumber: row.account_number || "",
           accountName: row.account_name || "",
@@ -492,17 +513,23 @@ export default async function handler(req, res) {
         };
       });
 
-      const recentReferrals = referredProfiles.slice(0, 30).map((prof) => {
-        const isPaid = (paidByLearner[prof.id] || 0) > 0;
-        const isStudying = meaningfulSet.has(prof.id);
-        return {
-          id: prof.id.slice(0, 8),
-          studentLabel: maskStudentName(prof.display_name, prof.id),
-          code: String(prof.referred_by || "").toUpperCase(),
-          status: isPaid ? "paid" : isStudying ? "studying" : "signed_up",
-          joinedAt: prof.created_at,
-        };
-      });
+      const recentReferrals = referredProfiles
+        .filter((prof) => {
+          const code = String(prof.referred_by || "").trim().toUpperCase();
+          return code && !isSelfReferral(prof, code);
+        })
+        .slice(0, 30)
+        .map((prof) => {
+          const isPaid = (paidByLearner[prof.id] || 0) > 0;
+          const isStudying = meaningfulSet.has(prof.id);
+          return {
+            id: prof.id.slice(0, 8),
+            studentLabel: maskStudentName(prof.display_name, prof.id),
+            code: String(prof.referred_by || "").toUpperCase(),
+            status: isPaid ? "paid" : isStudying ? "studying" : "signed_up",
+            joinedAt: prof.created_at,
+          };
+        });
 
       return res.status(200).json({
         email: user.email,

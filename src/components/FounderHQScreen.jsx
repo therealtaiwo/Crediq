@@ -52,7 +52,7 @@ export default function FounderHQScreen({ onExit }) {
   const [newPartnerName, setNewPartnerName] = useState("");
   const [newPartnerType, setNewPartnerType] = useState("tutorial_centre");
   const [newPartnerCode, setNewPartnerCode] = useState("");
-  const [newPartnerRate, setNewPartnerRate] = useState("20");
+  const [newPartnerRate, setNewPartnerRate] = useState("25");
   const [newPartnerEmail, setNewPartnerEmail] = useState("");
   const [newPartnerContact, setNewPartnerContact] = useState("");
   const [newPartnerNotes, setNewPartnerNotes] = useState("");
@@ -231,8 +231,8 @@ export default function FounderHQScreen({ onExit }) {
   }, [tab, session, loadOverview, loadUsers, loadPayments, loadAnomalies, loadPartners]);
 
   const PARTNER_TYPE_META = {
-    tutorial_centre: { label: "Tutorial Centre", defaultRate: "20" },
-    school: { label: "School", defaultRate: "15" },
+    tutorial_centre: { label: "Tutorial Centre", defaultRate: "25" },
+    school: { label: "School", defaultRate: "25" },
     student_ambassador: { label: "Student Ambassador", defaultRate: "20" },
     creator_community: { label: "Creator / Community", defaultRate: "20" },
     campaign: { label: "Campaign", defaultRate: "0" },
@@ -1036,8 +1036,8 @@ export default function FounderHQScreen({ onExit }) {
                   onChange={(e) => handlePartnerTypeChange(e.target.value)}
                   style={S.input}
                 >
-                  <option value="tutorial_centre">Tutorial Centre (default 20%)</option>
-                  <option value="school">School (default 15%)</option>
+                  <option value="tutorial_centre">Tutorial Centre (default 25%)</option>
+                  <option value="school">School (default 25%)</option>
                   <option value="student_ambassador">Student Ambassador (default 20%)</option>
                   <option value="creator_community">Creator / Community (default 20%)</option>
                   <option value="campaign">Admin / Campaign (default 0%)</option>
@@ -1132,7 +1132,7 @@ export default function FounderHQScreen({ onExit }) {
                     .map((p) => {
                       const typeMeta = PARTNER_TYPE_META[p.partnerType] || { label: p.partnerType };
                       const waText = encodeURIComponent(
-                        `Hi! Welcome to CrediQ Partners for ${p.partnerName}.\n\nYour tracked student link: ${p.shareUrl}\n\nTrack your clicks, signups, earnings & add your bank account for payouts anytime at: https://crediq.com.ng/partner (sign in with ${p.partnerEmail || "your registered email"} via 6-digit OTP).`
+                        `Hi! Welcome to CrediQ Partners for ${p.partnerName} (${p.commissionRate}% commission).\n\nYour tracked student link: ${p.shareUrl}\n\nOpen your Partner Portal anytime at https://crediq.com.ng/partner (sign in with ${p.partnerEmail || "your registered email"} via 6-digit OTP) to download your custom HD QR flyer, track students live, and add your bank account.\n\nPayouts run every Friday (₦5,000 minimum or 3 paid students). Please review the Partner Rules inside your portal.`
                       );
                       return (
                         <div key={p.id} style={{ ...S.rowCard, flexDirection: "column", alignItems: "stretch", gap: 10 }}>

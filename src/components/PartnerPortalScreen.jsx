@@ -37,6 +37,32 @@ const TYPE_LABELS = {
   campaign: "Campaign",
 };
 
+const PARTNER_WA_NUMBER = "2348028278538";
+const PAYOUT_MIN_NGN = 5000;
+const PAYOUT_MIN_PAID = 3;
+
+const PARTNER_RULES = [
+  {
+    title: "Minimum Payout & Friday Schedule",
+    body: "Commissions are earned only on verified Paystack upgrades (₦0 for fake clicks or free signups). First withdrawal requires at least ₦5,000 in verified commissions or 3 paid students. Payouts are sent every Friday directly to your verified Nigerian bank account.",
+  },
+  {
+    title: "No Self-Referrals",
+    body: "You cannot earn commission on your own personal account or on payments made with your own email address. Self-referrals are automatically blocked and excluded by the system.",
+  },
+  {
+    title: "No Hijacking Official Posts or Impersonation",
+    body: "Never drop your referral link in the comments or replies of CrediQ's official social media posts, and never represent yourself as official CrediQ support.",
+  },
+  {
+    title: "Honest Promotion Only (Zero Expo / Fake Guarantees)",
+    body: "Never promise leaked exam questions ('expo' / 'runs') or guaranteed JAMB/JUPEB scores. Only share what CrediQ genuinely provides: real past questions, step-by-step Q explanations, and daily study guidance.",
+  },
+];
+
+const ENFORCEMENT_NOTICE =
+  "Disobeying any of these partner rules will result in immediate suspension of your partner account and full forfeiture of all unpaid commissions.";
+
 const fmtNaira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString()}`;
 const fmtDate = (iso) => {
   if (!iso) return "—";
@@ -115,6 +141,23 @@ export default function PartnerPortalScreen({ onExit }) {
     } catch {}
     return null;
   });
+
+  // Unauthenticated view mode: "login" | "apply" (supports /partner?mode=apply)
+  const [guestTab, setGuestTab] = useState(() => {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("mode") === "apply" || qs.get("join") === "1") return "apply";
+    } catch {}
+    return "login";
+  });
+
+  // Become a Partner onboarding form state
+  const [appName, setAppName] = useState("");
+  const [appType, setAppType] = useState("tutorial_centre");
+  const [appEmail, setAppEmail] = useState("");
+  const [appWhatsapp, setAppWhatsapp] = useState("");
+  const [appReach, setAppReach] = useState("");
+  const [appAgreed, setAppAgreed] = useState(false);
 
   // Login OTP state
   const [emailInput, setEmailInput] = useState("");
@@ -596,8 +639,41 @@ export default function PartnerPortalScreen({ onExit }) {
     </div>
   ) : null;
 
-  // ── LOGIN SCREEN (EMAIL OTP) ──────────────────────────────────────────────
+  // ── UNAUTHENTICATED VIEW (PARTNER LOGIN + BECOME A PARTNER ONBOARDING) ───
   if (!session) {
+    const handleApplySubmit = (e) => {
+      e.preventDefault();
+      if (!appName.trim() || !appEmail.trim() || !appWhatsapp.trim()) {
+        notify("Please fill in your name, email, and WhatsApp number.", "err");
+        return;
+      }
+      if (!appAgreed) {
+        notify("Please confirm that you agree to the CrediQ Partner Rules.", "err");
+        return;
+      }
+      const rate = appType === "tutorial_centre" || appType === "school" ? "25%" : "20%";
+      const msg = [
+        "Hello CrediQ, I'd like to join the CrediQ Partner Program.",
+        "",
+        `Name / Centre: ${appName.trim()}`,
+        `Partner Type: ${TYPE_LABELS[appType] || appType} (${rate} commission)`,
+        `Portal Email: ${appEmail.trim().toLowerCase()}`,
+        `WhatsApp: ${appWhatsapp.trim()}`,
+        appReach.trim() ? `City / School / Audience: ${appReach.trim()}` : null,
+        "",
+        "I have read and agreed to all CrediQ Partner Rules (Friday payouts, ₦5,000 or 3 paid students minimum, no self-referrals, no hijacking official posts, honest promotion only, and immediate suspension + forfeiture for any violation).",
+      ]
+        .filter((line) => line !== null)
+        .join("\n");
+
+      window.open(
+        `https://wa.me/${PARTNER_WA_NUMBER}?text=${encodeURIComponent(msg)}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
+      notify("WhatsApp opened with your partner application. Tap Send to complete.");
+    };
+
     return (
       <div style={S.page}>
         <OfflineBanner />
@@ -617,7 +693,7 @@ export default function PartnerPortalScreen({ onExit }) {
                 borderRadius: 99,
               }}
             >
-              Partner Portal
+              Partners
             </span>
           </div>
           {onExit && (
@@ -627,118 +703,408 @@ export default function PartnerPortalScreen({ onExit }) {
           )}
         </div>
 
-        <div style={{ maxWidth: 440, margin: "36px auto", padding: "0 14px", boxSizing: "border-box" }}>
-          <div style={S.card}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: "#18A974", letterSpacing: "0.08em", textTransform: "uppercase" }}>
-              CrediQ Partners · Passwordless Sign-In
-            </div>
-            <h1 style={{ fontSize: "clamp(24px, 6vw, 28px)", fontWeight: 900, margin: "8px 0 8px", letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-              Track your students &amp; payouts<span style={{ color: "#F5A623" }}>.</span>
-            </h1>
-            <p style={{ fontSize: 14, color: "#4B635B", lineHeight: 1.55, marginBottom: 20 }}>
-              {otpStep === "email"
-                ? "Enter the email registered with CrediQ. We’ll send a 6-digit login code straight to your inbox — no password needed."
-                : `Enter the 6-digit code sent from hello@crediq.com.ng to ${maskedEmail}.`}
-            </p>
-
-            {otpStep === "email" ? (
-              <form onSubmit={handleRequestOtp}>
-                <label style={S.label}>Partner Email Address</label>
-                <input
-                  type="email"
-                  required
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="director@yourcentre.com"
-                  style={{ ...S.input, marginBottom: 14 }}
-                  autoFocus
-                />
-                <button
-                  type="submit"
-                  disabled={authBusy}
-                  style={{ ...S.primaryBtn, width: "100%", opacity: authBusy ? 0.65 : 1 }}
-                >
-                  {authBusy ? "Sending 6-digit code…" : "Send Login Code (OTP) →"}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtp}>
-                <label style={S.label}>6-Digit Login Code</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="123456"
-                  style={{
-                    ...S.input,
-                    marginBottom: 14,
-                    fontSize: 26,
-                    fontWeight: 900,
-                    letterSpacing: "0.3em",
-                    textAlign: "center",
-                  }}
-                  autoFocus
-                />
-                <button
-                  type="submit"
-                  disabled={authBusy || otpCode.length !== 6}
-                  style={{
-                    ...S.primaryBtn,
-                    width: "100%",
-                    opacity: authBusy || otpCode.length !== 6 ? 0.55 : 1,
-                  }}
-                >
-                  {authBusy ? "Verifying…" : "Verify & Open Dashboard →"}
-                </button>
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, gap: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpStep("email");
-                      setOtpCode("");
-                    }}
-                    style={{ ...S.ghostBtn, fontSize: 12 }}
-                  >
-                    Change email
-                  </button>
-                  <button
-                    type="button"
-                    disabled={authBusy}
-                    onClick={handleRequestOtp}
-                    style={{ ...S.ghostBtn, fontSize: 12 }}
-                  >
-                    Resend code
-                  </button>
-                </div>
-              </form>
-            )}
-
-            <div
+        {/* Mode Switcher: Partner Login vs Become a Partner Onboarding */}
+        <div style={{ maxWidth: guestTab === "apply" ? 720 : 440, margin: "24px auto 0", padding: "0 14px", boxSizing: "border-box" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 6,
+              background: "#F0F4F1",
+              padding: 5,
+              borderRadius: 16,
+              border: "1px solid rgba(6,46,34,0.08)",
+              marginBottom: 18,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setGuestTab("login")}
               style={{
-                marginTop: 20,
-                paddingTop: 14,
-                borderTop: "1px solid rgba(6,46,34,0.08)",
-                fontSize: 13,
-                color: "#526961",
-                textAlign: "center",
-                lineHeight: 1.5,
+                border: "none",
+                borderRadius: 12,
+                padding: "11px 12px",
+                fontSize: 13.5,
+                fontWeight: 800,
+                cursor: "pointer",
+                fontFamily: "inherit",
+                background: guestTab === "login" ? "#062E22" : "transparent",
+                color: guestTab === "login" ? "#FFFFFF" : "#3F5A51",
+                transition: "all 0.2s ease",
               }}
             >
-              Want to partner as a tutorial centre, school, or campus ambassador?{" "}
-              <a
-                href="https://wa.me/2348028278538?text=Hello%20CrediQ%2C%20I%20would%20like%20to%20register%20for%20the%20Partner%20Portal."
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "#0D6E4E", fontWeight: 800 }}
-              >
-                Message us on WhatsApp →
-              </a>
-            </div>
+              Partner Login
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuestTab("apply")}
+              style={{
+                border: "none",
+                borderRadius: 12,
+                padding: "11px 12px",
+                fontSize: 13.5,
+                fontWeight: 800,
+                cursor: "pointer",
+                fontFamily: "inherit",
+                background: guestTab === "apply" ? "#062E22" : "transparent",
+                color: guestTab === "apply" ? "#FFFFFF" : "#3F5A51",
+                transition: "all 0.2s ease",
+              }}
+            >
+              Become a Partner
+            </button>
           </div>
         </div>
+
+        {guestTab === "login" ? (
+          <div style={{ maxWidth: 440, margin: "0 auto 36px", padding: "0 14px", boxSizing: "border-box" }}>
+            <div style={S.card}>
+              <div style={{ fontSize: 11.5, fontWeight: 800, color: "#18A974", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                CrediQ Partners · Passwordless Sign-In
+              </div>
+              <h1 style={{ fontSize: "clamp(24px, 6vw, 28px)", fontWeight: 900, margin: "8px 0 8px", letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+                Track your students &amp; payouts<span style={{ color: "#F5A623" }}>.</span>
+              </h1>
+              <p style={{ fontSize: 14, color: "#4B635B", lineHeight: 1.55, marginBottom: 20 }}>
+                {otpStep === "email"
+                  ? "Enter the email registered with CrediQ. We’ll send a 6-digit login code straight to your inbox — no password needed."
+                  : `Enter the 6-digit code sent from hello@crediq.com.ng to ${maskedEmail}.`}
+              </p>
+
+              {otpStep === "email" ? (
+                <form onSubmit={handleRequestOtp}>
+                  <label style={S.label}>Partner Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="director@yourcentre.com"
+                    style={{ ...S.input, marginBottom: 14 }}
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    disabled={authBusy}
+                    style={{ ...S.primaryBtn, width: "100%", opacity: authBusy ? 0.65 : 1 }}
+                  >
+                    {authBusy ? "Sending 6-digit code…" : "Send Login Code (OTP) →"}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyOtp}>
+                  <label style={S.label}>6-Digit Login Code</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="123456"
+                    style={{
+                      ...S.input,
+                      marginBottom: 14,
+                      fontSize: 26,
+                      fontWeight: 900,
+                      letterSpacing: "0.3em",
+                      textAlign: "center",
+                    }}
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    disabled={authBusy || otpCode.length !== 6}
+                    style={{
+                      ...S.primaryBtn,
+                      width: "100%",
+                      opacity: authBusy || otpCode.length !== 6 ? 0.55 : 1,
+                    }}
+                  >
+                    {authBusy ? "Verifying…" : "Verify & Open Dashboard →"}
+                  </button>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpStep("email");
+                        setOtpCode("");
+                      }}
+                      style={{ ...S.ghostBtn, fontSize: 12 }}
+                    >
+                      Change email
+                    </button>
+                    <button
+                      type="button"
+                      disabled={authBusy}
+                      onClick={handleRequestOtp}
+                      style={{ ...S.ghostBtn, fontSize: 12 }}
+                    >
+                      Resend code
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div
+                style={{
+                  marginTop: 20,
+                  paddingTop: 14,
+                  borderTop: "1px solid rgba(6,46,34,0.08)",
+                  fontSize: 13,
+                  color: "#526961",
+                  textAlign: "center",
+                  lineHeight: 1.5,
+                }}
+              >
+                New here? Want to partner as a tutorial centre, school, or student ambassador?{" "}
+                <button
+                  type="button"
+                  onClick={() => setGuestTab("apply")}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    color: "#0D6E4E",
+                    fontWeight: 800,
+                    fontSize: 13,
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                    textDecoration: "underline",
+                  }}
+                >
+                  See how it works &amp; apply →
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* ── BECOME A PARTNER: FULL ONBOARDING, LOCKED RATES, RULES & APPLICATION ── */
+          <div style={{ maxWidth: 720, margin: "0 auto 40px", padding: "0 14px", boxSizing: "border-box" }}>
+            {/* 1. Mission & Locked Commission Overview */}
+            <div style={S.forestCard}>
+              <div style={{ fontSize: 11.5, fontWeight: 800, color: "#F5A623", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                CrediQ Partner Program · JAMB &amp; JUPEB
+              </div>
+              <h1 style={{ fontSize: "clamp(24px, 6vw, 32px)", fontWeight: 900, margin: "8px 0 10px", letterSpacing: "-0.02em", lineHeight: 1.12 }}>
+                Learning doesn’t stop at the classroom<span style={{ color: "#F5A623" }}>.</span>
+              </h1>
+              <p style={{ fontSize: 14.5, color: "rgba(255,255,255,0.84)", lineHeight: 1.55, margin: "0 0 18px" }}>
+                CrediQ backs up schools, tutorial centres, and student mentors with daily past-question practice and clear Q explanations — straight on any phone browser, no download needed. Earn transparent commissions for every student who upgrades.
+              </p>
+
+              {/* Locked Commission & Payout Terms */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
+                {[
+                  { top: "25%", title: "Tutorial Centres & Schools", sub: "Per paid student upgrade" },
+                  { top: "20%", title: "Ambassadors & Creators", sub: "Per paid student upgrade" },
+                  { top: "Fridays", title: "Weekly Bank Payouts", sub: "Direct to any Nigerian bank" },
+                  { top: "₦5,000", title: "Payout Minimum", sub: "Or 3 paid students (1st payout)" },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    style={{
+                      background: "rgba(255,255,255,0.08)",
+                      border: "1px solid rgba(255,255,255,0.13)",
+                      borderRadius: 14,
+                      padding: "12px 13px",
+                    }}
+                  >
+                    <div style={{ fontSize: 22, fontWeight: 900, color: "#F5A623", lineHeight: 1.1 }}>{item.top}</div>
+                    <div style={{ fontSize: 12.5, fontWeight: 800, marginTop: 5 }}>{item.title}</div>
+                    <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.68)", marginTop: 2 }}>{item.sub}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. How Partner Onboarding Works (3 Clear Steps) */}
+            <div style={S.card}>
+              <div style={{ fontSize: 16, fontWeight: 900, marginBottom: 12 }}>How It Works</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+                {[
+                  {
+                    step: "01",
+                    title: "Apply & Get Activated",
+                    desc: "Submit your details below. We create your tracked partner code and activate your private portal email.",
+                  },
+                  {
+                    step: "02",
+                    title: "Share Link & HD QR Flyer",
+                    desc: "Log in with a 6-digit email code to copy your link or download your custom CrediQ poster with your own QR code.",
+                  },
+                  {
+                    step: "03",
+                    title: "Track Live & Get Paid Fridays",
+                    desc: "Watch clicks, signups, active learners, and verified payments live — and receive direct Nigerian bank payouts every Friday.",
+                  },
+                ].map((s) => (
+                  <div
+                    key={s.step}
+                    style={{
+                      background: "#FFFCF3",
+                      border: "1px solid rgba(6,46,34,0.09)",
+                      borderRadius: 14,
+                      padding: "14px",
+                    }}
+                  >
+                    <div style={{ fontSize: 11.5, fontWeight: 900, color: "#0D6E4E", letterSpacing: "0.08em" }}>STEP {s.step}</div>
+                    <div style={{ fontSize: 14.5, fontWeight: 800, margin: "4px 0 6px" }}>{s.title}</div>
+                    <div style={{ fontSize: 13, color: "#4B635B", lineHeight: 1.48 }}>{s.desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Partner Rules & Enforcement Policy */}
+            <div style={S.card}>
+              <div style={{ fontSize: 16, fontWeight: 900, marginBottom: 4 }}>Partner Rules &amp; Code of Conduct</div>
+              <p style={{ fontSize: 13, color: "#526961", marginTop: 0, marginBottom: 14, lineHeight: 1.5 }}>
+                Please read carefully before applying so you know exactly what you are signing up for.
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {PARTNER_RULES.map((rule, idx) => (
+                  <div
+                    key={rule.title}
+                    style={{
+                      background: "#F7FAF8",
+                      border: "1px solid rgba(6,46,34,0.08)",
+                      borderRadius: 14,
+                      padding: "12px 14px",
+                    }}
+                  >
+                    <div style={{ fontSize: 13.5, fontWeight: 800, color: "#062E22" }}>
+                      {idx + 1}. {rule.title}
+                    </div>
+                    <div style={{ fontSize: 13, color: "#4B635B", marginTop: 4, lineHeight: 1.5 }}>
+                      {rule.body}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div
+                style={{
+                  marginTop: 14,
+                  padding: "13px 14px",
+                  borderRadius: 14,
+                  background: "#FEF2F2",
+                  border: "1.5px solid #FECACA",
+                  color: "#991B1B",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  lineHeight: 1.5,
+                }}
+              >
+                Enforcement Policy: {ENFORCEMENT_NOTICE}
+              </div>
+            </div>
+
+            {/* 4. Quick Onboarding Application Form */}
+            <div style={S.card}>
+              <div style={{ fontSize: 17, fontWeight: 900, marginBottom: 4 }}>Apply to Become a CrediQ Partner</div>
+              <p style={{ fontSize: 13, color: "#526961", marginTop: 0, marginBottom: 16, lineHeight: 1.45 }}>
+                Fill in your details below — it opens WhatsApp with your complete application so we can approve and activate your portal fast.
+              </p>
+
+              <form onSubmit={handleApplySubmit}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12, marginBottom: 12 }}>
+                  <div>
+                    <label style={S.label}>Your Name / Tutorial Centre Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={appName}
+                      onChange={(e) => setAppName(e.target.value)}
+                      placeholder="e.g. Apex Tutorial Centre or Chidi Okafor"
+                      style={S.input}
+                    />
+                  </div>
+                  <div>
+                    <label style={S.label}>Partner Category</label>
+                    <select
+                      value={appType}
+                      onChange={(e) => setAppType(e.target.value)}
+                      style={S.input}
+                    >
+                      <option value="tutorial_centre">Tutorial Centre — 25% Commission</option>
+                      <option value="school">School — 25% Commission</option>
+                      <option value="student_ambassador">Student Ambassador — 20% Commission</option>
+                      <option value="creator_community">Creator / Community — 20% Commission</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={S.label}>Email (For Your Portal Login)</label>
+                    <input
+                      type="email"
+                      required
+                      value={appEmail}
+                      onChange={(e) => setAppEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      style={S.input}
+                    />
+                  </div>
+                  <div>
+                    <label style={S.label}>WhatsApp Phone Number</label>
+                    <input
+                      type="tel"
+                      required
+                      value={appWhatsapp}
+                      onChange={(e) => setAppWhatsapp(e.target.value)}
+                      placeholder="080..."
+                      style={S.input}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: 14 }}>
+                  <label style={S.label}>City, School, or Audience Size (Optional)</label>
+                  <input
+                    type="text"
+                    value={appReach}
+                    onChange={(e) => setAppReach(e.target.value)}
+                    placeholder="e.g. Ikeja Lagos · ~120 JAMB students / 4k TikTok followers"
+                    style={S.input}
+                  />
+                </div>
+
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 10,
+                    padding: "12px 13px",
+                    borderRadius: 14,
+                    background: "#FFFCF3",
+                    border: "1.5px solid rgba(6,46,34,0.14)",
+                    cursor: "pointer",
+                    marginBottom: 16,
+                    fontSize: 13,
+                    color: "#0A2E25",
+                    lineHeight: 1.45,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={appAgreed}
+                    onChange={(e) => setAppAgreed(e.target.checked)}
+                    style={{ marginTop: 3, width: 17, height: 17, accentColor: "#062E22", flexShrink: 0 }}
+                  />
+                  <span>
+                    I have read and agree to the <strong>CrediQ Partner Rules</strong>, including Friday payouts (₦5,000 minimum or 3 paid students), zero self-referrals, no hijacking official posts, honest promotion only, and <strong>immediate suspension and forfeiture of unpaid commissions</strong> for any violation.
+                  </span>
+                </label>
+
+                <button
+                  type="submit"
+                  style={{ ...S.goldBtn, width: "100%", padding: "14px 18px", fontSize: 15 }}
+                >
+                  Submit Application on WhatsApp →
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -874,6 +1240,24 @@ export default function PartnerPortalScreen({ onExit }) {
                   </div>
                   <div style={{ fontSize: 12, color: "rgba(255,255,255,0.72)", marginTop: 4 }}>
                     Earned {fmtNaira(activePartner.totalEarnedNgn)} · Paid {fmtNaira(activePartner.paidOutNgn)}
+                  </div>
+                  <div
+                    style={{
+                      display: "inline-block",
+                      marginTop: 8,
+                      padding: "4px 10px",
+                      borderRadius: 99,
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      background: activePartner.eligibleForPayout
+                        ? "rgba(24,169,116,0.25)"
+                        : "rgba(255,255,255,0.1)",
+                      color: activePartner.eligibleForPayout ? "#6EE7B7" : "rgba(255,255,255,0.85)",
+                    }}
+                  >
+                    {activePartner.eligibleForPayout
+                      ? "Eligible for Friday payout"
+                      : `Payouts every Friday · Min ${fmtNaira(activePartner.payoutMinNgn || PAYOUT_MIN_NGN)} or ${activePartner.payoutMinPaidStudents || PAYOUT_MIN_PAID} paid students`}
                   </div>
                 </div>
               </div>
@@ -1307,6 +1691,48 @@ export default function PartnerPortalScreen({ onExit }) {
                     ))}
                   </div>
                 )}
+              </div>
+            </div>
+            {/* PARTNER RULES & PAYOUT POLICY */}
+            <div style={S.card}>
+              <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>Partner Rules &amp; Payout Policy</div>
+              <p style={{ fontSize: 12.5, color: "#526961", marginTop: 0, marginBottom: 12, lineHeight: 1.5 }}>
+                Payouts are processed every <strong>Friday</strong> directly to your verified bank account once your balance reaches <strong>{fmtNaira(PAYOUT_MIN_NGN)}</strong> (or at least <strong>{PAYOUT_MIN_PAID} paid students</strong> for your first withdrawal).
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 10 }}>
+                {PARTNER_RULES.map((rule, idx) => (
+                  <div
+                    key={rule.title}
+                    style={{
+                      background: "#FFFCF3",
+                      border: "1px solid rgba(6,46,34,0.08)",
+                      borderRadius: 12,
+                      padding: "11px 13px",
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 800, color: "#062E22" }}>
+                      {idx + 1}. {rule.title}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: "#4B635B", marginTop: 3, lineHeight: 1.48 }}>
+                      {rule.body}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: "11px 13px",
+                  borderRadius: 12,
+                  background: "#FEF2F2",
+                  border: "1px solid #FECACA",
+                  color: "#991B1B",
+                  fontSize: 12.5,
+                  fontWeight: 800,
+                  lineHeight: 1.45,
+                }}
+              >
+                Enforcement Policy: {ENFORCEMENT_NOTICE}
               </div>
             </div>
           </>

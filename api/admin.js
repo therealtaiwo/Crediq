@@ -265,7 +265,14 @@ export default async function handler(req, res) {
 
         const partners = (refRows || []).map((row) => {
           const code = String(row.referral_code || "").trim().toUpperCase();
-          const referred = learnersByCode[code] || [];
+          const partnerEmailLower = String(row.partner_email || "").trim().toLowerCase();
+          // Automatically exclude same-email or same-account self-referrals
+          const referred = (learnersByCode[code] || []).filter((u) => {
+            const uEmail = String(u.email || "").trim().toLowerCase();
+            if (partnerEmailLower && uEmail && uEmail === partnerEmailLower) return false;
+            if (row.referrer_learner_id && u.id === row.referrer_learner_id) return false;
+            return true;
+          });
           const realSignups = referred.length;
           const meaningfulLearners = referred.filter((u) => meaningfulSet.has(u.id)).length;
           const paidUsers = referred.filter((u) => (verifiedPayByLearner[u.id] || 0) > 0);
@@ -289,7 +296,7 @@ export default async function handler(req, res) {
             clicks: Number(row.clicks) || 0,
             signups: Math.max(realSignups, Number(row.signups) || 0),
             meaningfulLearners,
-            paidConversions: Math.max(paidConversions, Number(row.conversions) || 0),
+            paidConversions,
             revenueNgn,
             estimatedPayoutNgn,
             paidOutNgn,

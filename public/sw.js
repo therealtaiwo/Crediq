@@ -169,7 +169,10 @@ self.addEventListener("push", (event) => {
       icon: "/transparent-48.png",
       badge: "/q-notification.png?v=3",
       tag: payload.tag || "crediq-reminder",
-      renotify: false,
+      renotify: true,
+      silent: false,
+      vibrate: [180, 80, 180],
+      timestamp: Date.now(),
       data: { url: payload.url || "/" },
     })
   );

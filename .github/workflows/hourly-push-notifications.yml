@@ -3,7 +3,7 @@ name: Hourly Server-Side Push Notifications
 on:
   schedule:
     # Runs hourly from 06:00 to 20:00 UTC (07:00 to 21:00 WAT) — respects quiet hours
-    - cron: "0 6-20 * * *"
+    - cron: "30 4-20 * * *"
   workflow_dispatch:
 
 jobs:

@@ -22,7 +22,7 @@ self.addEventListener("install", (event) => {
           "/favicon.svg",
           "/icons/icon-192.png",
           "/q-notification.png",
-          "/transparent-1x1.png",
+          "/transparent-48.png",
           "/images/q/256/q-neutral.webp",
           "/images/q/256/q-helpful.webp",
           "/images/q/256/q-thinking.webp",
@@ -160,12 +160,13 @@ self.addEventListener("push", (event) => {
     } catch {}
   }
 
-  // Use a 1x1 transparent PNG as `icon` (Android LargeIcon) so Android does NOT draw
-  // a grey "C" monogram circle on the right — leaving ONLY the crisp Q app icon on the left.
+  // Use a 48x48 invisible PNG (1 corner pixel at alpha=1/255) as `icon` (Android LargeIcon)
+  // so Chromium accepts it as a valid non-empty bitmap and skips its grey "C" fallback circle,
+  // leaving ONLY the crisp Q app icon on the left.
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/transparent-1x1.png",
+      icon: "/transparent-48.png",
       badge: "/q-notification.png",
       tag: payload.tag || "crediq-reminder",
       renotify: false,

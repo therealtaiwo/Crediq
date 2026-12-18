@@ -220,9 +220,11 @@ export default async function handler(req, res) {
   }
 
   const watHour = getCurrentWatHour();
-  // Quiet hours guardrail: never disturb students between 10 PM and 6 AM WAT
-  if (watHour >= 22 || watHour < 6) {
-    res.status(200).json({ skipped: true, reason: "quiet_hours_wat", watHour });
+  const watMinute = new Date().getUTCMinutes();
+  // Quiet hours guardrail: never disturb students between 10:00 PM and 5:25 AM WAT
+  // (Morning warmup opens at 5:30 AM – 6:30 AM WAT when Nigerian students wake up!)
+  if (watHour >= 22 || watHour < 5 || (watHour === 5 && watMinute < 25)) {
+    res.status(200).json({ skipped: true, reason: "quiet_hours_wat", watHour, watMinute });
     return;
   }
 
@@ -244,16 +246,13 @@ export default async function handler(req, res) {
   webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
   try {
-    // Support both daily Vercel cron and Duolingo-style 4-slot hourly cadence (?mode=hourly):
-    //   8 AM WAT (Morning Warmup), 2 PM WAT (After-Class Check-in), student's study_hour_wat (default 7 PM),
-    //   and 9 PM WAT (Streak Saver). Auto-stops immediately once the student studies today.
+    // In hourly mode, fetch all enabled subscribers and match per-student personalized slots:
+    //   1. Morning Warmup: 5:30 – 6:30 AM WAT (staggered between hour 5 and hour 6)
+    //   2. Afternoon Check-in: staggered across 2 PM – 4 PM WAT (hours 14, 15, 16)
+    //   3. Student's Personal Peak Hour (learned from real learning_sessions, fallback study_hour_wat / 7 PM)
+    //   4. Night Streak-Saver: 9 PM WAT (hour 21)
     const isHourlyMode = req.query?.mode === "hourly";
-    const isMultiSlotHour = watHour === 8 || watHour === 14 || watHour === 21;
-    const filter = isHourlyMode
-      ? isMultiSlotHour
-        ? `enabled=eq.true`
-        : `enabled=eq.true&study_hour_wat.eq.${watHour}`
-      : `enabled=eq.true`;
+    const filter = `enabled=eq.true`;
 
     const subsRes = await fetch(
       `${SUPABASE_URL}/rest/v1/push_subscriptions?select=*&${filter}&limit=500`,
@@ -350,6 +349,7 @@ export default async function handler(req, res) {
       const touchedByLearner = {};
       const studyDaysByLearner = {};
       const latestSessionMsByLearner = {};
+      const hourCountsByLearner = {};
       const fortyEightHoursAgoMs = nowMs - 48 * 3600000;
 
       for (const sess of Array.isArray(sessions) ? sessions : []) {
@@ -401,6 +401,11 @@ export default async function handler(req, res) {
           if (!latestSessionMsByLearner[lid] || startMs > latestSessionMsByLearner[lid]) {
             latestSessionMsByLearner[lid] = startMs;
           }
+          const sessWatHour = (new Date(startMs).getUTCHours() + 1) % 24;
+          if (sessWatHour >= 5 && sessWatHour <= 21) {
+            if (!hourCountsByLearner[lid]) hourCountsByLearner[lid] = {};
+            hourCountsByLearner[lid][sessWatHour] = (hourCountsByLearner[lid][sessWatHour] || 0) + 1;
+          }
           const sessWatDay = getWatDateKey(startMs);
           if (sessWatDay === todayWat) {
             entry.studiedToday = true;
@@ -445,13 +450,57 @@ export default async function handler(req, res) {
           (subj) => !touched.has(String(subj).toLowerCase())
         );
         if (untouched) entry.untouchedSubject = untouched;
+
+        // Learn personal peak study hour from real session history
+        const hCounts = hourCountsByLearner[id];
+        if (hCounts) {
+          let bestH = null;
+          let bestC = 0;
+          for (const [hStr, cnt] of Object.entries(hCounts)) {
+            if (cnt > bestC) {
+              bestC = cnt;
+              bestH = Number(hStr);
+            }
+          }
+          entry.peakStudyHourWat = bestH;
+        }
       }
     }
 
-    // Suppress notifications for learners who ALREADY completed a study/practice session today (WAT)
+    // Per-student personalized slot + 4-day fatigue dial-back + already-studied-today suppression
+    const dayOfYear = Math.floor(nowMs / 86400000);
     const toDispatch = eligible.filter((sub) => {
       const insight = sub.learner_id ? insightsByLearner[sub.learner_id] : null;
-      return !insight?.studiedToday;
+      if (insight?.studiedToday) return false;
+
+      // Fatigue dial-back: if inactive 4+ days, dial back to max 1 gentle nudge per 22h
+      if (insight?.daysInactive >= 4 && sub.last_sent_at) {
+        const hoursSince = (nowMs - new Date(sub.last_sent_at).getTime()) / 3600000;
+        if (hoursSince < 22) return false;
+      }
+
+      if (!isHourlyMode) return true;
+
+      // Deterministic daily human jitter per subscriber (unpredictable, never same minute/hour every day)
+      let h = dayOfYear;
+      const seedStr = String(sub.id || sub.learner_id || "");
+      for (let i = 0; i < seedStr.length; i += 1) {
+        h = (h * 31 + seedStr.charCodeAt(i)) >>> 0;
+      }
+      const morningHour = h % 2 === 0 ? 5 : 6; // 5:30 – 6:30 AM WAT
+      const afternoonHour = 14 + (h % 3);      // 2 PM, 3 PM, or 4 PM WAT
+      const peakHour =
+        typeof insight?.peakStudyHourWat === "number"
+          ? insight.peakStudyHourWat
+          : Number(sub.study_hour_wat ?? 19);
+      const nightHour = 21;                    // 9 PM WAT
+
+      return (
+        watHour === morningHour ||
+        watHour === afternoonHour ||
+        watHour === peakHour ||
+        watHour === nightHour
+      );
     });
     const suppressedStudiedToday = eligible.length - toDispatch.length;
 

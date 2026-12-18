@@ -141,6 +141,7 @@ export default function PartnerPortalScreen({ onExit }) {
   const [resolveError, setResolveError] = useState("");
   const [contactInfo, setContactInfo] = useState("");
   const [savingBank, setSavingBank] = useState(false);
+  const [buildingFlyer, setBuildingFlyer] = useState(false);
   const sheetTouchY = useRef(null);
   const lastResolvedKey = useRef("");
 
@@ -399,6 +400,66 @@ export default function PartnerPortalScreen({ onExit }) {
       notify(`Copied ${label}.`);
     } catch {
       notify(text);
+    }
+  };
+
+  // Generates a full-HD 1080x1920 CrediQ marketing flyer stamped with THIS partner's own QR code & referral URL
+  const handleDownloadCustomFlyer = async () => {
+    if (!activePartner || buildingFlyer) return;
+    setBuildingFlyer(true);
+    try {
+      const loadImg = (src) =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error("Could not load image asset"));
+          img.src = src;
+        });
+
+      const partnerQrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=2&data=${encodeURIComponent(activePartner.shareUrl)}`;
+      const [baseFlyer, qrImg] = await Promise.all([
+        loadImg("/assets/partner-flyer-base.png"),
+        loadImg(partnerQrSrc),
+      ]);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext("2d");
+
+      // 1. Draw full-resolution base flyer
+      ctx.drawImage(baseFlyer, 0, 0, 1080, 1920);
+
+      // 2. Cleanly replace the default QR code with the partner's own tracked QR
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(104, 1646, 176, 176);
+      ctx.drawImage(qrImg, 112, 1654, 160, 160);
+
+      // 3. Replace "crediq.com.ng" line with their tracked partner URL (crediq.com.ng/?ref=CODE)
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(302, 1692, 650, 36);
+      ctx.fillStyle = "#0E8A5F";
+      const urlText = `crediq.com.ng/?ref=${activePartner.code}`;
+      ctx.font = urlText.length > 30 ? "800 23px Onest, Arial, sans-serif" : "800 27px Onest, Arial, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText(urlText, 308, 1712);
+
+      // 4. Trigger crisp HD PNG download
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1.0));
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = `CrediQ_Flyer_${activePartner.code}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 3000);
+      notify("Downloaded your custom HD flyer with your QR code.");
+    } catch {
+      notify("Could not generate flyer right now. Check your connection and try again.", "err");
+    } finally {
+      setBuildingFlyer(false);
     }
   };
 
@@ -1116,19 +1177,29 @@ export default function PartnerPortalScreen({ onExit }) {
                     style={{ width: 88, height: 88, borderRadius: 10, background: "#FFF", flexShrink: 0 }}
                   />
                   <div style={{ flex: "1 1 150px", minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 800 }}>Printable Hi-Res QR</div>
+                    <div style={{ fontSize: 14, fontWeight: 800 }}>Printable Hi-Res QR &amp; Custom Flyer</div>
                     <div style={{ fontSize: 12, color: "#526961", margin: "4px 0 10px", lineHeight: 1.4 }}>
-                      Students scan with their camera and get tagged to your code automatically.
+                      Download the full CrediQ poster with <strong>your own QR code</strong> ready for WhatsApp Status or printing.
                     </div>
-                    <a
-                      href={qrUrl}
-                      download={`CrediQ_${activePartner.code}_QR.png`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={S.ghostBtn}
-                    >
-                      Download QR
-                    </a>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        onClick={handleDownloadCustomFlyer}
+                        disabled={buildingFlyer}
+                        style={{ ...S.goldBtn, padding: "9px 14px", fontSize: 13, opacity: buildingFlyer ? 0.65 : 1 }}
+                      >
+                        {buildingFlyer ? "Generating HD Flyer…" : "Download Custom Flyer (HD)"}
+                      </button>
+                      <a
+                        href={qrUrl}
+                        download={`CrediQ_${activePartner.code}_QR.png`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={S.ghostBtn}
+                      >
+                        QR Only
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>

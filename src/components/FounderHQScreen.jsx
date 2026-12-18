@@ -62,6 +62,10 @@ export default function FounderHQScreen({ onExit }) {
   const [payoutRef, setPayoutRef] = useState("");
   const [pushTestOnly, setPushTestOnly] = useState(true);
 
+  // Security Watchdog state
+  const [securityData, setSecurityData] = useState(null);
+  const [loadingSecurity, setLoadingSecurity] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -221,6 +225,19 @@ export default function FounderHQScreen({ onExit }) {
     }
   }, [session, apiCall]);
 
+  const loadSecurity = useCallback(async () => {
+    if (!session) return;
+    setLoadingSecurity(true);
+    try {
+      const data = await apiCall("GET", "/api/admin?view=security");
+      setSecurityData(data);
+    } catch (e) {
+      notify(e.message, "err");
+    } finally {
+      setLoadingSecurity(false);
+    }
+  }, [session, apiCall]);
+
   useEffect(() => {
     if (!session?.user?.email || session.user.email.toLowerCase() !== FOUNDER_EMAIL) return;
     if (tab === "overview") loadOverview();
@@ -228,7 +245,8 @@ export default function FounderHQScreen({ onExit }) {
     if (tab === "payments") loadPayments();
     if (tab === "issues") loadAnomalies();
     if (tab === "partners") loadPartners();
-  }, [tab, session, loadOverview, loadUsers, loadPayments, loadAnomalies, loadPartners]);
+    if (tab === "security") loadSecurity();
+  }, [tab, session, loadOverview, loadUsers, loadPayments, loadAnomalies, loadPartners, loadSecurity]);
 
   const PARTNER_TYPE_META = {
     tutorial_centre: { label: "Tutorial Centre", defaultRate: "25" },
@@ -653,6 +671,7 @@ export default function FounderHQScreen({ onExit }) {
             { id: "users", label: "Students & QA" },
             { id: "payments", label: "Payments" },
             { id: "partners", label: "Partners & Referrals" },
+            { id: "security", label: "Security" },
             { id: "issues", label: "Issues & Push" },
           ].map((t) => (
             <button
@@ -1393,7 +1412,166 @@ export default function FounderHQScreen({ onExit }) {
           </div>
         )}
 
-        {/* ── TAB 5: CONTENT ANOMALIES & PUSH BROADCAST ───────────────────── */}
+        {/* ── TAB 5: SECURITY WATCHDOG ────────────────────────────────────── */}
+        {tab === "security" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={S.card}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                <div>
+                  <div style={S.cardTitle}>CrediQ Security Watchdog</div>
+                  <div style={S.cardSub}>
+                    Live penetration &amp; abuse monitor. High/critical attacks also page your CrediQ Monitor Telegram automatically.
+                  </div>
+                </div>
+                <button type="button" onClick={loadSecurity} style={S.ghostBtn}>
+                  {loadingSecurity ? "Scanning…" : "Run Security Sweep"}
+                </button>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))", gap: 10, marginTop: 14 }}>
+                {[
+                  {
+                    label: "BLOCKED ATTACKS",
+                    val: securityData?.summary?.totalEvents ?? "—",
+                    sub: `${securityData?.summary?.criticalEvents ?? 0} high / critical`,
+                    warn: (securityData?.summary?.criticalEvents || 0) > 0,
+                  },
+                  {
+                    label: "GHOST PRO CHECK",
+                    val: securityData?.summary?.ghostProCount ?? "—",
+                    sub: "Pro without Paystack receipt",
+                    warn: (securityData?.summary?.ghostProCount || 0) > 0,
+                  },
+                  {
+                    label: "AI BILL SPIKES",
+                    val: securityData?.summary?.aiSpikeCount ?? "—",
+                    sub: "Accounts ≥ 35 AI calls/day",
+                    warn: (securityData?.summary?.aiSpikeCount || 0) > 0,
+                  },
+                  {
+                    label: "SELF-REFERRALS",
+                    val: securityData?.summary?.selfReferralCount ?? "—",
+                    sub: "Blocked from commission",
+                    warn: (securityData?.summary?.selfReferralCount || 0) > 0,
+                  },
+                ].map((k) => (
+                  <div
+                    key={k.label}
+                    style={{
+                      background: k.warn ? "#FEF2F2" : "#F4F8F5",
+                      border: `1px solid ${k.warn ? "#FECACA" : "#DCE7E0"}`,
+                      borderRadius: 14,
+                      padding: "12px 14px",
+                    }}
+                  >
+                    <div style={{ fontSize: 10.5, fontWeight: 800, color: k.warn ? "#991B1B" : "#56645E" }}>{k.label}</div>
+                    <div style={{ fontSize: 24, fontWeight: 900, color: k.warn ? "#991B1B" : "#0B4644", marginTop: 3 }}>
+                      {k.val}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: "#56645E", marginTop: 2 }}>{k.sub}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Live Blocked Penetration Attempts */}
+            <div style={S.card}>
+              <div style={S.cardTitle}>Recent Security Events ({securityData?.events?.length || 0})</div>
+              <div style={S.cardSub}>
+                Tracks forged Paystack webhooks, payment tampering, unauthorized Founder HQ probes, Partner OTP brute-force, wrong CRON triggers, and AI prompt-injection probes.
+              </div>
+              {!securityData?.events?.length ? (
+                <div style={{ marginTop: 12, padding: "14px", borderRadius: 12, background: "#F4F8F5", color: "#0B7A53", fontSize: 13.5, fontWeight: 700 }}>
+                  All clear — no penetration or tampering attempts recorded yet.
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+                  {securityData.events.map((ev) => {
+                    const isCrit = ev.severity === "critical" || ev.severity === "high";
+                    return (
+                      <div key={ev.id} style={{ ...S.rowCard, flexDirection: "column", alignItems: "stretch", gap: 4 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <span
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 800,
+                                textTransform: "uppercase",
+                                padding: "3px 8px",
+                                borderRadius: 99,
+                                background: isCrit ? "#FEE2E2" : "#FEF3D9",
+                                color: isCrit ? "#991B1B" : "#8A5300",
+                              }}
+                            >
+                              {ev.severity}
+                            </span>
+                            <strong style={{ fontSize: 13.5, color: "#0B4644" }}>{ev.event_type}</strong>
+                            <span style={{ fontSize: 12, color: "#56645E" }}>{ev.endpoint}</span>
+                          </div>
+                          <span style={{ fontSize: 11.5, color: "#64748B" }}>
+                            {ev.created_at ? new Date(ev.created_at).toLocaleString() : ""}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 13, color: "#1F352E" }}>{ev.summary}</div>
+                        <div style={{ fontSize: 11.5, color: "#64748B" }}>
+                          IP: {ev.ip_address || "unknown"}
+                          {ev.actor_email ? ` · Email: ${ev.actor_email}` : ""}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Silent Abuse Checks (Ghost Pro + AI Spikes + Self-Referrals) */}
+            {(securityData?.ghostProAccounts?.length > 0 ||
+              securityData?.aiSpikes?.length > 0 ||
+              securityData?.selfReferralFlags?.length > 0) && (
+              <div style={S.card}>
+                <div style={S.cardTitle}>Flagged Database Anomalies</div>
+                {securityData?.ghostProAccounts?.length > 0 && (
+                  <div style={{ marginTop: 10 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 800, color: "#991B1B", marginBottom: 6 }}>
+                      Ghost Pro Accounts (No Verified Paystack Receipt)
+                    </div>
+                    {securityData.ghostProAccounts.map((g) => (
+                      <div key={g.id} style={{ fontSize: 12.5, padding: "6px 10px", background: "#FEF2F2", borderRadius: 8, marginBottom: 4 }}>
+                        Learner: <code>{g.learner_id}</code> · Source: {g.source || "unknown"} · Ref: {g.source_reference || "none"}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {securityData?.aiSpikes?.length > 0 && (
+                  <div style={{ marginTop: 10 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 800, color: "#8A5300", marginBottom: 6 }}>
+                      High Daily AI Usage Spikes (≥ 35 calls/day)
+                    </div>
+                    {securityData.aiSpikes.map((s, idx) => (
+                      <div key={`${s.learner_id}-${idx}`} style={{ fontSize: 12.5, padding: "6px 10px", background: "#FEF3D9", borderRadius: 8, marginBottom: 4 }}>
+                        Learner: <code>{s.learner_id}</code> · Date: {s.usage_date} · Calls: <strong>{s.usage_count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {securityData?.selfReferralFlags?.length > 0 && (
+                  <div style={{ marginTop: 10 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 800, color: "#8A5300", marginBottom: 6 }}>
+                      Blocked Self-Referral Attempts
+                    </div>
+                    {securityData.selfReferralFlags.map((f, idx) => (
+                      <div key={`${f.learnerId}-${idx}`} style={{ fontSize: 12.5, padding: "6px 10px", background: "#FEF3D9", borderRadius: 8, marginBottom: 4 }}>
+                        Email: <strong>{f.email}</strong> · Code: <strong>{f.code}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── TAB 6: CONTENT ANOMALIES & PUSH BROADCAST ───────────────────── */}
         {tab === "issues" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <form onSubmit={handleBroadcastPush} style={S.card}>

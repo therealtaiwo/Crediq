@@ -10,6 +10,7 @@ import {
   verifySupabaseBearerToken,
   callSupabaseRpc,
 } from "./_lib/supabaseAdmin.js";
+import { reportSecurityEvent } from "./_lib/securityWatchdog.js";
 
 const STRICT_FOUNDER_EMAIL = "taiwooloyedewrites@gmail.com";
 
@@ -52,6 +53,15 @@ export default async function handler(req, res) {
 
   // 2. Strict single-owner email gate (never trusts client claims!)
   if (String(user.email).trim().toLowerCase() !== STRICT_FOUNDER_EMAIL) {
+    await reportSecurityEvent({
+      req,
+      eventType: "unauthorized_admin_probe",
+      severity: "critical",
+      endpoint: "/api/admin",
+      actorEmail: user.email,
+      actorId: user.id,
+      summary: `Non-founder account (${user.email}) attempted to access Founder HQ Admin API.`,
+    });
     return res.status(403).json({ error: "Forbidden" });
   }
 
@@ -338,6 +348,96 @@ export default async function handler(req, res) {
         );
 
         return res.status(200).json({ partners, summary });
+      }
+
+      if (view === "security") {
+        const [secEvents, activeEnts, allPayments, aiUsageRows, refRows, referredProfiles] =
+          await Promise.all([
+            sbSelect(
+              "security_events",
+              "select=id,event_type,severity,endpoint,ip_address,actor_email,summary,created_at&order=created_at.desc&limit=60"
+            ).catch(() => []),
+            sbSelect(
+              "entitlements",
+              "select=id,learner_id,source,source_reference,starts_at,expires_at&entitlement_type=eq.premium&status=eq.active&limit=1000"
+            ).catch(() => []),
+            sbSelect(
+              "payments",
+              "select=learner_id,status,amount&limit=2000"
+            ).catch(() => []),
+            sbSelect(
+              "ai_tutor_usage",
+              "select=learner_id,usage_date,usage_count&usage_count=gte.35&order=usage_date.desc&limit=50"
+            ).catch(() => []),
+            sbSelect(
+              "referrals",
+              "select=referral_code,partner_name,partner_email,referrer_learner_id&limit=300"
+            ).catch(() => []),
+            sbSelect(
+              "learner_profiles",
+              "select=id,email,referred_by,created_at&referred_by=not.is.null&limit=2000"
+            ).catch(() => []),
+          ]);
+
+        // 1. Ghost Pro check: active premium with no verified payment & not founder grant
+        const paidLearnerIds = new Set(
+          (allPayments || [])
+            .filter((p) => {
+              const st = String(p.status || "").toLowerCase();
+              return !st || ["verified", "success", "paid", "completed"].includes(st);
+            })
+            .map((p) => p.learner_id)
+            .filter(Boolean)
+        );
+        const nowMs = Date.now();
+        const ghostProAccounts = (activeEnts || [])
+          .filter((e) => {
+            if (e.expires_at && new Date(e.expires_at).getTime() <= nowMs) return false;
+            const src = String(e.source || "").toLowerCase();
+            if (src === "founder" || src === "referral") return false;
+            return !paidLearnerIds.has(e.learner_id);
+          })
+          .slice(0, 30);
+
+        // 2. Self-referral flags
+        const partnerByCode = {};
+        for (const r of refRows || []) {
+          const c = String(r.referral_code || "").trim().toUpperCase();
+          if (c) partnerByCode[c] = r;
+        }
+        const selfReferralFlags = (referredProfiles || [])
+          .filter((u) => {
+            const code = String(u.referred_by || "").trim().toUpperCase();
+            const partner = partnerByCode[code];
+            if (!partner) return false;
+            const pEmail = String(partner.partner_email || "").trim().toLowerCase();
+            const uEmail = String(u.email || "").trim().toLowerCase();
+            return (pEmail && uEmail && pEmail === uEmail) || (partner.referrer_learner_id && u.id === partner.referrer_learner_id);
+          })
+          .slice(0, 30)
+          .map((u) => ({
+            learnerId: u.id,
+            email: u.email,
+            code: u.referred_by,
+            createdAt: u.created_at,
+          }));
+
+        const events = secEvents || [];
+        const criticalEvents = events.filter((e) => e.severity === "critical" || e.severity === "high").length;
+
+        return res.status(200).json({
+          summary: {
+            totalEvents: events.length,
+            criticalEvents,
+            ghostProCount: ghostProAccounts.length,
+            aiSpikeCount: (aiUsageRows || []).length,
+            selfReferralCount: selfReferralFlags.length,
+          },
+          events,
+          ghostProAccounts,
+          aiSpikes: aiUsageRows || [],
+          selfReferralFlags,
+        });
       }
 
       return res.status(400).json({ error: `Unknown view: ${view}` });
@@ -662,8 +762,8 @@ export default async function handler(req, res) {
           "campaign",
         ]);
         const DEFAULT_RATES = {
-          tutorial_centre: 20,
-          school: 15,
+          tutorial_centre: 25,
+          school: 25,
           student_ambassador: 20,
           creator_community: 20,
           campaign: 0,

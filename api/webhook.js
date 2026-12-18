@@ -5,6 +5,7 @@ import {
   callSupabaseRpc,
   computeServerPremiumExpiryIso,
 } from "./_lib/supabaseAdmin.js";
+import { reportSecurityEvent } from "./_lib/securityWatchdog.js";
 
 async function findLearnerIdByEmailOrUid(uid, email) {
   if (!SUPABASE_SERVICE_ROLE_KEY) return uid || null;
@@ -59,6 +60,14 @@ export default async function handler(req, res) {
 
   if (hash !== req.headers["x-paystack-signature"]) {
     console.warn("[webhook] Invalid Paystack signature");
+    await reportSecurityEvent({
+      req,
+      eventType: "forged_paystack_webhook",
+      severity: "critical",
+      endpoint: "/api/webhook",
+      summary: "Forged Paystack webhook rejected (invalid HMAC-SHA512 signature).",
+      metadata: { event: req.body?.event || null },
+    });
     return res.status(401).json({ error: "Invalid signature" });
   }
 

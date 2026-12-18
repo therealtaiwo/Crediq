@@ -12,6 +12,7 @@ import {
   checkLearnerPremiumStatus,
   callSupabaseRpc,
 } from "./_lib/supabaseAdmin.js";
+import { detectSuspiciousPrompt, reportSecurityEvent } from "./_lib/securityWatchdog.js";
 
 const TEMP_inMemoryCounters = new Map();
 
@@ -543,6 +544,35 @@ export default async function handler(req, res) {
   const CHAT_HISTORY_LIMIT = 16;
 
   try {
+    // Security Watchdog: detect prompt-injection probes or absurdly oversized payloads
+    const inspectText = [
+      body?.followUpQuestion,
+      body?.questionText,
+      body?.topic,
+      Array.isArray(body?.messages) ? body.messages.map((m) => m?.content || "").join(" ") : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    const suspiciousFlag = detectSuspiciousPrompt(inspectText);
+    if (suspiciousFlag) {
+      await reportSecurityEvent({
+        req,
+        eventType: suspiciousFlag === "oversized_payload" ? "ai_oversized_payload" : "ai_prompt_injection_probe",
+        severity: suspiciousFlag === "oversized_payload" ? "warning" : "high",
+        endpoint: "/api/ai-tutor",
+        actorId: decoded?.uid || null,
+        summary:
+          suspiciousFlag === "oversized_payload"
+            ? `Oversized AI Tutor payload blocked (${inspectText.length} chars).`
+            : "Prompt injection / system-prompt extraction attempt blocked on AI Tutor.",
+        metadata: { mode: body?.mode || "explain", sample: inspectText.slice(0, 180) },
+      });
+      if (suspiciousFlag === "oversized_payload") {
+        res.status(413).json({ error: "Request is too long. Please shorten your question." });
+        return;
+      }
+    }
+
     // ── NOTES MODE — full textbook-grade multi-slide chapter (available to Guest, Free & Pro
     // so every student experiences the real Study classroom instead of a 4-slide fallback) ─
     if (body.mode === "notes") {

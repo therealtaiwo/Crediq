@@ -4,6 +4,7 @@ import {
   computeServerPremiumExpiryIso,
   SUPABASE_SERVICE_ROLE_KEY,
 } from "./_lib/supabaseAdmin.js";
+import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/securityWatchdog.js";
 
 const PURPOSE_CONFIG = {
   premium_upgrade: {
@@ -61,6 +62,20 @@ export default async function handler(req, res) {
     return res.status(401).json({ verified: false, error: "Authentication required" });
   }
 
+  const burst = checkBurstRateLimit(`verify_pay:${user.id}:${getClientIp(req)}`, 12, 5 * 60 * 1000);
+  if (burst.limited) {
+    await reportSecurityEvent({
+      req,
+      eventType: "payment_verify_bruteforce",
+      severity: "high",
+      endpoint: "/api/verify-payment",
+      actorEmail: user.email || null,
+      actorId: user.id,
+      summary: `Rapid payment verification burst blocked (${burst.count} attempts in 5 min).`,
+    });
+    return res.status(429).json({ verified: false, error: "Too many verification attempts. Please wait a few minutes." });
+  }
+
   const { reference, purpose = "premium_upgrade", examTrack = "JUPEB" } = req.body || {};
   if (!reference || typeof reference !== "string" || reference.trim().length < 5) {
     return res.status(400).json({ verified: false, error: "Missing or invalid payment reference" });
@@ -104,6 +119,16 @@ export default async function handler(req, res) {
     const paidKobo = Number(tx.amount) || 0;
     const currency = String(tx.currency || "NGN").toUpperCase();
     if (currency !== "NGN" || paidKobo < purposeSpec.minAmountKobo) {
+      await reportSecurityEvent({
+        req,
+        eventType: "payment_amount_tamper",
+        severity: "high",
+        endpoint: "/api/verify-payment",
+        actorEmail: user.email || null,
+        actorId: user.id,
+        summary: `Insufficient payment amount submitted (${paidKobo} kobo vs required ${purposeSpec.minAmountKobo} kobo).`,
+        metadata: { reference: reference.trim(), purpose, currency, paidKobo },
+      });
       return res.status(400).json({
         verified: false,
         error: `Insufficient payment amount (received ${paidKobo} kobo, required ${purposeSpec.minAmountKobo} kobo)`,
@@ -116,12 +141,32 @@ export default async function handler(req, res) {
     const metaUid = tx.metadata?.uid || tx.metadata?.learner_id || null;
 
     if (metaUid && metaUid !== user.id) {
+      await reportSecurityEvent({
+        req,
+        eventType: "payment_account_mismatch",
+        severity: "high",
+        endpoint: "/api/verify-payment",
+        actorEmail: user.email || null,
+        actorId: user.id,
+        summary: "User attempted to claim a Paystack payment reference belonging to another account.",
+        metadata: { reference: reference.trim(), metaUid },
+      });
       return res.status(403).json({
         verified: false,
         error: "Payment reference belongs to a different account",
       });
     }
     if (!metaUid && txEmail && userEmail && txEmail !== userEmail) {
+      await reportSecurityEvent({
+        req,
+        eventType: "payment_account_mismatch",
+        severity: "high",
+        endpoint: "/api/verify-payment",
+        actorEmail: user.email || null,
+        actorId: user.id,
+        summary: "User attempted to verify a Paystack payment whose customer email did not match.",
+        metadata: { reference: reference.trim(), txEmail },
+      });
       return res.status(403).json({
         verified: false,
         error: "Payment customer email does not match authenticated user",

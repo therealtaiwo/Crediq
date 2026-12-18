@@ -10,6 +10,7 @@
 
 import webpush from "web-push";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY } from "./_lib/supabaseAdmin.js";
+import { reportSecurityEvent } from "./_lib/securityWatchdog.js";
 
 function getCurrentWatHour() {
   const now = new Date();
@@ -215,6 +216,13 @@ export default async function handler(req, res) {
   const auth = req.headers.authorization || "";
   const isVercelCron = req.headers["x-vercel-cron"] === "1";
   if (secret && !isVercelCron && auth !== `Bearer ${secret}`) {
+    await reportSecurityEvent({
+      req,
+      eventType: "unauthorized_cron_probe",
+      severity: "high",
+      endpoint: "/api/send-notifications",
+      summary: "Unauthorized attempt to trigger scheduled push notifications with invalid CRON_SECRET.",
+    });
     res.status(401).json({ error: "Unauthorized cron trigger" });
     return;
   }

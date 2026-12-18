@@ -4,6 +4,7 @@ import {
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY as SERVICE_KEY,
 } from "./_lib/supabaseAdmin.js";
+import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/securityWatchdog.js";
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY || "";
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || "";
@@ -179,6 +180,18 @@ export default async function handler(req, res) {
 
       // 1. Send 6-digit Email OTP via Brevo API
       if (action === "request_otp") {
+        const otpBurst = checkBurstRateLimit(`partner_otp_req:${getClientIp(req)}`, 8, 10 * 60 * 1000);
+        if (otpBurst.limited) {
+          await reportSecurityEvent({
+            req,
+            eventType: "partner_otp_bruteforce",
+            severity: "high",
+            endpoint: "/api/partner",
+            actorEmail: String(body.email || "").trim().toLowerCase() || null,
+            summary: `Partner OTP request burst blocked (${otpBurst.count} attempts in 10 min).`,
+          });
+          return res.status(429).json({ error: "Too many login requests from this device. Please wait a few minutes." });
+        }
         const email = String(body.email || "").trim().toLowerCase();
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           return res.status(400).json({ error: "Enter a valid partner email address." });
@@ -271,11 +284,22 @@ export default async function handler(req, res) {
           crypto.timingSafeEqual(Buffer.from(latest.code_hash), Buffer.from(expectedHash));
 
         if (!match) {
+          const nextAttempts = (Number(latest.attempts) || 0) + 1;
           await fetch(`${SUPABASE_URL}/rest/v1/partner_otps?id=eq.${encodeURIComponent(latest.id)}`, {
             method: "PATCH",
             headers: sbHeaders(),
-            body: JSON.stringify({ attempts: (Number(latest.attempts) || 0) + 1 }),
+            body: JSON.stringify({ attempts: nextAttempts }),
           }).catch(() => {});
+          if (nextAttempts >= 3) {
+            await reportSecurityEvent({
+              req,
+              eventType: "partner_otp_bruteforce",
+              severity: nextAttempts >= 5 ? "high" : "warning",
+              endpoint: "/api/partner",
+              actorEmail: email,
+              summary: `Repeated wrong 6-digit Partner OTP guesses (${nextAttempts}/5).`,
+            });
+          }
           return res.status(401).json({ error: "Incorrect code. Check your email and try again." });
         }
 

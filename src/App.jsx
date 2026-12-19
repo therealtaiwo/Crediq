@@ -2893,143 +2893,70 @@ function ConfirmQuit({onConfirm,onCancel,answered,total}) {
   );
 }
 
-// ─── PREMIUM GATE (Standard ₦690/₦890 · Pro ₦990/₦1,190 + 1.5% Paystack fee) ─
+// ─── PREMIUM GATE (Single Unified Plan: ₦790/month — JAMB & JUPEB Full Access) ─
 function isExamWeek(examTrack){
   return isWithinExamWindow(examTrack || getStoredActiveTrack() || "JUPEB");
 }
 const CREDIQ_STUDENT_COUNT=460;
 
 function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
-  const configured = user?.examTracks || [user?.examTrack || "JAMB"];
-  const isDualDefault = configured.length > 1 || user?.preparationMode === "BOTH";
-  const [scope, setScope] = useState(isDualDefault ? "combo" : "single"); // single | combo
-  const [tier, setTier] = useState("pro"); // standard | pro
   const isStuck = reason === "ai_tutor_stuck";
+  const priceNaira = 790;
+  const amountKobo = priceNaira * 100;
+  const purpose = "premium_monthly";
 
-  const baseNaira = scope === "combo"
-    ? (tier === "pro" ? 1190 : 890)
-    : (tier === "pro" ? 990 : 690);
-  const grossNaira = Math.ceil(baseNaira / 0.985);
-  const feeNaira = grossNaira - baseNaira;
-  const amountKobo = grossNaira * 100;
-  const purpose = `premium_${tier}_${scope}`;
-
-  const features = tier === "pro"
-    ? [
-        "Unlimited Q AI Breakdowns & 24/7 Q Tutor Chat",
-        "30 JUPEB Theory Photo & Essay Markings / month",
-        "Unlimited Full 180-Q UTME & JUPEB Mocks",
-        "Unlimited Weak-Topic Drills + VIP King Badge",
-      ]
-    : [
-        "Unlimited Study Chapters, Diagrams & 30-Q Tests",
-        "Unlimited Full 180-Q UTME & JUPEB Mocks",
-        "Unlimited JUPEB Theory Papers (Official Scheme)",
-        "15 Q AI Breakdowns / day + Full Report Card",
-      ];
+  const features = [
+    "Full access to both JAMB UTME & JUPEB",
+    "Unlimited Q AI Breakdowns, Explain Simply & 24/7 Tutor Chat",
+    "Unlimited Study Chapters, Diagrams & Full Exam Mocks",
+    "Unlimited Weak-Topic Drills & JUPEB Theory Marking",
+  ];
 
   return (
     <div className="modal-overlay" style={{position:"fixed",inset:0,zIndex:220,display:"flex",alignItems:"flex-end",background:"rgba(11,70,68,0.48)",backdropFilter:"blur(4px)"}}>
-      <div className="slide-up spring-in" style={{width:"100%",maxWidth:490,margin:"0 auto",background:"#FFFCF3",borderRadius:"26px 26px 0 0",padding:"24px 20px 30px",border:"2px solid #0B4644",borderBottom:"none",boxShadow:"0 -16px 44px rgba(11,70,68,0.28)",position:"relative",maxHeight:"92dvh",overflowY:"auto"}}>
+      <div className="slide-up spring-in" style={{width:"100%",maxWidth:460,margin:"0 auto",background:"#FFFCF3",borderRadius:"26px 26px 0 0",padding:"24px 20px 30px",border:"2px solid #0B4644",borderBottom:"none",boxShadow:"0 -16px 44px rgba(11,70,68,0.28)",position:"relative",maxHeight:"92dvh",overflowY:"auto"}}>
         <button onClick={onClose} style={{position:"absolute",top:16,right:16,width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid #E4E8E3",cursor:"pointer",color:"#0B4644",fontWeight:800}}>✕</button>
 
-        <div style={{textAlign:"center",marginBottom:14}}>
+        <div style={{textAlign:"center",marginBottom:16}}>
           <div style={{fontSize:11.5,fontWeight:800,color:"#D99B00",letterSpacing:"0.07em",textTransform:"uppercase",marginBottom:4}}>
-            ★ {isStuck ? "DAILY FREE LIMIT REACHED" : "CREDIQ STUDENT PASS"}
+            {isStuck ? "DAILY FREE LIMIT REACHED" : "CREDIQ PASS"}
           </div>
           <div style={{fontFamily:"'Onest',sans-serif",fontSize:25,fontWeight:800,color:"#0B4644",lineHeight:1.12}}>
-            {isStuck ? "Keep your study momentum." : "Choose your 30-day pass."}
+            {isStuck ? "Keep your study momentum." : "Unlock everything on CrediQ."}
           </div>
           <div style={{fontSize:13.5,color:"#56645E",marginTop:4,lineHeight:1.4}}>
-            Pay once for 30 days via Paystack. No auto-debit.
+            One simple plan. Pay once for 30 days via Paystack — no auto-debit.
           </div>
         </div>
 
-        {/* Scope Toggle: 1 Exam vs Both Exams */}
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",background:"#E8EFEA",borderRadius:14,padding:4,marginBottom:14}}>
-          {[
-            { id: "single", label: "1 Exam", sub: "JAMB or JUPEB" },
-            { id: "combo", label: "Both Exams", sub: "JAMB + JUPEB" },
-          ].map((s)=>{
-            const on = scope === s.id;
-            return (
-              <button key={s.id} type="button" onClick={()=>setScope(s.id)}
-                style={{
-                  border:"none",borderRadius:11,padding:"8px 10px",cursor:"pointer",
-                  background:on?"#FFFFFF":"transparent",
-                  color:on?"#0B4644":"#56645E",
-                  boxShadow:on?"0 2px 8px rgba(11,70,68,0.08)":"none",
-                  fontFamily:"'Onest',sans-serif",
-                }}>
-                <div style={{fontSize:13.5,fontWeight:800}}>{s.label}</div>
-                <div style={{fontSize:11,opacity:0.8}}>{s.sub}</div>
-              </button>
-            );
-          })}
+        {/* Single Unified Plan Card */}
+        <div style={{background:"#FFFDF6",border:"2.5px solid #FAB008",borderRadius:20,padding:"18px 18px 16px",marginBottom:14,textAlign:"center"}}>
+          <div style={{fontSize:11,fontWeight:800,color:"#B88100",letterSpacing:"0.06em",textTransform:"uppercase"}}>
+            CREDIQ PASS · 30 DAYS
+          </div>
+          <div style={{display:"flex",alignItems:"baseline",justifyContent:"center",gap:4,marginTop:4}}>
+            <span style={{fontSize:38,fontWeight:900,color:"#0B4644",letterSpacing:"-0.03em"}}>₦790</span>
+            <span style={{fontSize:14,fontWeight:700,color:"#56645E"}}>/ month</span>
+          </div>
+          <div style={{fontSize:12.5,fontWeight:700,color:"#16684A",marginTop:2}}>
+            Only ₦26/day · Covers JAMB &amp; JUPEB
+          </div>
         </div>
 
-        {/* 2 Tier Cards: Standard vs Pro */}
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
-          <button
-            type="button"
-            onClick={()=>setTier("standard")}
-            style={{
-              background:tier==="standard"?"#FFFFFF":"#F4F6F3",
-              border:tier==="standard"?"2.5px solid #16684A":"1.5px solid #E4E8E3",
-              borderRadius:16,
-              padding:"13px 12px",
-              textAlign:"left",
-              cursor:"pointer",
-            }}
-          >
-            <div style={{fontSize:10.5,fontWeight:800,color:"#16684A",letterSpacing:"0.05em"}}>STANDARD</div>
-            <div style={{fontSize:22,fontWeight:800,color:"#0B4644",marginTop:2}}>
-              ₦{scope==="combo"?"890":"690"}<span style={{fontSize:12,fontWeight:600,color:"#56645E"}}>/mo</span>
-            </div>
-            <div style={{fontSize:11.5,color:"#56645E",marginTop:2}}>Unlimited practice</div>
-          </button>
-
-          <button
-            type="button"
-            onClick={()=>setTier("pro")}
-            style={{
-              background:tier==="pro"?"#FFFDF6":"#F4F6F3",
-              border:tier==="pro"?"2.5px solid #FAB008":"1.5px solid #E4E8E3",
-              borderRadius:16,
-              padding:"13px 12px",
-              textAlign:"left",
-              cursor:"pointer",
-              position:"relative",
-            }}
-          >
-            <span style={{position:"absolute",top:-9,right:10,background:"#FAB008",color:"#0B4644",fontSize:10,fontWeight:800,padding:"2px 8px",borderRadius:999,border:"1px solid #0B4644"}}>KING TIER</span>
-            <div style={{fontSize:10.5,fontWeight:800,color:"#D99B00",letterSpacing:"0.05em"}}>PRO PASS</div>
-            <div style={{fontSize:22,fontWeight:800,color:"#0B4644",marginTop:2}}>
-              ₦{scope==="combo"?"1,190":"990"}<span style={{fontSize:12,fontWeight:600,color:"#56645E"}}>/mo</span>
-            </div>
-            <div style={{fontSize:11.5,color:"#56645E",marginTop:2}}>Unlimited Q + Photo Mark</div>
-          </button>
-        </div>
-
-        <div style={{background:"#FFFFFF",border:"1px solid #E4E8E3",borderRadius:16,padding:"13px 15px",marginBottom:12}}>
+        <div style={{background:"#FFFFFF",border:"1px solid #E4E8E3",borderRadius:16,padding:"14px 16px",marginBottom:14}}>
           {features.map((f,i,arr)=>(
-            <div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:i<arr.length-1?8:0}}>
+            <div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:i<arr.length-1?9:0}}>
               <CheckCircle size={15} color="#16684A" strokeWidth={2.4}/>
-              <span style={{fontSize:13,fontWeight:600,color:"#0B4644",lineHeight:1.35}}>{f}</span>
+              <span style={{fontSize:13.5,fontWeight:600,color:"#0B4644",lineHeight:1.35}}>{f}</span>
             </div>
           ))}
-        </div>
-
-        {/* Transparent Paystack Checkout Fee Breakdown */}
-        <div style={{textAlign:"center",fontSize:12,fontWeight:600,color:"#56645E",marginBottom:10}}>
-          Checkout total: <strong style={{color:"#0B4644"}}>₦{baseNaira.toLocaleString()} + ₦{feeNaira} Paystack fee = ₦{grossNaira.toLocaleString()}</strong>
         </div>
 
         <button
           type="button"
           className="btn-press"
           onClick={()=>{
-            track("payment_started",{uid:user?.uid,reason:reason||"generic",scope,tier,grossNaira});
+            track("payment_started",{uid:user?.uid,reason:reason||"generic",priceNaira});
             onUpgrade&&onUpgrade({amountKobo,purpose});
           }}
           style={{
@@ -3044,11 +2971,15 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
             fontWeight:800,
             cursor:"pointer",
             boxShadow:"0 8px 22px rgba(250,176,8,0.28)",
-            marginBottom:10,
+            marginBottom:8,
           }}
         >
-          Pay ₦{grossNaira.toLocaleString()} via Paystack →
+          Pay ₦790 via Paystack →
         </button>
+
+        <div style={{textAlign:"center",fontSize:11.5,color:"#64748B",marginBottom:8}}>
+          Instant access · Non-refundable · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{color:"#16684A",fontWeight:700}}>Terms</a>
+        </div>
 
         {onRestore&&(
           <button onClick={onRestore} style={{width:"100%",padding:"8px 0",border:"none",background:"transparent",color:"#16684A",fontFamily:"'Onest',sans-serif",fontSize:13,fontWeight:800,cursor:"pointer"}}>
@@ -3066,7 +2997,7 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
         </a>
 
         <button onClick={onClose} style={{width:"100%",padding:"8px 0",border:"none",background:"transparent",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:13,fontWeight:600,cursor:"pointer"}}>
-          Maybe later
+          Continue on Free Plan
         </button>
       </div>
     </div>
@@ -4357,7 +4288,7 @@ function IntelligenceScreen({user,history,onBack,onNav,T,onUpgrade}){
                 background:"#FAB008",
                 color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:15,
                 fontWeight:800,cursor:"pointer"}}>
-              View CrediQ Pass — from ₦700/mo →
+              Unlock CrediQ Pass — ₦790/mo →
             </button>
             <div style={{fontSize:12,color:"#56645E",textAlign:"center",marginTop:8}}>
               30-day student pass · No forced auto-debit
@@ -7346,7 +7277,7 @@ function TopicNotesButton({user,subject,topic,T,courseCode,courseName,courseDesc
     return(
       <div style={{marginTop:10,padding:16,borderRadius:18,background:"#FFFDF6",border:"1.5px solid #FAB008",textAlign:"center"}}>
         <div style={{fontSize:13.5,fontWeight:600,color:"#0B4644",lineHeight:1.45,marginBottom:12}}>
-          Deep syllabus chapters & simple explanations unlock with CrediQ Pass (₦690/mo).
+          Deep syllabus chapters & simple explanations unlock with CrediQ Pass (₦790/mo).
         </div>
         <button onClick={()=>onUpgrade&&onUpgrade("notes_paywall")} className="btn-press"
           style={{width:"100%",height:48,padding:"0 16px",borderRadius:14,border:"2px solid #0B4644",
@@ -9316,7 +9247,7 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
           {hitLimit&&(
             <div style={{background:"#FFFDF6",border:"1.5px solid #FAB008",borderRadius:16,padding:"14px 16px",marginBottom:14,textAlign:"center"}}>
               <div style={{fontSize:13,fontWeight:800,color:"#0B4644",marginBottom:3}}>Daily free drill limit reached</div>
-              <div style={{fontSize:12.5,color:"#56645E"}}>Activate CrediQ Pass (₦690/mo) for unlimited daily drills.</div>
+              <div style={{fontSize:12.5,color:"#56645E"}}>Activate CrediQ Pass (₦790/mo) for unlimited daily drills.</div>
             </div>
           )}
 

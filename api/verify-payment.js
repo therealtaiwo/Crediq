@@ -7,9 +7,15 @@ import {
 import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/securityWatchdog.js";
 
 const PURPOSE_CONFIG = {
-  premium_upgrade: {
-    minAmountKobo: 69000,
+  premium_monthly: {
+    minAmountKobo: 79000, // ₦790/month — single unified CrediQ Pass (JAMB & JUPEB)
     entitlementType: "premium",
+    durationDays: 31,
+  },
+  premium_upgrade: {
+    minAmountKobo: 79000,
+    entitlementType: "premium",
+    durationDays: 31,
   },
   premium_standard_single: {
     minAmountKobo: 70100, // ₦690 + ₦11 Paystack 1.5% fee

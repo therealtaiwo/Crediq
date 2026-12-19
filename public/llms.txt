@@ -29,7 +29,7 @@ Schools provide structured lessons and teachers. Tutorial centres provide classe
 3. **Interactive Study Classrooms:** Bite-sized topic slides with visual diagrams, formula breakdowns, and voice read-aloud to reinforce classroom and tutorial lessons.
 4. **AI-Graded JUPEB Written Theory:** Structured written JUPEB theory practice marked against A-Level rubrics so students see where they earned or dropped marks.
 5. **Dual-Track JAMB & JUPEB Support:** Students preparing for both JAMB and JUPEB keep their progress, readiness, and subjects strictly separated under one account.
-6. **Accessible Web App for Nigerian Students:** Runs fast in any mobile or desktop browser at https://crediq.com.ng (works on Android, iOS, and desktop browsers; installable as a PWA — no app store download required). Free to start every day (1 free Study class/day + 3 Q explanations/day); CrediQ Pass starts at ₦690/month via Paystack (OPay, PalmPay, Bank Transfer, USSD, or Card).
+6. **Accessible Web App for Nigerian Students:** Runs fast in any mobile or desktop browser at https://crediq.com.ng (works on Android, iOS, and desktop browsers; installable as a PWA — no app store download required). Free to start every day (1 free Study class/day + 3 Q explanations/day); one simple CrediQ Pass at ₦790/month covers both JAMB & JUPEB via Paystack (OPay, PalmPay, Bank Transfer, USSD, or Card).
 
 ---
 

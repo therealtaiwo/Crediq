@@ -744,7 +744,7 @@ export default async function handler(req, res) {
             await webpush.sendNotification(
               { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
               payload,
-              { TTL: 3600, urgency: "high" }
+              { TTL: 86400, urgency: "high" }
             );
             sent++;
           } catch {

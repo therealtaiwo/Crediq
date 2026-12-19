@@ -1054,7 +1054,7 @@ export default function ProfileNewScreen({
                 2. Monthly Student Pass
               </h3>
               <p style={{ fontSize: "13.5px", color: "#56645E", lineHeight: 1.48 }}>
-                CrediQ Pass (₦700/month Single Exam · ₦900/month Dual Exam Combo) provides 30 days of full access via Paystack with no automatic recurring debit.
+                CrediQ Pass (₦790/month) gives you 30 days of full access to both JAMB &amp; JUPEB via Paystack with no automatic recurring debit.
               </p>
             </div>
 
@@ -1100,44 +1100,19 @@ export default function ProfileNewScreen({
     );
   }
 
-  // ── SUB-VIEW 4: CREDIQ PASS (Standard ₦690/₦890 · Pro ₦990/₦1,190 + Anchors) ──
+  // ── SUB-VIEW 4: CREDIQ PASS (Single Unified Plan: ₦790/month + Free) ──
   if (subView === "pass") {
-    const baseNaira =
-      selectedPlan === "combo"
-        ? selectedTier === "pro"
-          ? 1190
-          : 890
-        : selectedTier === "pro"
-        ? 990
-        : 690;
-    const anchorNaira =
-      selectedPlan === "combo"
-        ? selectedTier === "pro"
-          ? 2400
-          : 1600
-        : selectedTier === "pro"
-        ? 1800
-        : 1200;
-    const grossNaira = Math.ceil(baseNaira / 0.985);
-    const feeNaira = grossNaira - baseNaira;
-    const activeKobo = grossNaira * 100;
-    const activePurpose = `premium_${selectedTier}_${selectedPlan}`;
-    const dailyCost = Math.round(baseNaira / 30);
+    const priceNaira = 790;
+    const activeKobo = priceNaira * 100;
+    const activePurpose = "premium_monthly";
+    const dailyCost = Math.round(priceNaira / 30);
 
-    const tierFeatures =
-      selectedTier === "pro"
-        ? [
-            "Unlimited Q AI Breakdowns & 24/7 Q Tutor Chat",
-            "30 JUPEB Theory Photo & Essay Markings / month",
-            "Unlimited Full 180-Q UTME & JUPEB Mocks",
-            "Unlimited Weak-Topic Drills + VIP King Badge",
-          ]
-        : [
-            "Unlimited Study Chapters, Diagrams & 30-Q Tests",
-            "Unlimited Full 180-Q UTME & JUPEB Mocks",
-            "Unlimited JUPEB Theory Papers (Official Scheme)",
-            "15 Q AI Breakdowns / day + Full Report Card",
-          ];
+    const passFeatures = [
+      "Full access to both JAMB UTME & JUPEB",
+      "Unlimited Q AI Breakdowns, Explain Simply & 24/7 Tutor Chat",
+      "Unlimited Study Chapters, Diagrams & Full Exam Mocks",
+      "Unlimited Weak-Topic Drills & JUPEB Theory Marking",
+    ];
 
     return (
       <div className="cq-page-shell">
@@ -1210,7 +1185,7 @@ export default function ProfileNewScreen({
                     lineHeight: 1.12,
                   }}
                 >
-                  Full access, monthly<span className="cq-gold-dot">.</span>
+                  One simple plan<span className="cq-gold-dot">.</span>
                 </h1>
               </div>
             </div>
@@ -1222,152 +1197,42 @@ export default function ProfileNewScreen({
                 margin: 0,
               }}
             >
-              30 days of unlimited study notes, guided explanations, and written theory feedback—with no automatic renewal.
+              30 days of full access to JAMB &amp; JUPEB study notes, Q explanations, and theory marking — with no automatic renewal.
             </p>
           </div>
 
-          {/* Scope Toggle: 1 Exam vs Both Exams */}
+          {/* Single Unified Plan Card */}
           <div
             style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              background: "#E8EFEA",
-              borderRadius: "14px",
-              padding: "4px",
-              marginBottom: "14px",
-            }}
-          >
-            {[
-              { id: "single", label: "1 Exam", sub: "JAMB or JUPEB" },
-              { id: "combo", label: "Both Exams", sub: "JAMB + JUPEB" },
-            ].map((s) => {
-              const on = selectedPlan === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSelectedPlan(s.id)}
-                  style={{
-                    border: "none",
-                    borderRadius: "11px",
-                    padding: "9px 10px",
-                    cursor: "pointer",
-                    background: on ? "#FFFFFF" : "transparent",
-                    color: on ? "#0B4644" : "#56645E",
-                    boxShadow: on ? "0 2px 8px rgba(11,70,68,0.08)" : "none",
-                    fontFamily: "'Onest', sans-serif",
-                  }}
-                >
-                  <div style={{ fontSize: "14px", fontWeight: 800 }}>{s.label}</div>
-                  <div style={{ fontSize: "11px", opacity: 0.8 }}>{s.sub}</div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 2 Tier Cards with Price Anchors: Standard vs Pro King Tier */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "12px",
+              background: "#FFFDF6",
+              border: "2.5px solid #FAB008",
+              borderRadius: "22px",
+              padding: "20px 18px",
               marginBottom: "16px",
+              textAlign: "center",
             }}
           >
-            <button
-              type="button"
-              onClick={() => setSelectedTier("standard")}
+            <div
               style={{
-                background: "#FFFFFF",
-                border:
-                  selectedTier === "standard" ? "2.5px solid #16684A" : "1.5px solid #E4E8E3",
-                borderRadius: "20px",
-                padding: "16px 14px",
-                textAlign: "left",
-                cursor: "pointer",
+                fontSize: "11px",
+                fontWeight: 800,
+                color: "#B88100",
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                marginBottom: "4px",
               }}
             >
-              <div
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  color: "#16684A",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  marginBottom: "4px",
-                }}
-              >
-                STANDARD
-              </div>
-              <div style={{ fontSize: "12px", color: "#7A8983", textDecoration: "line-through", fontWeight: 700 }}>
-                ₦{selectedPlan === "combo" ? "1,600" : "1,200"}
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: "3px" }}>
-                <span style={{ fontSize: "26px", fontWeight: 800, color: "#0B4644" }}>
-                  ₦{selectedPlan === "combo" ? "890" : "690"}
-                </span>
-                <span style={{ fontSize: "12px", color: "#56645E", fontWeight: 600 }}>/ mo</span>
-              </div>
-              <div style={{ fontSize: "11.5px", color: "#56645E", marginTop: "3px", fontWeight: 600 }}>
-                Unlimited practice
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedTier("pro")}
-              style={{
-                background: selectedTier === "pro" ? "#FFFDF6" : "#FFFFFF",
-                border:
-                  selectedTier === "pro" ? "2.5px solid #FAB008" : "1.5px solid #E4E8E3",
-                borderRadius: "20px",
-                padding: "16px 14px",
-                textAlign: "left",
-                cursor: "pointer",
-                position: "relative",
-              }}
-            >
-              <span
-                style={{
-                  position: "absolute",
-                  top: "-10px",
-                  right: "10px",
-                  background: "#FAB008",
-                  color: "#0B4644",
-                  fontSize: "10px",
-                  fontWeight: 800,
-                  padding: "2px 9px",
-                  borderRadius: "999px",
-                  border: "1px solid #0B4644",
-                }}
-              >
-                KING TIER
+              CREDIQ PASS · 30 DAYS
+            </div>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: "4px" }}>
+              <span style={{ fontSize: "38px", fontWeight: 900, color: "#0B4644", letterSpacing: "-0.03em" }}>
+                ₦790
               </span>
-              <div
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  color: "#B88100",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  marginBottom: "4px",
-                }}
-              >
-                PRO PASS
-              </div>
-              <div style={{ fontSize: "12px", color: "#7A8983", textDecoration: "line-through", fontWeight: 700 }}>
-                ₦{selectedPlan === "combo" ? "2,400" : "1,800"}
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: "3px" }}>
-                <span style={{ fontSize: "26px", fontWeight: 800, color: "#0B4644" }}>
-                  ₦{selectedPlan === "combo" ? "1,190" : "990"}
-                </span>
-                <span style={{ fontSize: "12px", color: "#56645E", fontWeight: 600 }}>/ mo</span>
-              </div>
-              <div style={{ fontSize: "11.5px", color: "#16684A", marginTop: "3px", fontWeight: 700 }}>
-                Only ₦300 more · VIP Q
-              </div>
-            </button>
+              <span style={{ fontSize: "14px", color: "#56645E", fontWeight: 700 }}>/ month</span>
+            </div>
+            <div style={{ fontSize: "12.5px", color: "#16684A", marginTop: "4px", fontWeight: 700 }}>
+              Only ₦{dailyCost}/day · Full JAMB &amp; JUPEB access · No auto-debit
+            </div>
           </div>
 
           <div
@@ -1376,11 +1241,11 @@ export default function ProfileNewScreen({
               border: "1px solid #E4E8E3",
               borderRadius: "20px",
               padding: "18px",
-              marginBottom: "14px",
+              marginBottom: "16px",
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: "11px" }}>
-              {tierFeatures.map((feat) => (
+              {passFeatures.map((feat) => (
                 <div
                   key={feat}
                   style={{
@@ -1415,13 +1280,6 @@ export default function ProfileNewScreen({
             </div>
           </div>
 
-          <div style={{ textAlign: "center", fontSize: "12.5px", fontWeight: 600, color: "#56645E", marginBottom: "10px" }}>
-            Only ₦{dailyCost}/day · Checkout total:{" "}
-            <strong style={{ color: "#0B4644" }}>
-              ₦{baseNaira.toLocaleString()} + ₦{feeNaira} Paystack fee = ₦{grossNaira.toLocaleString()}
-            </strong>
-          </div>
-
           <button
             type="button"
             onClick={() => {
@@ -1450,16 +1308,20 @@ export default function ProfileNewScreen({
               alignItems: "center",
               justifyContent: "center",
               gap: "10px",
-              marginBottom: "12px",
+              marginBottom: "8px",
             }}
           >
             <span>
               {isGuest
-                ? `Sign in to continue (₦${baseNaira.toLocaleString()}/mo)`
-                : `Pay ₦${grossNaira.toLocaleString()} via Paystack`}
+                ? "Sign in to continue (₦790/mo)"
+                : "Pay ₦790 via Paystack"}
             </span>
             <ArrowRightBoldIcon size={19} />
           </button>
+
+          <div style={{ textAlign: "center", fontSize: "11.5px", color: "#64748B", marginBottom: "12px" }}>
+            Instant access · Non-refundable · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#16684A", fontWeight: 700 }}>Terms</a>
+          </div>
 
           {pendingPaystackRef && onManualVerifyPayment && (
             <button
@@ -1921,9 +1783,7 @@ export default function ProfileNewScreen({
             <div style={{ fontSize: "13px", color: "rgba(255, 252, 243, 0.78)" }}>
               {user?.isPremium
                 ? "Manage your monthly student pass"
-                : isDualPrep
-                ? "₦890/mo for JAMB + JUPEB · No auto-debit"
-                : "₦690/mo single exam · ₦890/mo combo"}
+                : "₦790/month · JAMB & JUPEB · No auto-debit"}
             </div>
           </div>
 

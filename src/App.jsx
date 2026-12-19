@@ -2893,20 +2893,23 @@ function ConfirmQuit({onConfirm,onCancel,answered,total}) {
   );
 }
 
-// ─── PREMIUM GATE (Single Unified Plan: ₦790/month — JAMB & JUPEB Full Access) ─
+// ─── PREMIUM GATE (Single Tier: ₦790/mo Single Exam · ₦890/mo Dual JAMB+JUPEB) ─
 function isExamWeek(examTrack){
   return isWithinExamWindow(examTrack || getStoredActiveTrack() || "JUPEB");
 }
 const CREDIQ_STUDENT_COUNT=460;
 
 function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
+  const configured = user?.examTracks || [user?.examTrack || "JAMB"];
+  const isDualDefault = configured.length > 1 || user?.preparationMode === "BOTH";
+  const [scope, setScope] = useState(isDualDefault ? "combo" : "single"); // single | combo
   const isStuck = reason === "ai_tutor_stuck";
-  const priceNaira = 790;
+  const priceNaira = scope === "combo" ? 890 : 790;
   const amountKobo = priceNaira * 100;
-  const purpose = "premium_monthly";
+  const purpose = scope === "combo" ? "premium_combo_monthly" : "premium_single_monthly";
 
   const features = [
-    "Full access to both JAMB UTME & JUPEB",
+    scope === "combo" ? "Full access to both JAMB UTME & JUPEB" : "Full access to your chosen exam (JAMB or JUPEB)",
     "Unlimited Q AI Breakdowns, Explain Simply & 24/7 Tutor Chat",
     "Unlimited Study Chapters, Diagrams & Full Exam Mocks",
     "Unlimited Weak-Topic Drills & JUPEB Theory Marking",
@@ -2917,7 +2920,7 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
       <div className="slide-up spring-in" style={{width:"100%",maxWidth:460,margin:"0 auto",background:"#FFFCF3",borderRadius:"26px 26px 0 0",padding:"24px 20px 30px",border:"2px solid #0B4644",borderBottom:"none",boxShadow:"0 -16px 44px rgba(11,70,68,0.28)",position:"relative",maxHeight:"92dvh",overflowY:"auto"}}>
         <button onClick={onClose} style={{position:"absolute",top:16,right:16,width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid #E4E8E3",cursor:"pointer",color:"#0B4644",fontWeight:800}}>✕</button>
 
-        <div style={{textAlign:"center",marginBottom:16}}>
+        <div style={{textAlign:"center",marginBottom:14}}>
           <div style={{fontSize:11.5,fontWeight:800,color:"#D99B00",letterSpacing:"0.07em",textTransform:"uppercase",marginBottom:4}}>
             {isStuck ? "DAILY FREE LIMIT REACHED" : "CREDIQ PASS"}
           </div>
@@ -2925,21 +2928,44 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
             {isStuck ? "Keep your study momentum." : "Unlock everything on CrediQ."}
           </div>
           <div style={{fontSize:13.5,color:"#56645E",marginTop:4,lineHeight:1.4}}>
-            One simple plan. Pay once for 30 days via Paystack — no auto-debit.
+            Pay once for 30 days via Paystack — no auto-debit.
           </div>
         </div>
 
+        {/* Clean Exam Scope Toggle: Single Exam (₦790) vs Dual (₦890) */}
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",background:"#E8EFEA",borderRadius:14,padding:4,marginBottom:14}}>
+          {[
+            { id: "single", label: "1 Exam · ₦790", sub: "JAMB or JUPEB" },
+            { id: "combo", label: "Dual · ₦890", sub: "JAMB + JUPEB" },
+          ].map((s)=>{
+            const on = scope === s.id;
+            return (
+              <button key={s.id} type="button" onClick={()=>setScope(s.id)}
+                style={{
+                  border:"none",borderRadius:11,padding:"8px 10px",cursor:"pointer",
+                  background:on?"#FFFFFF":"transparent",
+                  color:on?"#0B4644":"#56645E",
+                  boxShadow:on?"0 2px 8px rgba(11,70,68,0.08)":"none",
+                  fontFamily:"'Onest',sans-serif",
+                }}>
+                <div style={{fontSize:13.5,fontWeight:800}}>{s.label}</div>
+                <div style={{fontSize:11,opacity:0.8}}>{s.sub}</div>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Single Unified Plan Card */}
-        <div style={{background:"#FFFDF6",border:"2.5px solid #FAB008",borderRadius:20,padding:"18px 18px 16px",marginBottom:14,textAlign:"center"}}>
+        <div style={{background:"#FFFDF6",border:"2.5px solid #FAB008",borderRadius:20,padding:"16px 18px 14px",marginBottom:14,textAlign:"center"}}>
           <div style={{fontSize:11,fontWeight:800,color:"#B88100",letterSpacing:"0.06em",textTransform:"uppercase"}}>
-            CREDIQ PASS · 30 DAYS
+            CREDIQ PASS · {scope === "combo" ? "JAMB + JUPEB" : "SINGLE EXAM"}
           </div>
           <div style={{display:"flex",alignItems:"baseline",justifyContent:"center",gap:4,marginTop:4}}>
-            <span style={{fontSize:38,fontWeight:900,color:"#0B4644",letterSpacing:"-0.03em"}}>₦790</span>
+            <span style={{fontSize:38,fontWeight:900,color:"#0B4644",letterSpacing:"-0.03em"}}>₦{priceNaira}</span>
             <span style={{fontSize:14,fontWeight:700,color:"#56645E"}}>/ month</span>
           </div>
           <div style={{fontSize:12.5,fontWeight:700,color:"#16684A",marginTop:2}}>
-            Only ₦26/day · Covers JAMB &amp; JUPEB
+            Only ₦{Math.round(priceNaira / 30)}/day · 30 days full access
           </div>
         </div>
 
@@ -2956,7 +2982,7 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
           type="button"
           className="btn-press"
           onClick={()=>{
-            track("payment_started",{uid:user?.uid,reason:reason||"generic",priceNaira});
+            track("payment_started",{uid:user?.uid,reason:reason||"generic",scope,priceNaira});
             onUpgrade&&onUpgrade({amountKobo,purpose});
           }}
           style={{
@@ -2974,7 +3000,7 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
             marginBottom:8,
           }}
         >
-          Pay ₦790 via Paystack →
+          Pay ₦{priceNaira} via Paystack →
         </button>
 
         <div style={{textAlign:"center",fontSize:11.5,color:"#64748B",marginBottom:8}}>

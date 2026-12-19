@@ -38,12 +38,12 @@ const PURPOSE_CONFIG = {
     durationDays: 31,
   },
   premium_single_monthly: {
-    minAmountKobo: 69000,
+    minAmountKobo: 79000, // ₦790/month — Single Exam (JAMB or JUPEB)
     entitlementType: "premium",
     durationDays: 31,
   },
   premium_combo_monthly: {
-    minAmountKobo: 89000,
+    minAmountKobo: 89000, // ₦890/month — Dual Exam (JAMB + JUPEB)
     entitlementType: "premium",
     durationDays: 31,
   },

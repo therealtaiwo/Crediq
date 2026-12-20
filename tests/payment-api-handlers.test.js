@@ -236,6 +236,19 @@ test("webhook asks Paystack to retry when referral commission processing fails",
   } finally { fake.restore(); }
 });
 
+test("webhook requests retry when a successful payment cannot yet be mapped to a learner", async () => {
+  const event = { event: "charge.success", data: successfulTransaction() };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY).update(JSON.stringify(event)).digest("hex");
+  const fake = installFetch({ learnerRows: [] });
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.body.retryable, true);
+    assert.equal(fake.calls.some((c) => c.url.endsWith("/rpc/record_verified_payment_and_grant_entitlement")), false);
+  } finally { fake.restore(); }
+});
+
 test("webhook returns retryable failure when payment entitlement recording fails", async () => {
   const event = { event: "charge.success", data: successfulTransaction() };
   const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY).update(JSON.stringify(event)).digest("hex");

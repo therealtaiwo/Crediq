@@ -15258,16 +15258,20 @@ export default function App() {
   useEffect(()=>{
     if(!user||user.isGuest||user.isPremium)return;
     let inFlight=false;
+    let recoveryAttempts=0;
+    let retryTimer=null;
     const checkPendingTransfer=async()=>{
-      if(inFlight||!navigator.onLine)return;
+      if(inFlight||!navigator.onLine||recoveryAttempts>=10)return;
       let pendingRef="";
       try{pendingRef=localStorage.getItem("cq_pending_ref")||"";}catch{}
       if(!pendingRef)return;
       inFlight=true;
+      recoveryAttempts++;
       try{
         const savedPurpose=localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
         const result=await verifyAndActivatePremium(pendingRef,savedPurpose);
         if(result.success){
+          if(retryTimer)clearInterval(retryTimer);
           if(savedPurpose==="subject_change"){
             try{await supabase.auth.updateUser({data:{subject_change_credit:true}});}catch{}
             localStorage.removeItem("cq_pending_ref");
@@ -15287,15 +15291,16 @@ export default function App() {
           localStorage.removeItem("cq_pending_purpose");
           setShowPremiumGate(false);
           show("Bank transfer confirmed! CrediQ Pass unlocked.","success");
+        }else if(!result.retryable&&retryTimer){
+          clearInterval(retryTimer);
         }
       }catch{}finally{inFlight=false;}
     };
 
     // Check once on cold boot (in case Android killed & restarted the PWA after OPay)
     const bootTimer=setTimeout(checkPendingTransfer,1800);
-    // Keep recovering a confirmed payment if the initial callback hit a temporary
-    // Paystack/Supabase/network failure. Stop automatically once Premium is active.
-    const retryTimer=setInterval(checkPendingTransfer,15000);
+    // Retry temporary failures for a bounded period; never poll forever.
+    retryTimer=setInterval(checkPendingTransfer,30000);
     const onVisible=()=>{if(document.visibilityState==="visible")checkPendingTransfer();};
     const onOnline=()=>{checkPendingTransfer();};
     document.addEventListener("visibilitychange",onVisible);

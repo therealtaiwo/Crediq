@@ -1,0 +1,213 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+
+process.env.PAYSTACK_SECRET_KEY = "sk_test_harness_only";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "service_role_harness_only";
+
+const SUPABASE = "https://glkzjciuoqdcfkkavioj.supabase.co";
+const USER = { id: "learner-test-001", email: "learner@example.test" };
+const handlers = await Promise.all([
+  import("../api/verify-payment.js"),
+  import("../api/webhook.js"),
+]);
+const verifyPayment = handlers[0].default;
+const webhook = handlers[1].default;
+
+function response(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function makeRes() {
+  return {
+    statusCode: 200,
+    body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; },
+  };
+}
+
+function makeReq({ method = "POST", body = {}, headers = {} } = {}) {
+  return {
+    method,
+    body,
+    headers: { "x-forwarded-for": `198.51.100.${Math.floor(Math.random() * 200) + 1}`, ...headers },
+    socket: { remoteAddress: "198.51.100.10" },
+  };
+}
+
+function successfulTransaction(overrides = {}) {
+  return {
+    id: 12345,
+    status: "success",
+    amount: 79000,
+    currency: "NGN",
+    reference: "harness-ref-0001",
+    paid_at: "2026-12-20T10:00:00.000Z",
+    customer: { email: USER.email },
+    metadata: { uid: USER.id, purpose: "premium_single_monthly", examTrack: "JAMB" },
+    ...overrides,
+  };
+}
+
+function installFetch({ authStatus = 200, tx = successfulTransaction(), rpc = {}, learnerRows = [{ id: USER.id }], onRequest = () => {} } = {}) {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    const href = String(url);
+    const call = { url: href, options };
+    calls.push(call);
+    onRequest(call);
+
+    if (href.endsWith("/auth/v1/user")) {
+      return authStatus === 200 ? response(USER) : response({ message: "unauthorized" }, authStatus);
+    }
+    if (href.includes("api.paystack.co/transaction/verify/")) {
+      return response({ status: true, data: tx });
+    }
+    if (href.includes("/rest/v1/learner_profiles?")) return response(learnerRows);
+    if (href.includes("/rest/v1/rpc/")) {
+      const fn = href.split("/").pop();
+      const configured = rpc[fn];
+      if (configured?.status && configured.status >= 400) return response({ message: configured.message || "RPC failed" }, configured.status);
+      return response(configured?.data ?? [{ payment_id: "payment-harness", entitlement_id: "entitlement-harness" }]);
+    }
+    // Security event writes and monitor notifications are intentionally inert.
+    return response({});
+  };
+  return {
+    calls,
+    restore() { globalThis.fetch = originalFetch; },
+  };
+}
+
+test("verification rejects unauthenticated requests before contacting Paystack", async () => {
+  const fake = installFetch({ authStatus: 401 });
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({ body: { reference: "harness-ref-0001" } }), res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(fake.calls.some((c) => c.url.includes("api.paystack.co")), false);
+  } finally { fake.restore(); }
+});
+
+test("verification rejects a Paystack transaction below the configured threshold", async () => {
+  const fake = installFetch({ tx: successfulTransaction({ amount: 78000 }) });
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({ body: { reference: "harness-ref-0001" }, headers: { authorization: "Bearer fake-jwt" } }), res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.verified, false);
+    assert.equal(fake.calls.some((c) => c.url.includes("/rpc/record_verified_payment_and_grant_entitlement")), false);
+  } finally { fake.restore(); }
+});
+
+test("verified transaction metadata overrides a client-supplied purpose", async () => {
+  let recordedArgs;
+  const fake = installFetch({
+    onRequest(call) {
+      if (call.url.endsWith("/rpc/record_verified_payment_and_grant_entitlement")) recordedArgs = JSON.parse(call.options.body);
+    },
+  });
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({
+      body: { reference: "harness-ref-0001", purpose: "profile_edit" },
+      headers: { authorization: "Bearer fake-jwt" },
+    }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.verified, true);
+    assert.equal(res.body.purpose, "premium_single_monthly");
+    assert.equal(recordedArgs.p_entitlement_type, "premium");
+    assert.equal(fake.calls.some((c) => c.url.endsWith("/rpc/credit_referral_conversion_for_payment_v2")), true);
+  } finally { fake.restore(); }
+});
+
+test("verification rejects a transaction whose metadata UID belongs to another learner", async () => {
+  const fake = installFetch({ tx: successfulTransaction({ metadata: { uid: "someone-else", purpose: "premium_single_monthly" } }) });
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({ body: { reference: "harness-ref-0001" }, headers: { authorization: "Bearer fake-jwt" } }), res);
+    assert.equal(res.statusCode, 403);
+    assert.equal(fake.calls.some((c) => c.url.endsWith("/rpc/record_verified_payment_and_grant_entitlement")), false);
+  } finally { fake.restore(); }
+});
+
+test("verification does not report success when the payment entitlement RPC fails", async () => {
+  const fake = installFetch({ rpc: { record_verified_payment_and_grant_entitlement: { status: 500, message: "synthetic DB failure" } } });
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({ body: { reference: "harness-ref-0001" }, headers: { authorization: "Bearer fake-jwt" } }), res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.verified, false);
+  } finally { fake.restore(); }
+});
+
+test("referral RPC failure does not turn a verified student payment into a failure", async () => {
+  const fake = installFetch({ rpc: { credit_referral_conversion_for_payment_v2: { status: 503, message: "synthetic referral outage" } } });
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({ body: { reference: "harness-ref-0001" }, headers: { authorization: "Bearer fake-jwt" } }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.verified, true);
+  } finally { fake.restore(); }
+});
+
+test("webhook rejects an invalid HMAC signature", async () => {
+  const fake = installFetch();
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: { event: "charge.success", data: {} }, headers: { "x-paystack-signature": "not-a-valid-signature" } }), res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.error, "Invalid signature");
+    assert.equal(fake.calls.some((c) => c.url.includes("/rpc/")), false);
+  } finally { fake.restore(); }
+});
+
+test("webhook accepts a valid HMAC fixture and records payment before referral credit", async () => {
+  const event = { event: "charge.success", data: successfulTransaction() };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY).update(JSON.stringify(event)).digest("hex");
+  const rpcOrder = [];
+  const fake = installFetch({
+    onRequest(call) {
+      if (call.url.includes("/rest/v1/rpc/")) rpcOrder.push(call.url.split("/").pop());
+    },
+  });
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.granted, true);
+    assert.deepEqual(rpcOrder, [
+      "record_verified_payment_and_grant_entitlement",
+      "credit_referral_conversion_for_payment_v2",
+    ]);
+  } finally { fake.restore(); }
+});
+
+test("webhook asks Paystack to retry when referral commission processing fails", async () => {
+  const event = { event: "charge.success", data: successfulTransaction() };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY).update(JSON.stringify(event)).digest("hex");
+  const fake = installFetch({ rpc: { credit_referral_conversion_for_payment_v2: { status: 503, message: "synthetic referral outage" } } });
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 500);
+    assert.equal(res.body.error, "Referral commission processing deferred");
+  } finally { fake.restore(); }
+});
+
+test("webhook returns retryable failure when payment entitlement recording fails", async () => {
+  const event = { event: "charge.success", data: successfulTransaction() };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY).update(JSON.stringify(event)).digest("hex");
+  const fake = installFetch({ rpc: { record_verified_payment_and_grant_entitlement: { status: 500, message: "synthetic DB failure" } } });
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 500);
+    assert.equal(res.body.error, "Database entitlement grant failed");
+  } finally { fake.restore(); }
+});

@@ -15293,12 +15293,16 @@ export default function App() {
 
     // Check once on cold boot (in case Android killed & restarted the PWA after OPay)
     const bootTimer=setTimeout(checkPendingTransfer,1800);
+    // Keep recovering a confirmed payment if the initial callback hit a temporary
+    // Paystack/Supabase/network failure. Stop automatically once Premium is active.
+    const retryTimer=setInterval(checkPendingTransfer,15000);
     const onVisible=()=>{if(document.visibilityState==="visible")checkPendingTransfer();};
     const onOnline=()=>{checkPendingTransfer();};
     document.addEventListener("visibilitychange",onVisible);
     window.addEventListener("online",onOnline);
     return ()=>{
       clearTimeout(bootTimer);
+      clearInterval(retryTimer);
       document.removeEventListener("visibilitychange",onVisible);
       window.removeEventListener("online",onOnline);
     };

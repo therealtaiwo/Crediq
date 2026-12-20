@@ -39,10 +39,6 @@ function walk(dir) {
       for (const p of PATTERNS) {
         p.re.lastIndex = 0;
         if (p.re.test(text)) {
-          // Firebase web client apiKey in src/firebase.js is public by design
-          if (p.name === "Google / Gemini API Key" && full.replace(/\\/g, "/").endsWith("src/firebase.js")) {
-            continue;
-          }
           findings.push(`${p.name} detected in ${full}`);
         }
       }

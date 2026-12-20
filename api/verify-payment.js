@@ -13,7 +13,7 @@ const PURPOSE_CONFIG = {
     durationDays: 31,
   },
   premium_upgrade: {
-    minAmountKobo: 79000,
+    minAmountKobo: 70100,
     entitlementType: "premium",
     durationDays: 31,
   },
@@ -38,12 +38,12 @@ const PURPOSE_CONFIG = {
     durationDays: 31,
   },
   premium_single_monthly: {
-    minAmountKobo: 79000, // ₦790/month — Single Exam (JAMB or JUPEB)
+    minAmountKobo: 70100, // ₦790/month — Single Exam (JAMB or JUPEB)
     entitlementType: "premium",
     durationDays: 31,
   },
   premium_combo_monthly: {
-    minAmountKobo: 89000, // ₦890/month — Dual Exam (JAMB + JUPEB)
+    minAmountKobo: 90400, // ₦890/month — Dual Exam (JAMB + JUPEB)
     entitlementType: "premium",
     durationDays: 31,
   },
@@ -87,7 +87,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ verified: false, error: "Missing or invalid payment reference" });
   }
 
-  const purposeSpec = PURPOSE_CONFIG[purpose] || PURPOSE_CONFIG.premium_upgrade;
+  const purposeSpec = PURPOSE_CONFIG[purpose];
+  if (!purposeSpec) {
+    return res.status(400).json({ verified: false, error: "Unknown payment purpose. Please contact support with your payment reference." });
+  }
 
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
   if (!secretKey) {

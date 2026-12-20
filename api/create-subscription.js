@@ -10,8 +10,8 @@ const VALID_PLANS = {
   premium_standard_combo: { amountKobo: 90400, isCombo: true, oneTime: false },   // ₦890 + ₦14 fee
   premium_pro_single: { amountKobo: 100600, isCombo: false, oneTime: false },     // ₦990 + ₦16 fee
   premium_pro_combo: { amountKobo: 120900, isCombo: true, oneTime: false },       // ₦1,190 + ₦19 fee
-  premium_single_monthly: { amountKobo: 70100, isCombo: false, oneTime: false },
-  premium_combo_monthly: { amountKobo: 90400, isCombo: true, oneTime: false },
+  premium_single_monthly: { amountKobo: 79000, isCombo: false, oneTime: false },
+  premium_combo_monthly: { amountKobo: 89000, isCombo: true, oneTime: false },
   premium_upgrade: { amountKobo: 70100, isCombo: false, oneTime: false },
   subject_change: { amountKobo: 45000, isCombo: false, oneTime: true },           // ₦450 one-time subject change fee
 };

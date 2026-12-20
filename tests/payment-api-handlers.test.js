@@ -339,3 +339,29 @@ test("replaying the same successful webhook reference repeats the idempotent RPC
   } finally { fake.restore(); }
 });
 
+
+
+test("webhook records and alerts on successful Paystack charges with unsupported purpose or amount", async () => {
+  const event = {
+    event: "charge.success",
+    data: successfulTransaction({
+      amount: 1000,
+      metadata: { uid: USER.id, purpose: "unrecognized_purchase" },
+    }),
+  };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)
+    .update(JSON.stringify(event)).digest("hex");
+  const fake = installFetch();
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.skipped, "manual_reconciliation_required");
+    const alertCall = fake.calls.find((call) => call.url.includes("/rest/v1/security_events"));
+    assert.ok(alertCall, "expected durable security-event record");
+    const payload = JSON.parse(alertCall.options.body);
+    assert.equal(payload.event_type, "paystack_payment_reconciliation_required");
+    assert.equal(payload.severity, "high");
+    assert.equal(payload.metadata.purpose, "unrecognized_purchase");
+  } finally { fake.restore(); }
+});

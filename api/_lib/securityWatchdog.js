@@ -6,7 +6,7 @@
 import {
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
-  SUPABASE_SERVICE_ROLE_KEY,
+  getSupabaseServiceRoleKey,
 } from "./supabaseAdmin.js";
 
 const ALERT_COOLDOWN_MS = 5 * 60 * 1000; // Max 1 Telegram page per (eventType + ip) every 5 min
@@ -84,6 +84,7 @@ export async function reportSecurityEvent({
 }) {
   const ip = req ? getClientIp(req) : "server";
   const ua = req ? getUserAgent(req) : "server";
+  const serviceRoleKey = getSupabaseServiceRoleKey();
   const cleanSeverity = ["info", "warning", "high", "critical"].includes(severity)
     ? severity
     : "warning";
@@ -91,13 +92,13 @@ export async function reportSecurityEvent({
   const tasks = [];
 
   // 1. Write to Supabase `public.security_events`
-  if (SUPABASE_SERVICE_ROLE_KEY && SUPABASE_URL) {
+  if (serviceRoleKey && SUPABASE_URL) {
     tasks.push(
       fetch(`${SUPABASE_URL}/rest/v1/security_events`, {
         method: "POST",
         headers: {
-          apikey: SUPABASE_SERVICE_ROLE_KEY,
-          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -176,8 +177,8 @@ export async function runSilentAbuseAudit(req = null) {
   }
 
   const headers = {
-    apikey: SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+    apikey: serviceRoleKey,
+    Authorization: `Bearer ${serviceRoleKey}`,
   };
   const fetchJson = async (path) => {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers });

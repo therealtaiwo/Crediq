@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test:payments": "node --test tests/payment-api-handlers.test.js",
+    "test:payments": "node --test tests/payment-api-handlers.test.js tests/paystack-config.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

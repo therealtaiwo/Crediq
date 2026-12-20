@@ -15194,9 +15194,19 @@ export default function App() {
       localStorage.removeItem("cq_pending_purpose");
       show("CrediQ Pass activated! Full access unlocked.","success");
     }else if(result.error==="payment-not-confirmed"){
-      show("Payment couldn't be confirmed with Paystack. Send your receipt to support on WhatsApp.","error");
+      show("Paystack has not confirmed this payment as successful yet. Your reference is saved; please check again shortly.","error");
+    }else if(result.error==="Too many verification attempts. Please wait a few minutes."||result.error?.toLowerCase().includes("too many verification")){
+      // Preserve the pending reference. A 429 is a rate-limit response, not proof
+      // that payment or entitlement activation failed.
+      localStorage.setItem("cq_pending_ref",reference);
+      show("CrediQ has temporarily paused payment checks to protect your account. Your reference is saved. Please wait a few minutes before checking again.","info",8000);
+    }else if(result.retryable){
+      localStorage.setItem("cq_pending_ref",reference);
+      show("Your payment is still being confirmed. Your reference is saved; CrediQ will retry when verification is available.","info",8000);
     }else{
-      show("Activation failed. Send this ref to support: "+reference,"error");
+      localStorage.setItem("cq_pending_ref",reference);
+      console.error("[payment] Manual verification needs investigation:",result.error,reference);
+      show("We couldn't activate your Pass yet. Your payment reference is saved. Please contact support if this continues.","error",8000);
     }
   };
 
@@ -15208,12 +15218,16 @@ export default function App() {
       const cbRef=params.get("trxref")||params.get("reference");
       if(!cbRef)return;
       const savedPurpose=params.get("purpose")||localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
+      // Mark callback ownership before cleaning the URL. The recovery effect
+      // runs after this effect and must not race the first verification request.
+      try{localStorage.setItem("cq_payment_callback_active",String(Date.now()));}catch{}
       // Clean URL immediately so refresh doesn't re-trigger
       const cleanUrl=window.location.pathname+(window.location.hash||"");
       window.history.replaceState({},document.title,cleanUrl);
       (async()=>{
         show("Confirming your Paystack payment…","info");
         const result=await verifyAndActivatePremium(cbRef,savedPurpose);
+        try{localStorage.removeItem("cq_payment_callback_active");}catch{};
         if(result.success){
           localStorage.removeItem("cq_pending_ref");
           localStorage.removeItem("cq_pending_purpose");
@@ -15256,6 +15270,12 @@ export default function App() {
     // trxref/reference. Do not race it with the cold-boot recovery effect.
     const callbackParams=new URLSearchParams(window.location.search);
     if(callbackParams.get("trxref")||callbackParams.get("reference"))return;
+    // Callback effect may already have cleaned the URL in this same render.
+    try{
+      const callbackStarted=Number(localStorage.getItem("cq_payment_callback_active")||0);
+      if(callbackStarted&&Date.now()-callbackStarted<120000)return;
+      if(callbackStarted)localStorage.removeItem("cq_payment_callback_active");
+    }catch{}
     let inFlight=false;
     let recoveryAttempts=0;
     let retryTimer=null;

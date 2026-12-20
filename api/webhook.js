@@ -249,17 +249,23 @@ export default async function handler(req, res) {
     }
 
     if (entitlementType === "premium") {
-      const { error: referralError } = await callSupabaseRpc(
-        "credit_referral_conversion_for_payment_v2",
-        {
-          p_provider_transaction_id: String(reference).trim(),
-          p_commission: 500,
+      try {
+        const { error: referralError } = await callSupabaseRpc(
+          "credit_referral_conversion_for_payment_v2",
+          {
+            p_provider_transaction_id: String(reference).trim(),
+            p_commission: 500,
+          }
+        );
+        if (referralError) {
+          console.error("[webhook] Referral commission credit deferred:", referralError);
+          // Ask Paystack to retry. The payment/entitlement RPC is idempotent,
+          // and the referral ledger prevents duplicate commission on replay.
+          return res.status(500).json({ error: "Referral commission processing deferred" });
         }
-      );
-      if (referralError) {
-        // Do not fail an already verified payment because partner accounting
-        // is temporarily unavailable. The unique payment ledger makes retry safe.
-        console.error("[webhook] Referral commission credit deferred:", referralError);
+      } catch (referralError) {
+        console.error("[webhook] Referral commission RPC unavailable:", referralError);
+        return res.status(500).json({ error: "Referral commission processing deferred" });
       }
     }
 

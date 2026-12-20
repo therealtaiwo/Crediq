@@ -31,10 +31,11 @@ function makeRes() {
   };
 }
 
-function makeReq({ method = "POST", body = {}, headers = {} } = {}) {
+function makeReq({ method = "POST", body = {}, rawBody, headers = {} } = {}) {
   return {
     method,
     body,
+    ...(rawBody !== undefined ? { rawBody: Buffer.from(rawBody) } : {}),
     headers: { "x-forwarded-for": `198.51.100.${Math.floor(Math.random() * 200) + 1}`, ...headers },
     socket: { remoteAddress: "198.51.100.10" },
   };
@@ -200,6 +201,20 @@ test("webhook rejects an invalid HMAC signature", async () => {
     assert.equal(res.statusCode, 401);
     assert.equal(res.body.error, "Invalid signature");
     assert.equal(fake.calls.some((c) => c.url.includes("/rpc/")), false);
+  } finally { fake.restore(); }
+});
+
+test("webhook verifies the exact raw request bytes instead of re-serialized JSON", async () => {
+  const rawBody = '{  "event" : "charge.success", "data" : ' +
+    JSON.stringify(successfulTransaction()) + '  }';
+  const event = JSON.parse(rawBody);
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY).update(rawBody).digest("hex");
+  const fake = installFetch();
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, rawBody, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.granted, true);
   } finally { fake.restore(); }
 });
 

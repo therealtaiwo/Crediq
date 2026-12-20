@@ -249,10 +249,18 @@ export default async function handler(req, res) {
     }
 
     if (entitlementType === "premium") {
-      await callSupabaseRpc("credit_referral_conversion_v1", {
-        p_learner_id: learnerId,
-        p_commission: 500,
-      }).catch(() => {});
+      const { error: referralError } = await callSupabaseRpc(
+        "credit_referral_conversion_for_payment_v2",
+        {
+          p_provider_transaction_id: String(reference).trim(),
+          p_commission: 500,
+        }
+      );
+      if (referralError) {
+        // Do not fail an already verified payment because partner accounting
+        // is temporarily unavailable. The unique payment ledger makes retry safe.
+        console.error("[webhook] Referral commission credit deferred:", referralError);
+      }
     }
 
     console.log(`[webhook] Entitlement (${entitlementType}) granted for learner ${learnerId}, ref: ${reference}`);

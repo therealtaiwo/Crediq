@@ -16,6 +16,8 @@ create index if not exists referral_commission_events_referral_idx
   on public.referral_commission_events (referral_id, created_at desc);
 
 alter table public.referral_commission_events enable row level security;
+revoke all on table public.referral_commission_events from public, anon, authenticated;
+grant all on table public.referral_commission_events to service_role;
 
 create or replace function public.credit_referral_conversion_for_payment_v2(
   p_provider_transaction_id text,

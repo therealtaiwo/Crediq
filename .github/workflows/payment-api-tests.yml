@@ -5,6 +5,7 @@ on:
     paths:
       - "api/**"
       - "tests/payment-api-handlers.test.js"
+      - "tests/create-subscription.test.js"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/payment-api-tests.yml"
@@ -14,6 +15,7 @@ on:
     paths:
       - "api/**"
       - "tests/payment-api-handlers.test.js"
+      - "tests/create-subscription.test.js"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/payment-api-tests.yml"

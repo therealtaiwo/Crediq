@@ -210,8 +210,19 @@ export default async function handler(req, res) {
   try {
     const learnerId = await findLearnerIdByEmailOrUid(uid, email);
     if (!learnerId) {
-      console.error("[webhook] Learner not found in Supabase for payment:", { uid, email, reference });
-      return res.status(200).json({ received: true, warning: "learner_not_found" });
+      // Do not acknowledge a paid transaction that cannot yet be mapped to a
+      // learner. Paystack retries non-2xx webhook deliveries; acknowledging 200
+      // here would permanently discard the activation attempt.
+      console.error("[webhook] Learner mapping unavailable; requesting Paystack retry:", {
+        hasUid: Boolean(uid),
+        hasEmail: Boolean(email),
+        reference,
+      });
+      return res.status(503).json({
+        received: false,
+        retryable: true,
+        error: "Learner mapping is temporarily unavailable; retry webhook delivery",
+      });
     }
 
     const startsAt = new Date().toISOString();

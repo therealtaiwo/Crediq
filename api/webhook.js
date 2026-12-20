@@ -185,8 +185,8 @@ export default async function handler(req, res) {
     premium_standard_combo: 90400,
     premium_pro_single: 100600,
     premium_pro_combo: 120900,
-    premium_single_monthly: 70100,
-    premium_combo_monthly: 90400,
+    premium_single_monthly: 79000,
+    premium_combo_monthly: 89000,
     profile_edit: 45000,
     subject_change: 45000,
   };

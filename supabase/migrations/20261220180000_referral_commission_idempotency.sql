@@ -212,6 +212,11 @@ where exists (
   select 1 from public.referral_attributions ra where ra.referral_id = r.id
 );
 
+-- Retire the legacy learner-id-only credit RPC: it has no payment idempotency key.
+revoke all on function public.credit_referral_conversion_v1(uuid, numeric) from public;
+revoke all on function public.credit_referral_conversion_v1(uuid, numeric) from anon, authenticated;
+grant execute on function public.credit_referral_conversion_v1(uuid, numeric) to service_role;
+
 revoke all on function public.credit_referral_conversion_for_payment_v2(text, numeric) from public;
 revoke all on function public.credit_referral_conversion_for_payment_v2(text, numeric) from anon, authenticated;
 grant execute on function public.credit_referral_conversion_for_payment_v2(text, numeric) to service_role;

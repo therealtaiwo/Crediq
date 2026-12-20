@@ -5,6 +5,7 @@ import {
   SUPABASE_SERVICE_ROLE_KEY,
 } from "./_lib/supabaseAdmin.js";
 import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/securityWatchdog.js";
+import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 const PURPOSE_CONFIG = {
   premium_monthly: {
@@ -87,9 +88,9 @@ export default async function handler(req, res) {
     return res.status(400).json({ verified: false, error: "Missing or invalid payment reference" });
   }
 
-  const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  const secretKey = getPaystackSecretKey();
   if (!secretKey) {
-    console.error("[verify-payment] PAYSTACK_SECRET_KEY not set");
+    console.error("[verify-payment] Paystack secret key for this deployment environment not set");
     return res.status(500).json({ verified: false, error: "Server payment configuration error" });
   }
 

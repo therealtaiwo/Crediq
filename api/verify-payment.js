@@ -82,14 +82,9 @@ export default async function handler(req, res) {
     return res.status(429).json({ verified: false, error: "Too many verification attempts. Please wait a few minutes." });
   }
 
-  const { reference, purpose = "premium_upgrade", examTrack = "JUPEB" } = req.body || {};
+  const { reference, purpose: requestedPurpose, examTrack = "JUPEB" } = req.body || {};
   if (!reference || typeof reference !== "string" || reference.trim().length < 5) {
     return res.status(400).json({ verified: false, error: "Missing or invalid payment reference" });
-  }
-
-  const purposeSpec = PURPOSE_CONFIG[purpose];
-  if (!purposeSpec) {
-    return res.status(400).json({ verified: false, error: "Unknown payment purpose. Please contact support with your payment reference." });
   }
 
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
@@ -123,6 +118,15 @@ export default async function handler(req, res) {
         error: tx?.gateway_response || data?.message || "Payment was not successful",
       });
     }
+
+    // Paystack's signed transaction metadata is the source of truth for the plan.
+    // The client-supplied purpose is only a fallback for legacy transactions without metadata.
+    const purpose = tx.metadata?.purpose || requestedPurpose || "premium_upgrade";
+    const purposeSpec = PURPOSE_CONFIG[purpose];
+    if (!purposeSpec) {
+      return res.status(400).json({ verified: false, error: "Unknown payment purpose. Please contact support with your payment reference." });
+    }
+    const verifiedExamTrack = tx.metadata?.examTrack || examTrack;
 
     // 3. Enforce exact kobo threshold & currency
     const paidKobo = Number(tx.amount) || 0;
@@ -190,7 +194,7 @@ export default async function handler(req, res) {
       purposeSpec.entitlementType === "premium"
         ? isMonthlyPass
           ? new Date(Date.now() + 31 * 86400000).toISOString()
-          : computeServerPremiumExpiryIso(examTrack)
+          : computeServerPremiumExpiryIso(verifiedExamTrack)
         : new Date(Date.now() + 24 * 3600 * 1000).toISOString();
 
     const { data: rpcResult, error: rpcError } = await callSupabaseRpc(
@@ -203,7 +207,7 @@ export default async function handler(req, res) {
         p_currency: currency,
         p_provider_payload: {
           purpose,
-          examTrack,
+          examTrack: verifiedExamTrack,
           paystack_id: tx.id,
           channel: tx.channel,
           paid_at: tx.paid_at,

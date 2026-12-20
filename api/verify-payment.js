@@ -231,10 +231,18 @@ export default async function handler(req, res) {
 
     // 6. Credit ambassador referral conversion on premium upgrade (non-blocking)
     if (purposeSpec.entitlementType === "premium") {
-      await callSupabaseRpc("credit_referral_conversion_v1", {
-        p_learner_id: user.id,
-        p_commission: 500,
-      }).catch(() => {});
+      const { error: referralError } = await callSupabaseRpc(
+        "credit_referral_conversion_for_payment_v2",
+        {
+          p_provider_transaction_id: reference.trim(),
+          p_commission: 500,
+        }
+      );
+      if (referralError) {
+        // Payment is already verified; referral accounting can be retried safely
+        // without risking a duplicate commission for this payment.
+        console.error("[verify-payment] Referral commission credit deferred:", referralError);
+      }
     }
 
     return res.status(200).json({

@@ -140,7 +140,7 @@ export async function reportSecurityEvent({
           headers: {
             "Content-Type": "application/json",
             apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY}`,
+            Authorization: `Bearer ${serviceRoleKey || SUPABASE_ANON_KEY}`,
           },
           body: JSON.stringify({
             event_name: `security_${String(eventType).slice(0, 60)}`,
@@ -172,7 +172,8 @@ export async function reportSecurityEvent({
  * Runs silently when everything is clean; pages CrediQ Monitor Telegram only if anomalies are found.
  */
 export async function runSilentAbuseAudit(req = null) {
-  if (!SUPABASE_SERVICE_ROLE_KEY || !SUPABASE_URL) {
+  const serviceRoleKey = getSupabaseServiceRoleKey();
+  if (!serviceRoleKey || !SUPABASE_URL) {
     return { skipped: true, reason: "missing_service_key" };
   }
 

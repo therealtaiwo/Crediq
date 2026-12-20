@@ -230,8 +230,39 @@ export default async function handler(req, res) {
   const minRequired = minimumAmounts[purpose];
 
   if (!reference || currency !== "NGN" || !minRequired || amount < minRequired) {
-    console.warn("[webhook] Payment below minimum threshold or invalid:", { reference, amount, currency, purpose, minRequired });
-    return res.status(200).json({ received: true, skipped: "amount_below_threshold_or_unknown_purpose" });
+    console.warn("[webhook] Payment below minimum threshold or invalid:", {
+      hasReference: Boolean(reference),
+      amount,
+      currency,
+      purpose,
+      minRequired: minRequired || null,
+    });
+
+    // Paystack will not retry a permanently invalid/unknown transaction forever.
+    // Persist it in the existing security-event ledger and page the founder so a
+    // genuine paid-but-unmapped transaction is visible for manual reconciliation.
+    await reportSecurityEvent({
+      req,
+      eventType: "paystack_payment_reconciliation_required",
+      severity: "high",
+      endpoint: "/api/webhook",
+      actorEmail: email || null,
+      summary: "Paystack reported a successful charge that CrediQ could not safely map to a supported purchase. Review the transaction in Paystack and reconcile it manually.",
+      metadata: {
+        reference: reference ? String(reference).slice(0, 120) : null,
+        amountKobo: amount,
+        currency,
+        purpose: String(purpose || "").slice(0, 80),
+        minimumRequiredKobo: minRequired || null,
+        hasUid: Boolean(uid),
+      },
+      notifyTelegram: true,
+    });
+
+    return res.status(200).json({
+      received: true,
+      skipped: "manual_reconciliation_required",
+    });
   }
 
   try {

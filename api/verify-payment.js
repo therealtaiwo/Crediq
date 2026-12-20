@@ -110,13 +110,31 @@ export default async function handler(req, res) {
       }
     );
 
-    const data = await paystackRes.json();
+    const data = await paystackRes.json().catch(() => ({}));
     const tx = data?.data;
+
+    if (!paystackRes.ok) {
+      console.error("[verify-payment] Paystack verification unavailable:", paystackRes.status, data?.message);
+      return res.status(502).json({
+        verified: false,
+        code: "PAYSTACK_UNAVAILABLE",
+        error: "Paystack is temporarily unavailable. Verification will be retried.",
+      });
+    }
+
+    if (tx?.status === "pending" || tx?.status === "ongoing" || tx?.status === "processing") {
+      return res.status(202).json({
+        verified: false,
+        code: "PAYMENT_PENDING",
+        error: "Paystack has not completed processing this payment yet.",
+      });
+    }
 
     if (!data?.status || !tx || tx.status !== "success") {
       return res.status(400).json({
         verified: false,
-        error: tx?.gateway_response || data?.message || "Payment was not successful",
+        code: "PAYMENT_NOT_SUCCESSFUL",
+        error: tx?.gateway_response || data?.message || "Paystack has not confirmed a successful payment",
       });
     }
 
@@ -224,9 +242,10 @@ export default async function handler(req, res) {
 
     if (rpcError) {
       console.error("[verify-payment] RPC error:", rpcError);
-      return res.status(400).json({
+      return res.status(503).json({
         verified: false,
-        error: rpcError.message || "Could not record payment entitlement",
+        code: "ENTITLEMENT_GRANT_RETRYABLE",
+        error: "Payment was verified, but CrediQ could not activate the entitlement yet. Please retry shortly.",
       });
     }
 

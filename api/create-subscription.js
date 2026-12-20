@@ -4,6 +4,7 @@
 // plus optional auto-recurring Paystack Plans when PAYSTACK_PLAN_* env vars are set.
 
 import { verifySupabaseBearerToken } from "./_lib/supabaseAdmin.js";
+import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 const VALID_PLANS = {
   premium_standard_single: { amountKobo: 70100, isCombo: false, oneTime: false }, // ₦690 + ₦11 fee
@@ -21,9 +22,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = getPaystackSecretKey();
   if (!secret) {
-    return res.status(500).json({ error: "Missing PAYSTACK_SECRET_KEY" });
+    return res.status(500).json({ error: "Missing Paystack secret key for this deployment environment" });
   }
 
   const { user, error: authErr } = await verifySupabaseBearerToken(req);

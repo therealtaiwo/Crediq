@@ -179,11 +179,22 @@ export default async function handler(req, res) {
   const isRecurringPlanCharge = Boolean(tx.plan || tx.plan_object?.plan_code);
   const purpose = tx.metadata?.purpose || (amount >= 65000 ? "premium_upgrade" : "profile_edit");
   const examTrack = tx.metadata?.examTrack || "JUPEB";
+  const minimumAmounts = {
+    premium_upgrade: 70100,
+    premium_standard_single: 70100,
+    premium_standard_combo: 90400,
+    premium_pro_single: 100600,
+    premium_pro_combo: 120900,
+    premium_single_monthly: 70100,
+    premium_combo_monthly: 90400,
+    profile_edit: 45000,
+    subject_change: 45000,
+  };
+  const minRequired = minimumAmounts[purpose];
 
-  const minRequired = purpose === "profile_edit" ? 50000 : 65000;
-  if (!reference || currency !== "NGN" || amount < minRequired) {
-    console.warn("[webhook] Payment below minimum threshold or invalid:", { reference, amount, currency });
-    return res.status(200).json({ received: true, skipped: "amount_below_threshold" });
+  if (!reference || currency !== "NGN" || !minRequired || amount < minRequired) {
+    console.warn("[webhook] Payment below minimum threshold or invalid:", { reference, amount, currency, purpose, minRequired });
+    return res.status(200).json({ received: true, skipped: "amount_below_threshold_or_unknown_purpose" });
   }
 
   try {
@@ -194,8 +205,11 @@ export default async function handler(req, res) {
     }
 
     const startsAt = new Date().toISOString();
-    const entitlementType = purpose === "profile_edit" ? "profile_edit" : "premium";
-    const isMonthlyPass = isRecurringPlanCharge || (amount >= 65000 && amount < 200000);
+    const entitlementType =
+      purpose === "profile_edit" ? "profile_edit" :
+      purpose === "subject_change" ? "subject_change" : "premium";
+    const isMonthlyPass = entitlementType === "premium" &&
+      (isRecurringPlanCharge || (amount >= 70000 && amount < 200000));
     const expiresAt =
       entitlementType === "premium"
         ? isMonthlyPass

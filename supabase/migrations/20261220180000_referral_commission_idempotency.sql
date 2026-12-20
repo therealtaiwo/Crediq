@@ -15,6 +15,25 @@ create table if not exists public.referral_commission_events (
 create index if not exists referral_commission_events_referral_idx
   on public.referral_commission_events (referral_id, created_at desc);
 
+insert into public.referral_attributions (
+  referral_id, referred_learner_id, attributed_at, provenance
+)
+select
+  r.id,
+  lp.id,
+  coalesce(lp.created_at, now()),
+  jsonb_build_object(
+    'source', 'legacy_referred_by_backfill',
+    'referral_code', upper(btrim(lp.referred_by))
+  )
+from public.learner_profiles lp
+join public.referrals r
+  on upper(btrim(r.referral_code)) = upper(btrim(lp.referred_by))
+where lp.referred_by is not null
+  and btrim(lp.referred_by) <> ''
+  and r.referrer_learner_id <> lp.id
+on conflict (referred_learner_id) do nothing;
+
 alter table public.referral_commission_events enable row level security;
 revoke all on table public.referral_commission_events from public, anon, authenticated;
 grant all on table public.referral_commission_events to service_role;

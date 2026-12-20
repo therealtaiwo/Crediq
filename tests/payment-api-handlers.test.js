@@ -85,6 +85,28 @@ function installFetch({ authStatus = 200, tx = successfulTransaction(), rpc = {}
   };
 }
 
+test("verification reports safe diagnostics when the Supabase service-role key is missing", async () => {
+  const original = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const fake = installFetch();
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({
+      body: { reference: "harness-ref-0001" },
+      headers: { authorization: "Bearer fake-jwt" },
+    }), res);
+    assert.equal(res.statusCode, 500);
+    assert.equal(res.body.code, "SUPABASE_SERVICE_ROLE_KEY_MISSING");
+    assert.equal(res.body.diagnostics.serviceRoleKeyConfigured, false);
+    assert.equal(res.body.diagnostics.vercelEnvironment, process.env.VERCEL_ENV || "unknown");
+    assert.equal(fake.calls.some((c) => c.url.includes("api.paystack.co")), false);
+  } finally {
+    fake.restore();
+    if (original === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = original;
+  }
+});
+
 test("verification rejects unauthenticated requests before contacting Paystack", async () => {
   const fake = installFetch({ authStatus: 401 });
   try {

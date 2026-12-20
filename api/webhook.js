@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import {
   SUPABASE_URL,
-  SUPABASE_SERVICE_ROLE_KEY,
+  getSupabaseServiceRoleKey,
   callSupabaseRpc,
   computeServerPremiumExpiryIso,
 } from "./_lib/supabaseAdmin.js";
@@ -9,10 +9,11 @@ import { reportSecurityEvent } from "./_lib/securityWatchdog.js";
 import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 async function findLearnerIdByEmailOrUid(uid, email) {
-  if (!SUPABASE_SERVICE_ROLE_KEY) return uid || null;
+  const serviceRoleKey = getSupabaseServiceRoleKey();
+  if (!serviceRoleKey) return uid || null;
   const headers = {
-    apikey: SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+    apikey: serviceRoleKey,
+    Authorization: `Bearer ${serviceRoleKey}`,
   };
 
   if (uid) {
@@ -48,9 +49,15 @@ export default async function handler(req, res) {
   }
 
   const secret = getPaystackSecretKey();
+  const serviceRoleKey = getSupabaseServiceRoleKey();
   if (!secret) {
     console.error("[webhook] Paystack secret key for this deployment environment not set");
     return res.status(500).json({ error: "Server configuration error" });
+  }
+
+  if (!serviceRoleKey) {
+    console.error("[webhook] Supabase service-role key is missing for this deployment environment");
+    return res.status(500).json({ error: "Supabase entitlement configuration unavailable" });
   }
 
   // 1. Verify HMAC-SHA512 signature from Paystack
@@ -103,10 +110,10 @@ export default async function handler(req, res) {
     const customerEmail = refData.customer?.email || refData.transaction?.customer?.email || null;
     const refundAmountNgn = Math.round((Number(refData.amount) || 0) / 100);
 
-    if (txRef && SUPABASE_SERVICE_ROLE_KEY) {
+    if (txRef && serviceRoleKey) {
       const sbHdrs = {
-        apikey: SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
         "Content-Type": "application/json",
       };
       // 1. Mark payment row as 'refunded' (automatically cancels partner commission on this payment!)

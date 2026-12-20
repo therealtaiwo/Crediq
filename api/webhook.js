@@ -118,13 +118,15 @@ export default async function handler(req, res) {
         }
       ).catch(() => null);
       const updatedRows = payPatch?.ok ? await payPatch.json().catch(() => []) : [];
-      const learnerId = updatedRows?.[0]?.learner_id || null;
+      const paymentId = updatedRows?.[0]?.id || null;
 
-      // 2. Revoke the active premium entitlement tied to this refunded reference (or learner if no other paid receipt)
-      if (learnerId) {
+      // 2. Revoke only the entitlement created by this refunded payment.
+      // Never revoke every active Premium entitlement for the learner: they may
+      // have other valid purchases that must remain active.
+      if (paymentId) {
         await fetch(
-          `${SUPABASE_URL}/rest/v1/entitlements?learner_id=eq.${encodeURIComponent(
-            learnerId
+          `${SUPABASE_URL}/rest/v1/entitlements?payment_id=eq.${encodeURIComponent(
+            paymentId
           )}&entitlement_type=eq.premium&status=eq.active`,
           {
             method: "PATCH",

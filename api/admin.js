@@ -627,7 +627,7 @@ export default async function handler(req, res) {
       if (action === "verify_paystack_ref") {
         const { reference, email } = body;
         if (!reference) return res.status(400).json({ error: "Missing Paystack reference" });
-        const secret = process.env.PAYSTACK_SECRET_KEY;
+        const secret = getPaystackSecretKey();
         if (!secret) return res.status(500).json({ error: "Paystack secret key for this deployment environment not configured" });
 
         const psRes = await fetch(

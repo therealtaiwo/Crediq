@@ -15153,8 +15153,11 @@ export default function App() {
         return{success:true,premiumExpiry:data.premiumExpiry};
       }
       const error=data?.code||data?.error||"payment-not-confirmed";
+      // A missing server secret is a deployment configuration issue, not a
+      // transient payment state. Retrying cannot fix it and can trip the limiter.
+      const configurationError=data?.code==="SUPABASE_SERVICE_ROLE_KEY_MISSING";
       // A 429 is an explicit instruction to stop. Do not retry it automatically.
-      const retryable=res.status===202||res.status===408||res.status>=500;
+      const retryable=!configurationError&&(res.status===202||res.status===408||res.status>=500);
       return{success:false,error,retryable};
     }catch(e){
       console.error("API verify request failed:",e);

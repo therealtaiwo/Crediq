@@ -42,7 +42,7 @@ jobs:
             const report = JSON.parse(fs.readFileSync("/tmp/npm-audit-production.json", "utf8"));
             console.log("Production dependency audit:", JSON.stringify(report.metadata?.vulnerabilities || {}));
             for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
-              console.log(JSON.stringify({ name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable, via: item.via.map(v => typeof v === "string" ? v : ({ title: v.title, url: v.url, range: v.range })) }));
+              console.log(JSON.stringify({ name, severity: item.severity, range: item.range, isDirect: item.isDirect, effects: item.effects, nodes: item.nodes, fixAvailable: item.fixAvailable, via: item.via.map(v => typeof v === "string" ? v : ({ title: v.title, url: v.url, range: v.range })) }));
             }
           '
       - name: Audit all dependencies

@@ -1,4 +1,25 @@
 import crypto from "crypto";
+
+// Disable Vercel Pages API body parsing so Paystack signatures are checked
+// against the exact bytes Paystack sent, not JSON.stringify(parsedBody).
+export const config = { api: { bodyParser: false } };
+
+async function readRawBody(req) {
+  if (Buffer.isBuffer(req.rawBody)) return req.rawBody;
+  if (typeof req.rawBody === "string") return Buffer.from(req.rawBody);
+  if (Buffer.isBuffer(req.body)) return req.body;
+  if (typeof req.body === "string") return Buffer.from(req.body);
+  if (req && typeof req[Symbol.asyncIterator] === "function") {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    return Buffer.concat(chunks);
+  }
+  // Test harness / non-Vercel adapters only. Production Vercel requests use
+  // the raw stream because bodyParser is disabled above.
+  if (req.body && typeof req.body === "object") return Buffer.from(JSON.stringify(req.body));
+  return Buffer.alloc(0);
+}
+
 import {
   SUPABASE_URL,
   getSupabaseServiceRoleKey,
@@ -60,26 +81,32 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Supabase entitlement configuration unavailable" });
   }
 
-  // 1. Verify HMAC-SHA512 signature from Paystack
-  const hash = crypto
-    .createHmac("sha512", secret)
-    .update(JSON.stringify(req.body))
-    .digest("hex");
-
-  if (hash !== req.headers["x-paystack-signature"]) {
-    console.warn("[webhook] Invalid Paystack signature");
+  // 1. Verify HMAC-SHA512 against the exact raw bytes from Paystack.
+  let rawBody;
+  let event;
+  try {
+    rawBody = await readRawBody(req);
+    const signature = String(req.headers["x-paystack-signature"] || "").trim();
+    const expected = crypto.createHmac("sha512", secret).update(rawBody).digest();
+    const supplied = /^[a-f0-9]{128}$/i.test(signature)
+      ? Buffer.from(signature, "hex")
+      : Buffer.alloc(0);
+    const valid = supplied.length === expected.length &&
+      crypto.timingSafeEqual(expected, supplied);
+    if (!valid) throw new Error("invalid_signature");
+    event = JSON.parse(rawBody.toString("utf8"));
+  } catch {
+    console.warn("[webhook] Invalid Paystack signature or malformed raw payload");
     await reportSecurityEvent({
       req,
       eventType: "forged_paystack_webhook",
       severity: "critical",
       endpoint: "/api/webhook",
-      summary: "Forged Paystack webhook rejected (invalid HMAC-SHA512 signature).",
-      metadata: { event: req.body?.event || null },
+      summary: "Paystack webhook rejected because its raw-body signature or payload was invalid.",
+      metadata: {},
     });
     return res.status(401).json({ error: "Invalid signature" });
   }
-
-  const event = req.body;
   const eventName = event?.event || "";
 
   // Handle recurring Paystack subscription lifecycle events cleanly

@@ -15130,32 +15130,41 @@ export default function App() {
   // ── Fail-Closed Server-Side Paystack Verification & Entitlement Grant ─────
   const verifyAndActivatePremium=async(reference,purposeOverride="premium_upgrade")=>{
     if(!reference||reference==="unknown"||reference==="null"){
-      return{success:false,error:"no-ref"};
+      return{success:false,error:"no-ref",retryable:false};
     }
-    try{
-      const {data:{session}}=await supabase.auth.getSession();
-      const token=session?.access_token||"";
-      const res=await fetch("/api/verify-payment",{
-        method:"POST",
-        headers:{
-          "Content-Type":"application/json",
-          "Authorization":`Bearer ${token}`,
-        },
-        body:JSON.stringify({
-          reference,
-          purpose:purposeOverride||"premium_upgrade",
-          examTrack:user?.examTrack||"JUPEB",
-        })
-      });
-      const data=await res.json();
-      if(res.ok&&data?.verified){
-        return{success:true,premiumExpiry:data.premiumExpiry};
+    const delays=[0,1200,2400,4000];
+    let lastError="verification-unavailable";
+    for(let attempt=0;attempt<delays.length;attempt++){
+      if(delays[attempt])await new Promise(resolve=>setTimeout(resolve,delays[attempt]));
+      try{
+        const {data:{session}}=await supabase.auth.getSession();
+        const token=session?.access_token||"";
+        if(!token)return{success:false,error:"authentication-required",retryable:false};
+        const res=await fetch("/api/verify-payment",{
+          method:"POST",
+          headers:{
+            "Content-Type":"application/json",
+            "Authorization":`Bearer ${token}`,
+          },
+          body:JSON.stringify({
+            reference,
+            purpose:purposeOverride||"premium_upgrade",
+            examTrack:user?.examTrack||"JUPEB",
+          })
+        });
+        const data=await res.json().catch(()=>({}));
+        if(res.ok&&data?.verified){
+          return{success:true,premiumExpiry:data.premiumExpiry};
+        }
+        lastError=data?.code||data?.error||"payment-not-confirmed";
+        const retryable=res.status===202||res.status===408||res.status===429||res.status>=500;
+        if(!retryable)return{success:false,error:lastError,retryable:false};
+      }catch(e){
+        console.error("API verify attempt failed:",e);
+        lastError="verification-unavailable";
       }
-      return{success:false,error:data?.error||"payment-not-confirmed"};
-    }catch(e){
-      console.error("API verify failed (fail-closed):",e);
-      return{success:false,error:"verification-unavailable"};
     }
+    return{success:false,error:lastError,retryable:true};
   };
 
   // ── Layer 3: manual verify from Profile screen ─────────────────────────────
@@ -15232,7 +15241,12 @@ export default function App() {
           show("Welcome to CrediQ Pass! Full access unlocked.","success");
         }else{
           localStorage.setItem("cq_pending_ref",cbRef);
-          show(`Payment received! Go to Profile → CrediQ Pass → tap "Verify Reference". Ref: ${cbRef}`,"error");
+          if(result.retryable){
+            show("Your payment is still being confirmed. CrediQ will keep checking and unlock your Pass automatically once verification completes.","info",7000);
+          }else{
+            console.error("[payment] Automatic activation needs attention:",result.error,cbRef);
+            show("We couldn't finish activating your CrediQ Pass automatically. Your reference has been saved; please contact support if this doesn't resolve shortly.","error",7000);
+          }
         }
       })();
     }catch{}

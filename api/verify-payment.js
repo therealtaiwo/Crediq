@@ -2,7 +2,7 @@ import {
   verifySupabaseBearerToken,
   callSupabaseRpc,
   computeServerPremiumExpiryIso,
-  SUPABASE_SERVICE_ROLE_KEY,
+  getSupabaseServiceRoleKey,
 } from "./_lib/supabaseAdmin.js";
 import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/securityWatchdog.js";
 import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
@@ -94,12 +94,19 @@ export default async function handler(req, res) {
     return res.status(500).json({ verified: false, error: "Server payment configuration error" });
   }
 
-  if (!SUPABASE_SERVICE_ROLE_KEY) {
+  const serviceRoleKey = getSupabaseServiceRoleKey();
+  if (!serviceRoleKey) {
     console.error("[verify-payment] SUPABASE_SERVICE_ROLE_KEY not set");
     return res.status(500).json({
       verified: false,
       code: "SUPABASE_SERVICE_ROLE_KEY_MISSING",
       error: "Server entitlement configuration error",
+      diagnostics: {
+        vercelEnvironment: process.env.VERCEL_ENV || "unknown",
+        serviceRoleKeyConfigured: false,
+        acceptedVariableNames: ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_KEY"],
+        supabaseUrlConfigured: Boolean(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL),
+      },
     });
   }
 

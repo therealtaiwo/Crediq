@@ -15150,8 +15150,10 @@ export default function App() {
       show("No payment reference found. Contact support on WhatsApp.","error");
       return;
     }
+    let savedPurpose="premium_standard_single";
+    try{savedPurpose=localStorage.getItem("cq_pending_purpose")||savedPurpose;}catch{}
     show("Verifying payment…","info");
-    const result=await verifyAndActivatePremium(reference);
+    const result=await verifyAndActivatePremium(reference,savedPurpose);
     if(result.success){
       try{
         const {data:{session}}=await supabase.auth.getSession();
@@ -15160,6 +15162,7 @@ export default function App() {
         setUser(nextUser);UserCache.set(nextUser);
       }catch{setUser(u=>({...u,isPremium:true}));}
       localStorage.removeItem("cq_pending_ref");
+      localStorage.removeItem("cq_pending_purpose");
       show("CrediQ Pass activated! Full access unlocked.","success");
     }else if(result.error==="payment-not-confirmed"){
       show("Payment couldn't be confirmed with Paystack. Send your receipt to support on WhatsApp.","error");

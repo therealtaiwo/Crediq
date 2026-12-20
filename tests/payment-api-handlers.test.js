@@ -142,8 +142,21 @@ test("verification does not report success when the payment entitlement RPC fail
   try {
     const res = makeRes();
     await verifyPayment(makeReq({ body: { reference: "harness-ref-0001" }, headers: { authorization: "Bearer fake-jwt" } }), res);
-    assert.equal(res.statusCode, 400);
+    assert.equal(res.statusCode, 503);
     assert.equal(res.body.verified, false);
+    assert.equal(res.body.code, "ENTITLEMENT_GRANT_RETRYABLE");
+  } finally { fake.restore(); }
+});
+
+test("pending Paystack transaction is returned as retryable, not a permanent failure", async () => {
+  const fake = installFetch({ tx: successfulTransaction({ status: "pending" }) });
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({ body: { reference: "harness-ref-0001" }, headers: { authorization: "Bearer fake-jwt" } }), res);
+    assert.equal(res.statusCode, 202);
+    assert.equal(res.body.verified, false);
+    assert.equal(res.body.code, "PAYMENT_PENDING");
+    assert.equal(fake.calls.some((c) => c.url.endsWith("/rpc/record_verified_payment_and_grant_entitlement")), false);
   } finally { fake.restore(); }
 });
 

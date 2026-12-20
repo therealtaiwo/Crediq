@@ -6,6 +6,7 @@ import {
   computeServerPremiumExpiryIso,
 } from "./_lib/supabaseAdmin.js";
 import { reportSecurityEvent } from "./_lib/securityWatchdog.js";
+import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 async function findLearnerIdByEmailOrUid(uid, email) {
   if (!SUPABASE_SERVICE_ROLE_KEY) return uid || null;
@@ -46,9 +47,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = getPaystackSecretKey();
   if (!secret) {
-    console.error("[webhook] PAYSTACK_SECRET_KEY not set");
+    console.error("[webhook] Paystack secret key for this deployment environment not set");
     return res.status(500).json({ error: "Server configuration error" });
   }
 

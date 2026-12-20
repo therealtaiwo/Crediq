@@ -15155,6 +15155,17 @@ export default function App() {
     show("Verifying payment…","info");
     const result=await verifyAndActivatePremium(reference,savedPurpose);
     if(result.success){
+      if(savedPurpose==="subject_change"){
+        try{await supabase.auth.updateUser({data:{subject_change_credit:true}});}catch{}
+        localStorage.removeItem("cq_pending_ref");
+        localStorage.removeItem("cq_pending_purpose");
+        setShowSubjectFeeModal(false);
+        isSubjectEditFlowRef.current=true;
+        setOnboardStartWithWelcome(false);
+        setScreen("onboard");
+        show("₦450 confirmed! Choose your new subjects now.","success");
+        return;
+      }
       try{
         const {data:{session}}=await supabase.auth.getSession();
         const freshUser=session?.user?await loadLearnerFullState(session.user):null;

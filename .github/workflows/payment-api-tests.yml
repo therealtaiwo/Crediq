@@ -34,5 +34,27 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Audit production dependencies
+        run: |
+          npm audit --omit=dev --json > /tmp/npm-audit-production.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync("/tmp/npm-audit-production.json", "utf8"));
+            console.log("Production dependency audit:", JSON.stringify(report.metadata?.vulnerabilities || {}));
+            for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+              console.log(JSON.stringify({ name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable, via: item.via.map(v => typeof v === "string" ? v : ({ title: v.title, url: v.url, range: v.range })) }));
+            }
+          '
+      - name: Audit all dependencies
+        run: |
+          npm audit --json > /tmp/npm-audit-all.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync("/tmp/npm-audit-all.json", "utf8"));
+            console.log("Full dependency audit:", JSON.stringify(report.metadata?.vulnerabilities || {}));
+            for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+              console.log(JSON.stringify({ name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable, via: item.via.map(v => typeof v === "string" ? v : ({ title: v.title, url: v.url, range: v.range })) }));
+            }
+          '
       - name: Run mocked payment API tests
         run: npm run test:payments

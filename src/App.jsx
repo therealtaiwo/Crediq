@@ -15,6 +15,20 @@ import {
 // to eliminate ~450KB of unused SDK code while preserving legacy screens intact.
 const auth = { currentUser: null };
 const db = null;
+
+// Capture tracked referral links before the auth screen reads cq_ref.
+// AuthNewScreen consumes this value from localStorage after signup/email verification.
+if (typeof window !== "undefined") {
+  try {
+    const incomingRef = new URLSearchParams(window.location.search || "").get("ref");
+    if (incomingRef && incomingRef.trim()) {
+      const cleanRef = incomingRef.trim().toUpperCase();
+      window.localStorage.setItem("cq_ref", cleanRef);
+      window.sessionStorage?.setItem("cq_ref", cleanRef);
+    }
+  } catch {}
+}
+
 const track = (event, props = {}) => {
   try {
     if (typeof window === "undefined") return;
@@ -10023,7 +10037,7 @@ function AmbassadorScreen({user,onBack}) {
   const [loading,setLoading]=useState(true);
   const [leaderboard]=useState([]);
   const [ambClicks,setAmbClicks]=useState(0);
-  const referralLink=`https://credi-q.vercel.app?ref=${user?.referralCode||""}`;
+  const referralLink=`https://crediq.com.ng/?ref=${user?.referralCode||""}`;
 
   useEffect(()=>{
     if(!user?.referralCode&&!user?.uid)return;
@@ -10833,7 +10847,7 @@ function FounderDashboardScreen({onBack,T,showToast}){
       await updateDoc(doc(db,"users",targetUser.id),{isAmbassador:true});
       setAllUsers(prev=>prev.map(u=>u.id===targetUser.id?{...u,isAmbassador:true}:u));
       setSelectedUser(u=>({...u,isAmbassador:true}));
-      const link=`https://credi-q.vercel.app?ref=${code}`;
+      const link=`https://crediq.com.ng/?ref=${code}`;
       navigator.clipboard?.writeText(link).catch(()=>{});
       showToast?.(`${targetUser.name||code} is now an ambassador · link copied`,"success");
       load(true);
@@ -10842,7 +10856,7 @@ function FounderDashboardScreen({onBack,T,showToast}){
   };
 
   const copyAmbassadorLink=code=>{
-    const link=`https://credi-q.vercel.app?ref=${code}`;
+    const link=`https://crediq.com.ng/?ref=${code}`;
     navigator.clipboard?.writeText(link).then(()=>showToast?.("Link copied!","success")).catch(()=>showToast?.("Couldn't copy","error"));
   };
 

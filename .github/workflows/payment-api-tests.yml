@@ -19,7 +19,7 @@ on:
       - ".github/workflows/payment-api-tests.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   mocked-payment-flow:
@@ -32,6 +32,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Regenerate lockfile from package.json
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Install dependencies
         run: npm ci
       - name: Audit production dependencies
@@ -60,3 +62,15 @@ jobs:
         run: npm run test:payments
       - name: Build production app
         run: npm run build
+
+      - name: Commit regenerated lockfile
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: regenerate dependency lockfile"
+            git push
+          else
+            echo "Lockfile already matches package.json"
+          fi

@@ -96,7 +96,11 @@ export default async function handler(req, res) {
 
   if (!SUPABASE_SERVICE_ROLE_KEY) {
     console.error("[verify-payment] SUPABASE_SERVICE_ROLE_KEY not set");
-    return res.status(500).json({ verified: false, error: "Server entitlement configuration error" });
+    return res.status(500).json({
+      verified: false,
+      code: "SUPABASE_SERVICE_ROLE_KEY_MISSING",
+      error: "Server entitlement configuration error",
+    });
   }
 
   try {

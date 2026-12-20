@@ -58,3 +58,5 @@ jobs:
           '
       - name: Run mocked payment API tests
         run: npm run test:payments
+      - name: Build production app
+        run: npm run build

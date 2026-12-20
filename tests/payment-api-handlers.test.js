@@ -212,3 +212,67 @@ test("webhook returns retryable failure when payment entitlement recording fails
     assert.equal(res.body.error, "Database entitlement grant failed");
   } finally { fake.restore(); }
 });
+
+test("subject-change payment grants only a temporary subject_change entitlement, never Premium", async () => {
+  let recordedArgs;
+  const fake = installFetch({
+    tx: successfulTransaction({
+      amount: 45000,
+      metadata: { uid: USER.id, purpose: "subject_change", examTrack: "JAMB" },
+    }),
+    onRequest(call) {
+      if (call.url.endsWith("/rpc/record_verified_payment_and_grant_entitlement")) {
+        recordedArgs = JSON.parse(call.options.body);
+      }
+    },
+  });
+  try {
+    const before = Date.now();
+    const res = makeRes();
+    await verifyPayment(makeReq({
+      body: { reference: "subject-change-ref-01", purpose: "premium_single_monthly" },
+      headers: { authorization: "Bearer fake-jwt" },
+    }), res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.verified, true);
+    assert.equal(res.body.purpose, "subject_change");
+    assert.equal(recordedArgs.p_entitlement_type, "subject_change");
+    assert.equal(recordedArgs.p_amount, 450);
+    assert.equal(fake.calls.some((c) => c.url.endsWith("/rpc/credit_referral_conversion_for_payment_v2")), false);
+    const expiry = Date.parse(recordedArgs.p_expires_at);
+    assert.ok(expiry >= before + 23 * 60 * 60 * 1000);
+    assert.ok(expiry <= Date.now() + 25 * 60 * 60 * 1000);
+  } finally { fake.restore(); }
+});
+
+test("replaying the same successful webhook reference repeats the idempotent RPC keys", async () => {
+  const event = { event: "charge.success", data: successfulTransaction({ reference: "duplicate-webhook-ref-01" }) };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY).update(JSON.stringify(event)).digest("hex");
+  const rpcCalls = [];
+  const fake = installFetch({
+    onRequest(call) {
+      if (call.url.includes("/rest/v1/rpc/")) {
+        rpcCalls.push({ name: call.url.split("/").pop(), args: JSON.parse(call.options.body) });
+      }
+    },
+  });
+  try {
+    const first = makeRes();
+    const second = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), first);
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), second);
+
+    assert.equal(first.statusCode, 200);
+    assert.equal(second.statusCode, 200);
+    assert.equal(first.body.granted, true);
+    assert.equal(second.body.granted, true);
+    const paymentCalls = rpcCalls.filter((c) => c.name === "record_verified_payment_and_grant_entitlement");
+    const commissionCalls = rpcCalls.filter((c) => c.name === "credit_referral_conversion_for_payment_v2");
+    assert.equal(paymentCalls.length, 2);
+    assert.equal(commissionCalls.length, 2);
+    assert.ok(paymentCalls.every((c) => c.args.p_provider_transaction_id === "duplicate-webhook-ref-01"));
+    assert.ok(commissionCalls.every((c) => c.args.p_provider_transaction_id === "duplicate-webhook-ref-01"));
+  } finally { fake.restore(); }
+});
+

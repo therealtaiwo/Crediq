@@ -31,6 +31,7 @@ as $function$
 declare
   v_payment public.payments%rowtype;
   v_referral_id uuid;
+  v_referrer_id uuid;
   v_event_id uuid;
   v_commission numeric := greatest(coalesce(p_commission, 500), 0);
 begin
@@ -72,16 +73,53 @@ begin
   limit 1;
 
   if v_referral_id is null then
-    select r.id
-      into v_referral_id
-    from public.learner_profiles lp
-    join public.referrals r
-      on upper(btrim(r.referral_code)) = upper(btrim(lp.referred_by))
-    where lp.id = v_payment.learner_id
+    select owner.id
+      into v_referrer_id
+    from public.learner_profiles learner
+    join public.learner_profiles owner
+      on upper(btrim(owner.referral_code)) = upper(btrim(learner.referred_by))
+    where learner.id = v_payment.learner_id
+      and owner.id <> learner.id
     limit 1;
+
+    if v_referrer_id is not null then
+      -- Older student referral codes existed only on learner_profiles.
+      -- Materialize the legacy owner as a student-ambassador referral record.
+      insert into public.referrals (
+        referral_code, referrer_learner_id, partner_name,
+        partner_type, partner_email, commission_rate, is_active
+      )
+      select
+        upper(btrim(owner.referral_code)),
+        owner.id,
+        coalesce(nullif(btrim(owner.display_name), ''), upper(btrim(owner.referral_code))),
+        'student_ambassador',
+        null,
+        20,
+        true
+      from public.learner_profiles owner
+      where owner.id = v_referrer_id
+      on conflict (referral_code) do nothing;
+
+      select r.id
+        into v_referral_id
+      from public.referrals r
+      join public.learner_profiles owner
+        on owner.id = v_referrer_id
+       and upper(btrim(r.referral_code)) = upper(btrim(owner.referral_code))
+      limit 1;
+    end if;
   end if;
 
   if v_referral_id is null then
+    return query select false, null::uuid;
+    return;
+  end if;
+
+  if exists (
+    select 1 from public.referrals r
+    where r.id = v_referral_id and coalesce(r.is_active, true) = false
+  ) then
     return query select false, null::uuid;
     return;
   end if;
@@ -110,6 +148,69 @@ begin
   return query select true, v_event_id;
 end;
 $function$;
+
+
+-- Backfill existing learner-to-learner referral codes where the owner is
+-- verifiable from learner_profiles. Unresolvable historical codes are left
+-- untouched rather than assigned to a guessed partner.
+with legacy_codes as (
+  select distinct upper(btrim(referred_by)) as code
+  from public.learner_profiles
+  where referred_by is not null and btrim(referred_by) <> ''
+)
+insert into public.referrals (
+  referral_code, referrer_learner_id, partner_name, partner_type,
+  partner_email, commission_rate, is_active
+)
+select
+  upper(btrim(owner.referral_code)),
+  owner.id,
+  coalesce(nullif(btrim(owner.display_name), ''), upper(btrim(owner.referral_code))),
+  'student_ambassador',
+  null,
+  20,
+  true
+from public.learner_profiles owner
+join legacy_codes lc on upper(btrim(owner.referral_code)) = lc.code
+where exists (
+  select 1 from public.learner_profiles referred
+  where upper(btrim(referred.referred_by)) = lc.code and referred.id <> owner.id
+)
+and not exists (
+  select 1 from public.referrals existing
+  where upper(btrim(existing.referral_code)) = lc.code
+)
+on conflict (referral_code) do nothing;
+
+insert into public.referral_attributions (
+  referral_id, referred_learner_id, attributed_at, provenance
+)
+select
+  r.id,
+  referred.id,
+  coalesce(referred.created_at, now()),
+  jsonb_build_object(
+    'source', 'legacy_referred_by_backfill',
+    'referral_code', upper(btrim(referred.referred_by))
+  )
+from public.learner_profiles referred
+join public.referrals r
+  on upper(btrim(r.referral_code)) = upper(btrim(referred.referred_by))
+where referred.referred_by is not null
+  and btrim(referred.referred_by) <> ''
+  and r.referrer_learner_id <> referred.id
+on conflict (referred_learner_id) do nothing;
+
+update public.referrals r
+set signups = (
+  select count(*)::integer
+  from public.referral_attributions ra
+  where ra.referral_id = r.id
+),
+updated_at = now()
+where exists (
+  select 1 from public.referral_attributions ra where ra.referral_id = r.id
+);
 
 revoke all on function public.credit_referral_conversion_for_payment_v2(text, numeric) from public;
 revoke all on function public.credit_referral_conversion_for_payment_v2(text, numeric) from anon, authenticated;

@@ -15132,39 +15132,34 @@ export default function App() {
     if(!reference||reference==="unknown"||reference==="null"){
       return{success:false,error:"no-ref",retryable:false};
     }
-    const delays=[0,1200,2400,4000];
-    let lastError="verification-unavailable";
-    for(let attempt=0;attempt<delays.length;attempt++){
-      if(delays[attempt])await new Promise(resolve=>setTimeout(resolve,delays[attempt]));
-      try{
-        const {data:{session}}=await supabase.auth.getSession();
-        const token=session?.access_token||"";
-        if(!token)return{success:false,error:"authentication-required",retryable:false};
-        const res=await fetch("/api/verify-payment",{
-          method:"POST",
-          headers:{
-            "Content-Type":"application/json",
-            "Authorization":`Bearer ${token}`,
-          },
-          body:JSON.stringify({
-            reference,
-            purpose:purposeOverride||"premium_upgrade",
-            examTrack:user?.examTrack||"JUPEB",
-          })
-        });
-        const data=await res.json().catch(()=>({}));
-        if(res.ok&&data?.verified){
-          return{success:true,premiumExpiry:data.premiumExpiry};
-        }
-        lastError=data?.code||data?.error||"payment-not-confirmed";
-        const retryable=res.status===202||res.status===408||res.status===429||res.status>=500;
-        if(!retryable)return{success:false,error:lastError,retryable:false};
-      }catch(e){
-        console.error("API verify attempt failed:",e);
-        lastError="verification-unavailable";
+    try{
+      const {data:{session}}=await supabase.auth.getSession();
+      const token=session?.access_token||"";
+      if(!token)return{success:false,error:"authentication-required",retryable:false};
+      const res=await fetch("/api/verify-payment",{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":`Bearer ${token}`,
+        },
+        body:JSON.stringify({
+          reference,
+          purpose:purposeOverride||"premium_upgrade",
+          examTrack:user?.examTrack||"JUPEB",
+        })
+      });
+      const data=await res.json().catch(()=>({}));
+      if(res.ok&&data?.verified){
+        return{success:true,premiumExpiry:data.premiumExpiry};
       }
+      const error=data?.code||data?.error||"payment-not-confirmed";
+      // A 429 is an explicit instruction to stop. Do not retry it automatically.
+      const retryable=res.status===202||res.status===408||res.status>=500;
+      return{success:false,error,retryable};
+    }catch(e){
+      console.error("API verify request failed:",e);
+      return{success:false,error:"verification-unavailable",retryable:true};
     }
-    return{success:false,error:lastError,retryable:true};
   };
 
   // ── Layer 3: manual verify from Profile screen ─────────────────────────────
@@ -15257,11 +15252,15 @@ export default function App() {
   // OR if network dropped mid-checkout, silently check cq_pending_ref on boot, tab return, & reconnect!
   useEffect(()=>{
     if(!user||user.isGuest||user.isPremium)return;
+    // The callback handler owns the first verification when Paystack returns with
+    // trxref/reference. Do not race it with the cold-boot recovery effect.
+    const callbackParams=new URLSearchParams(window.location.search);
+    if(callbackParams.get("trxref")||callbackParams.get("reference"))return;
     let inFlight=false;
     let recoveryAttempts=0;
     let retryTimer=null;
     const checkPendingTransfer=async()=>{
-      if(inFlight||!navigator.onLine||recoveryAttempts>=10)return;
+      if(inFlight||!navigator.onLine||recoveryAttempts>=3)return;
       let pendingRef="";
       try{pendingRef=localStorage.getItem("cq_pending_ref")||"";}catch{}
       if(!pendingRef)return;
@@ -15300,7 +15299,7 @@ export default function App() {
     // Check once on cold boot (in case Android killed & restarted the PWA after OPay)
     const bootTimer=setTimeout(checkPendingTransfer,1800);
     // Retry temporary failures for a bounded period; never poll forever.
-    retryTimer=setInterval(checkPendingTransfer,30000);
+    retryTimer=setInterval(checkPendingTransfer,120000);
     const onVisible=()=>{if(document.visibilityState==="visible")checkPendingTransfer();};
     const onOnline=()=>{checkPendingTransfer();};
     document.addEventListener("visibilitychange",onVisible);

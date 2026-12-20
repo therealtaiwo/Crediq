@@ -7,14 +7,14 @@ import { verifySupabaseBearerToken } from "./_lib/supabaseAdmin.js";
 import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 const VALID_PLANS = {
-  premium_standard_single: { amountKobo: 70100, isCombo: false, oneTime: false }, // ₦690 + ₦11 fee
-  premium_standard_combo: { amountKobo: 90400, isCombo: true, oneTime: false },   // ₦890 + ₦14 fee
-  premium_pro_single: { amountKobo: 100600, isCombo: false, oneTime: false },     // ₦990 + ₦16 fee
-  premium_pro_combo: { amountKobo: 120900, isCombo: true, oneTime: false },       // ₦1,190 + ₦19 fee
+  premium_standard_single: { amountKobo: 70100, isCombo: false, oneTime: false },
+  premium_standard_combo: { amountKobo: 90400, isCombo: true, oneTime: false },
+  premium_pro_single: { amountKobo: 100600, isCombo: false, oneTime: false },
+  premium_pro_combo: { amountKobo: 120900, isCombo: true, oneTime: false },
   premium_single_monthly: { amountKobo: 79000, isCombo: false, oneTime: false },
   premium_combo_monthly: { amountKobo: 89000, isCombo: true, oneTime: false },
   premium_upgrade: { amountKobo: 70100, isCombo: false, oneTime: false },
-  subject_change: { amountKobo: 45000, isCombo: false, oneTime: true },           // ₦450 one-time subject change fee
+  subject_change: { amountKobo: 45000, isCombo: false, oneTime: true },
 };
 
 export default async function handler(req, res) {
@@ -32,20 +32,26 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Please sign in to subscribe." });
   }
 
-  const {
-    purpose = "premium_standard_single",
-    planType,
-    examTrack = "JUPEB",
-    callbackUrl,
-  } = req.body || {};
+  const { purpose: requestedPurpose, planType, examTrack = "JUPEB", callbackUrl } = req.body || {};
+  let resolvedPurpose;
 
-  const resolvedPurpose = VALID_PLANS[purpose]
-    ? purpose
-    : String(planType || "").toLowerCase() === "combo"
-    ? "premium_pro_combo"
-    : "premium_pro_single";
+  if (requestedPurpose == null || requestedPurpose === "") {
+    // Preserve the legacy planType-only request contract.
+    resolvedPurpose = planType
+      ? String(planType).toLowerCase() === "combo" ? "premium_pro_combo" : "premium_pro_single"
+      : "premium_standard_single";
+  } else if (Object.prototype.hasOwnProperty.call(VALID_PLANS, requestedPurpose)) {
+    resolvedPurpose = requestedPurpose;
+  } else {
+    return res.status(400).json({ error: "Unsupported payment purpose", code: "UNSUPPORTED_PAYMENT_PURPOSE" });
+  }
 
   const spec = VALID_PLANS[resolvedPurpose];
+  const normalizedTrack = String(examTrack || "").toUpperCase();
+  if (!["JAMB", "JUPEB"].includes(normalizedTrack)) {
+    return res.status(400).json({ error: "Unsupported exam track", code: "UNSUPPORTED_EXAM_TRACK" });
+  }
+
   const planCode = spec.oneTime
     ? ""
     : spec.isCombo
@@ -69,13 +75,11 @@ export default async function handler(req, res) {
       uid: user.id,
       purpose: resolvedPurpose,
       planType: spec.isCombo ? "combo" : "single",
-      examTrack,
+      examTrack: normalizedTrack,
     },
   };
 
-  if (planCode) {
-    payload.plan = planCode;
-  }
+  if (planCode) payload.plan = planCode;
 
   try {
     const psRes = await fetch("https://api.paystack.co/transaction/initialize", {

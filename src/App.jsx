@@ -15240,6 +15240,17 @@ export default function App() {
         const savedPurpose=localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
         const result=await verifyAndActivatePremium(pendingRef,savedPurpose);
         if(result.success){
+          if(savedPurpose==="subject_change"){
+            try{await supabase.auth.updateUser({data:{subject_change_credit:true}});}catch{}
+            localStorage.removeItem("cq_pending_ref");
+            localStorage.removeItem("cq_pending_purpose");
+            setShowSubjectFeeModal(false);
+            isSubjectEditFlowRef.current=true;
+            setOnboardStartWithWelcome(false);
+            setScreen("onboard");
+            show("₦450 confirmed! Choose your new subjects now.","success");
+            return;
+          }
           const {data:{session}}=await supabase.auth.getSession();
           const freshUser=session?.user?await loadLearnerFullState(session.user):null;
           const nextUser=freshUser||{...user,isPremium:true,premiumExpiry:result.premiumExpiry};

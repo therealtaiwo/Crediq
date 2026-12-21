@@ -516,11 +516,16 @@ export default async function handler(req, res) {
       }
     }
 
-    // Per-student personalized slot + 4-day fatigue dial-back + already-studied-today suppression
+    // Per-student personalized slot + 4-day fatigue dial-back.
+    // Studying today is NOT a reason to suppress useful reminders; use the learning
+    // context to personalize the message instead of making the student ineligible.
     const dayOfYear = Math.floor(nowMs / 86400000);
+    const studiedTodayStillEligible = eligible.filter((sub) => {
+      const insight = sub.learner_id ? insightsByLearner[sub.learner_id] : null;
+      return insight?.studiedToday === true;
+    }).length;
     const toDispatch = eligible.filter((sub) => {
       const insight = sub.learner_id ? insightsByLearner[sub.learner_id] : null;
-      if (insight?.studiedToday) return false;
 
       // Fatigue dial-back: if inactive 4+ days, dial back to max 1 gentle nudge per 22h
       if (insight?.daysInactive >= 4 && sub.last_sent_at) {
@@ -557,7 +562,8 @@ export default async function handler(req, res) {
         watHour === nightHour
       );
     });
-    const suppressedStudiedToday = eligible.length - toDispatch.length;
+    // Retained as a zero-valued compatibility metric; this suppression was removed.
+    const suppressedStudiedToday = 0;
 
     let sent = 0;
     let failed = 0;
@@ -577,7 +583,7 @@ export default async function handler(req, res) {
               keys: { p256dh: sub.p256dh, auth: sub.auth },
             },
             payload,
-            { TTL: 86400, urgency: "high" }
+            { TTL: 2419200, urgency: "high" } // Keep queued pushes available for up to 28 days while a device is offline.
           );
           sent += 1;
           await fetch(

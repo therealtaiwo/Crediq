@@ -216,6 +216,26 @@ export default async function handler(req, res) {
       });
     }
 
+    // A reference alone is not proof of ownership. If Paystack supplies neither
+    // the server-stamped learner UID nor a customer email we can match, fail
+    // closed rather than allowing any signed-in account to claim the payment.
+    if (!metaUid && (!txEmail || !userEmail)) {
+      await reportSecurityEvent({
+        req,
+        eventType: "payment_identity_unverifiable",
+        severity: "high",
+        endpoint: "/api/verify-payment",
+        actorEmail: user.email || null,
+        actorId: user.id,
+        summary: "Manual payment verification rejected because the Paystack transaction had no verifiable account identity.",
+        metadata: { reference: reference.trim(), hasTransactionEmail: Boolean(txEmail), hasUserEmail: Boolean(userEmail) },
+      });
+      return res.status(403).json({
+        verified: false,
+        error: "We could not verify that this payment belongs to your account. Please contact support with your payment reference.",
+      });
+    }
+
     // 5. Record verified payment and grant entitlement via existing Supabase SECURITY DEFINER RPC
     const startsAt = new Date().toISOString();
     const isMonthlyPass =

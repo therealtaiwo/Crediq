@@ -287,7 +287,6 @@ export default async function handler(req, res) {
           "credit_referral_conversion_for_payment_v2",
           {
             p_provider_transaction_id: reference.trim(),
-            p_commission: 500,
           }
         );
         if (referralError) {

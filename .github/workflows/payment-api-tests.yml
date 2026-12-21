@@ -76,9 +76,7 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: crediq_payment_test
-        run: |
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_atomic_paystack_refund_processing.sql
-          psql -v ON_ERROR_STOP=1 -f tests/sql/payment-entitlement-rpc.test.sql
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-entitlement-rpc.test.sql
       - name: Race-test first-time duplicate webhook deliveries
         env:
           PGHOST: localhost

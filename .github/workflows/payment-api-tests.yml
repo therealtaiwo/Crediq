@@ -1,4 +1,5 @@
 name: Payment API handler tests
+# CI validation includes atomic Paystack refund migration and regression coverage.
 
 on:
   pull_request:

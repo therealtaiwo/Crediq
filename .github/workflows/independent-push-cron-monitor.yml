@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check the real push-dispatch heartbeat
-        id: health
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           HEALTH_URL: ${{ secrets.PUSH_HEALTH_URL || 'https://crediq.com.ng/api/notification-health' }}
@@ -32,33 +31,12 @@ jobs:
           CURL_EXIT=$?
           BODY="$(cat "$BODY_FILE")"
           rm -f "$BODY_FILE"
-          echo "HTTP_CODE=$HTTP_CODE" >> "$GITHUB_OUTPUT"
-          echo "CURL_EXIT=$CURL_EXIT" >> "$GITHUB_OUTPUT"
-          echo "HEALTH_BODY<<EOF" >> "$GITHUB_OUTPUT"
-          echo "$BODY" >> "$GITHUB_OUTPUT"
-          echo "EOF" >> "$GITHUB_OUTPUT"
+          echo "HTTP_CODE=$HTTP_CODE"
+          echo "CURL_EXIT=$CURL_EXIT"
+          echo "HEALTH_BODY=$BODY"
           if [ "$CURL_EXIT" -ne 0 ] || [ "$HTTP_CODE" != "200" ]; then
             echo "::error::CrediQ push cron health check failed (curl=$CURL_EXIT, HTTP=$HTTP_CODE)."
+            echo "::error::The Vercel health endpoint attempts to report the incident through the existing CrediQ Monitor."
             exit 1
           fi
           echo "CrediQ push cron heartbeat is healthy."
-
-      - name: Send independent Telegram alert if configured
-        if: failure()
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          HTTP_CODE: ${{ steps.health.outputs.HTTP_CODE }}
-          CURL_EXIT: ${{ steps.health.outputs.CURL_EXIT }}
-          HEALTH_BODY: ${{ steps.health.outputs.HEALTH_BODY }}
-        run: |
-          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
-            echo "::warning::Telegram secrets are not configured. GitHub Actions will record the failed run; configure TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID for direct Telegram paging."
-            exit 0
-          fi
-          MESSAGE="🚨 CREDIQ PUSH CRON ALERT%0AIndependent GitHub monitor detected a failed heartbeat.%0AHTTP: ${HTTP_CODE:-unreachable}%0ACurl exit: ${CURL_EXIT:-unknown}%0ACheck GitHub Actions: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          curl --fail --silent --show-error --max-time 15 \
-            -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=${MESSAGE}" \
-            --data-urlencode "disable_web_page_preview=true"

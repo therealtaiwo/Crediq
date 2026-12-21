@@ -14310,7 +14310,7 @@ export default function App() {
       .select("id,user_id,title,body,url,tag,created_at,read_at")
       .eq("user_id",user.uid)
       .order("created_at",{ascending:false})
-      .limit(100);
+      .limit(500);
     if(!error&&Array.isArray(data))setServerNotifications(data);
   },[user?.uid,user?.isGuest]);
 
@@ -14343,14 +14343,16 @@ export default function App() {
 
   const markAllServerNotificationsRead=useCallback(async()=>{
     if(!user?.uid)return;
+    const unreadIds=serverNotifications.filter(item=>!item.read_at).map(item=>item.id);
+    if(unreadIds.length===0)return;
     const readAt=new Date().toISOString();
     const {error}=await supabase
       .from("user_notifications")
       .update({read_at:readAt})
       .eq("user_id",user.uid)
-      .is("read_at",null);
-    if(!error)setServerNotifications(prev=>prev.map(item=>item.read_at?item:{...item,read_at:readAt}));
-  },[user?.uid]);
+      .in("id",unreadIds);
+    if(!error)setServerNotifications(prev=>prev.map(item=>unreadIds.includes(item.id)?{...item,read_at:readAt}:item));
+  },[user?.uid,serverNotifications]);
 
   const openServerNotification=useCallback((item)=>{
     if(!item)return;

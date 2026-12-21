@@ -47,7 +47,7 @@ create table public.payments (
 create table public.referrals (
   id uuid primary key default gen_random_uuid(),
   referral_code text unique,
-  referrer_learner_id uuid references public.learner_profiles(id),
+  referrer_learner_id uuid not null references public.learner_profiles(id),
   partner_name text,
   partner_type text,
   partner_email text,
@@ -98,7 +98,9 @@ create table public.entitlements (
 \ir ../../supabase/migrations/20261221150000_percentage_based_referral_commissions.sql
 
 insert into public.learner_profiles(id)
-values ('11111111-1111-4111-8111-111111111111');
+values
+  ('11111111-1111-4111-8111-111111111111'),
+  ('33333333-3333-4333-8333-333333333333');
 
 do $test$
 declare
@@ -154,10 +156,12 @@ begin
   -- Full refund is atomic and repeat-safe: revoke only the refunded purchase
   -- and reverse its partner commission exactly once.
   insert into public.referrals(
-    id, referral_code, partner_name, commission_rate, earnings, conversions
+    id, referral_code, referrer_learner_id, partner_name,
+    commission_rate, earnings, conversions
   )
   values (
-    '22222222-2222-4222-8222-222222222222', 'CI-PARTNER', 'CI Partner', 20, 0, 0
+    '22222222-2222-4222-8222-222222222222', 'CI-PARTNER',
+    '33333333-3333-4333-8333-333333333333', 'CI Partner', 20, 0, 0
   );
   insert into public.referral_attributions(referral_id, referred_learner_id)
   values (

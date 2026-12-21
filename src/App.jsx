@@ -10818,10 +10818,10 @@ function FounderDashboardScreen({onBack,T,showToast}){
             to:chunk.map(u=>({email:u.email,name:u.name||"Student"})),
             subject:emailSubject,
             htmlContent:`<div style="font-family:system-ui;max-width:600px;margin:0 auto;padding:24px;background:#0a1410;color:#F7F3EC;border-radius:12px">
-              <img src="https://credi-q.vercel.app/icon-192.png" width="48" style="border-radius:10px;margin-bottom:16px"/><br/>
+              <img src="https://crediq.com.ng/icon-192.png" width="48" style="border-radius:10px;margin-bottom:16px"/><br/>
               ${emailBody.replace(/\n/g,"<br/>")}
               <br/><br/><hr style="border-color:rgba(184,151,62,0.2)"/>
-              <p style="font-size:12px;color:#9AA89A">CrediQ · JUPEB Preparation · <a href="https://credi-q.vercel.app" style="color:#B8973E">credi-q.vercel.app</a></p>
+              <p style="font-size:12px;color:#9AA89A">CrediQ · JUPEB Preparation · <a href="https://crediq.com.ng" style="color:#B8973E">credi-q.vercel.app</a></p>
             </div>`
           })
         });
@@ -13547,7 +13547,7 @@ function ProfileScreen({user,streak,onBack,onLogout,onNav,dark,setDark,T,showToa
   ];
   const nextTier=UNLOCK_TIERS.find(t=>refCount<t.min);
   const pct=nextTier?Math.min(100,(refCount/nextTier.min)*100):100;
-  const referralLink=`https://credi-q.vercel.app/?ref=${user.referralCode||""}`;
+  const referralLink=`https://crediq.com.ng/?ref=${user.referralCode||""}`;
   const copyLink=()=>{navigator.clipboard.writeText(referralLink).then(()=>showToast("Referral link copied.","success")).catch(()=>showToast("Copy failed","error"));};
 
   return (
@@ -13686,7 +13686,7 @@ function ProfileScreen({user,streak,onBack,onLogout,onNav,dark,setDark,T,showToa
           </a>
 
           {/* Privacy Policy */}
-          <div className="btn-press" onClick={()=>window.open("https://credi-q.vercel.app/privacy.html","_blank")} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:10,padding:"14px 16px",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
+          <div className="btn-press" onClick={()=>window.open("https://crediq.com.ng/privacy.html","_blank")} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:10,padding:"14px 16px",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
             <div style={{display:"flex",alignItems:"center",gap:12}}>
               <Shield size={16} color={T.muted}/>
               <div>
@@ -13698,7 +13698,7 @@ function ProfileScreen({user,streak,onBack,onLogout,onNav,dark,setDark,T,showToa
           </div>
 
           {/* Terms of Service */}
-          <div className="btn-press" onClick={()=>window.open("https://credi-q.vercel.app/terms.html","_blank")} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:10,padding:"14px 16px",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div className="btn-press" onClick={()=>window.open("https://crediq.com.ng/terms.html","_blank")} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:10,padding:"14px 16px",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
             <div style={{display:"flex",alignItems:"center",gap:12}}>
               <BookOpen size={16} color={T.muted}/>
               <div>

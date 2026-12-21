@@ -2,8 +2,10 @@ name: Independent Push Cron Monitor
 
 on:
   schedule:
-    # GitHub-hosted scheduler is independent of Supabase pg_cron.
-    - cron: "*/15 * * * *"
+    # Run away from the top of the hour to reduce GitHub Actions queue contention.
+    # GitHub documents that scheduled events can be delayed or dropped during high load,
+    # especially at the start of each hour.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -192,11 +192,6 @@ button, input, select, textarea {
   margin-top: 2px;
 }
 
-/* Keep heading punctuation quiet; gold accents are reserved for meaningful UI states. */
-.cq-gold-dot {
-  color: inherit;
-}
-
 .cq-bell-btn {
   width: 48px;
   height: 48px;

@@ -14298,7 +14298,76 @@ export default function App() {
     return hasDoneOnboarding?"dashboard":"onboard";
   });
   const [user,setUser]=useState(()=>cachedUser||DEFAULT_GUEST_USER);
+  const [serverNotifications,setServerNotifications]=useState([]);
   const [history,setHistory]=useState([]);
+
+  // Pull the durable notification inbox whenever the learner signs in, reconnects,
+  // or returns to the app. Push delivery alone cannot guarantee offline catch-up.
+  const refreshServerNotifications=useCallback(async()=>{
+    if(!user?.uid||user?.isGuest||user.uid==="guest_preview"||!navigator.onLine)return;
+    const {data,error}=await supabase
+      .from("user_notifications")
+      .select("id,user_id,title,body,url,tag,created_at,read_at")
+      .eq("user_id",user.uid)
+      .order("created_at",{ascending:false})
+      .limit(500);
+    if(!error&&Array.isArray(data))setServerNotifications(data);
+  },[user?.uid,user?.isGuest]);
+
+  useEffect(()=>{
+    if(!user?.uid||user?.isGuest||user.uid==="guest_preview"){
+      setServerNotifications([]);
+      return;
+    }
+    refreshServerNotifications();
+    const onOnline=()=>refreshServerNotifications();
+    const onVisible=()=>{if(document.visibilityState==="visible")refreshServerNotifications();};
+    window.addEventListener("online",onOnline);
+    document.addEventListener("visibilitychange",onVisible);
+    return()=>{
+      window.removeEventListener("online",onOnline);
+      document.removeEventListener("visibilitychange",onVisible);
+    };
+  },[refreshServerNotifications,user?.uid,user?.isGuest]);
+
+  const markServerNotificationRead=useCallback(async(notificationId)=>{
+    if(!user?.uid||!notificationId)return;
+    const readAt=new Date().toISOString();
+    const {error}=await supabase
+      .from("user_notifications")
+      .update({read_at:readAt})
+      .eq("id",notificationId)
+      .eq("user_id",user.uid);
+    if(!error)setServerNotifications(prev=>prev.map(item=>item.id===notificationId?{...item,read_at:readAt}:item));
+  },[user?.uid]);
+
+  const markAllServerNotificationsRead=useCallback(async()=>{
+    if(!user?.uid)return;
+    const unreadIds=serverNotifications.filter(item=>!item.read_at).map(item=>item.id);
+    if(unreadIds.length===0)return;
+    const readAt=new Date().toISOString();
+    const {error}=await supabase
+      .from("user_notifications")
+      .update({read_at:readAt})
+      .eq("user_id",user.uid)
+      .in("id",unreadIds);
+    if(!error)setServerNotifications(prev=>prev.map(item=>unreadIds.includes(item.id)?{...item,read_at:readAt}:item));
+  },[user?.uid,serverNotifications]);
+
+  const openServerNotification=useCallback((item)=>{
+    if(!item)return;
+    markServerNotificationRead(item.id);
+    try{
+      const target=new URL(item.url||"/",window.location.origin);
+      if(target.origin===window.location.origin){
+        const tab=target.searchParams.get("tab");
+        const screens={study:"notes",tests:"setup",progress:"analytics"};
+        setScreen(screens[tab]||"dashboard");
+        return;
+      }
+      window.location.assign(target.href);
+    }catch{setScreen("dashboard");}
+  },[markServerNotificationRead]);
   const [QB,setQB]=useState({});
   const [themeMode,setThemeMode]=useState(()=>{
     try{return localStorage.getItem("cq_theme_mode")||"light";}catch{return "light";}
@@ -15637,6 +15706,10 @@ export default function App() {
               onDismissSavePlan={() => setShowSavePlanPrompt(false)}
               dark={dark}
               onToggleDark={() => setThemeMode(dark ? "light" : "dark")}
+              serverNotifications={serverNotifications}
+              onMarkServerNotificationRead={markServerNotificationRead}
+              onMarkAllServerNotificationsRead={markAllServerNotificationsRead}
+              onOpenServerNotification={openServerNotification}
               onOpenNotifications={() => show("Q daily study reminders are active on this device.", "success")}
             />
           )}

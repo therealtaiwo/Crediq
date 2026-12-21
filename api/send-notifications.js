@@ -568,6 +568,8 @@ export default async function handler(req, res) {
     let sent = 0;
     let failed = 0;
     let removedExpired = 0;
+    let inboxWriteAccepted = 0;
+    let inboxWriteFailed = 0;
     const failureStatusCounts = {};
     const failureSamples = [];
     const nowIso = new Date().toISOString();
@@ -575,8 +577,42 @@ export default async function handler(req, res) {
     await Promise.allSettled(
       toDispatch.map(async (sub) => {
         const insight = sub.learner_id ? insightsByLearner[sub.learner_id] || null : null;
-        const payload = JSON.stringify(buildQNotificationPayload(sub, watHour, insight));
+        const payloadData = buildQNotificationPayload(sub, watHour, insight);
+        const payload = JSON.stringify(payloadData);
         try {
+          // Persist the notification before attempting Web Push. This is the durable
+          // catch-up copy shown in the learner's CrediQ inbox after reconnecting.
+          // The unique (user_id, dedupe_key) constraint prevents duplicates across
+          // multiple devices and retries within the same scheduled slot.
+          const dedupeKey = `push:${todayWat}:${watHour}:${payloadData.tag || "crediq-reminder"}`;
+          const inboxRes = await fetch(
+            `${SUPABASE_URL}/rest/v1/user_notifications?on_conflict=user_id,dedupe_key`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: apiKey,
+                Authorization: `Bearer ${apiKey}`,
+                Prefer: "resolution=ignore-duplicates,return=minimal",
+              },
+              body: JSON.stringify({
+                user_id: sub.learner_id,
+                title: payloadData.title,
+                body: payloadData.body,
+                url: payloadData.url || "/",
+                tag: payloadData.tag || "crediq-reminder",
+                dedupe_key: dedupeKey,
+              }),
+            }
+          );
+          if (!inboxRes.ok) {
+            const detail = await inboxRes.text().catch(() => "");
+            const inboxError = new Error(`Notification inbox write failed (HTTP ${inboxRes.status}): ${detail.slice(0, 160)}`);
+            inboxError.inboxWriteFailure = true;
+            throw inboxError;
+          }
+          inboxWriteAccepted += 1;
+
           await webpush.sendNotification(
             {
               endpoint: sub.endpoint,
@@ -600,8 +636,9 @@ export default async function handler(req, res) {
           ).catch(() => {});
         } catch (err) {
           failed += 1;
+          if (err?.inboxWriteFailure) inboxWriteFailed += 1;
           const statusCode = Number(err?.statusCode) || 0;
-          const statusLabel = statusCode ? String(statusCode) : "unknown";
+          const statusLabel = statusCode ? String(statusCode) : err?.inboxWriteFailure ? "inbox_write" : "unknown";
           failureStatusCounts[statusLabel] = (failureStatusCounts[statusLabel] || 0) + 1;
           if (failureSamples.length < 3) {
             failureSamples.push({ statusCode: statusCode || null, message: String(err?.message || "Unknown Web Push error").slice(0, 180) });
@@ -630,6 +667,8 @@ export default async function handler(req, res) {
       eligibleForPush: eligible.length,
       scheduledForDispatch: toDispatch.length,
       suppressedStudiedToday,
+      inboxWriteAccepted,
+      inboxWriteFailed,
       sent,
       failed,
       removedExpired,

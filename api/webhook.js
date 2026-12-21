@@ -135,41 +135,69 @@ export default async function handler(req, res) {
       refData.transaction_reference || refData.transaction?.reference || ""
     ).trim();
     const customerEmail = refData.customer?.email || refData.transaction?.customer?.email || null;
-    const refundAmountNgn = Math.round((Number(refData.amount) || 0) / 100);
+    const refundAmountKobo = Number(refData.amount);
+    const refundAmountNgn = Number.isFinite(refundAmountKobo) && refundAmountKobo > 0
+      ? refundAmountKobo / 100
+      : 0;
 
-    if (txRef && serviceRoleKey) {
-      const sbHdrs = {
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
-        "Content-Type": "application/json",
-      };
-      // 1. Mark payment row as 'refunded' (automatically cancels partner commission on this payment!)
-      const payPatch = await fetch(
-        `${SUPABASE_URL}/rest/v1/payments?provider_transaction_id=eq.${encodeURIComponent(txRef)}`,
-        {
-          method: "PATCH",
-          headers: { ...sbHdrs, Prefer: "return=representation" },
-          body: JSON.stringify({ status: "refunded" }),
-        }
-      ).catch(() => null);
-      const updatedRows = payPatch?.ok ? await payPatch.json().catch(() => []) : [];
-      const paymentId = updatedRows?.[0]?.id || null;
+    if (!txRef || !refundAmountNgn) {
+      await reportSecurityEvent({
+        req,
+        eventType: "paystack_refund_reconciliation_required",
+        severity: "high",
+        endpoint: "/api/webhook",
+        actorEmail: customerEmail,
+        summary: "Paystack refund notification lacked a usable transaction reference or refund amount. Manual reconciliation is required.",
+        metadata: { hasReference: Boolean(txRef), refundAmountKobo: Number.isFinite(refundAmountKobo) ? refundAmountKobo : null },
+        notifyTelegram: true,
+      });
+      return res.status(200).json({ received: true, event: "refund.processed", reconciliationRequired: true });
+    }
 
-      // 2. Revoke only the entitlement created by this refunded payment.
-      // Never revoke every active Premium entitlement for the learner: they may
-      // have other valid purchases that must remain active.
-      if (paymentId) {
-        await fetch(
-          `${SUPABASE_URL}/rest/v1/entitlements?payment_id=eq.${encodeURIComponent(
-            paymentId
-          )}&entitlement_type=eq.premium&status=eq.active`,
-          {
-            method: "PATCH",
-            headers: sbHdrs,
-            body: JSON.stringify({ status: "revoked" }),
-          }
-        ).catch(() => {});
+    // The database function updates the payment, revokes only entitlements
+    // funded by this payment, and reverses its partner commission atomically.
+    // A missing payment or database outage must remain retryable.
+    const { data: refundResult, error: refundError } = await callSupabaseRpc(
+      "process_paystack_refund",
+      {
+        p_provider_transaction_id: txRef,
+        p_refund_amount: refundAmountNgn,
       }
+    );
+
+    if (refundError) {
+      console.error("[webhook] Refund processing failed; requesting retry:", refundError);
+      await reportSecurityEvent({
+        req,
+        eventType: "paystack_refund_processing_deferred",
+        severity: "high",
+        endpoint: "/api/webhook",
+        actorEmail: customerEmail,
+        summary: "Paystack refund could not be fully reconciled in the database. Paystack retry requested.",
+        metadata: { txRef, refundAmountNgn },
+        notifyTelegram: true,
+      });
+      return res.status(503).json({ received: false, retryable: true, error: "Refund processing deferred" });
+    }
+
+    const outcome = Array.isArray(refundResult) ? refundResult[0]?.outcome : refundResult?.outcome;
+    if (outcome === "partial_refund_review_required") {
+      await reportSecurityEvent({
+        req,
+        eventType: "paystack_partial_refund_review_required",
+        severity: "high",
+        endpoint: "/api/webhook",
+        actorEmail: customerEmail,
+        summary: "A partial Paystack refund was received. CrediQ left the payment entitlement and partner commission unchanged pending manual review.",
+        metadata: { txRef, refundAmountNgn },
+        notifyTelegram: true,
+      });
+      return res.status(200).json({
+        received: true,
+        event: "refund.processed",
+        txRef,
+        reconciliationRequired: true,
+      });
     }
 
     await reportSecurityEvent({
@@ -178,7 +206,7 @@ export default async function handler(req, res) {
       severity: "warning",
       endpoint: "/api/webhook",
       actorEmail: customerEmail,
-      summary: `Paystack refund processed (₦${refundAmountNgn.toLocaleString()}, Ref: ${txRef || "unknown"}). Payment marked refunded, Pro revoked, and partner commission excluded.`,
+      summary: `Paystack full refund processed (₦${refundAmountNgn.toLocaleString()}, Ref: ${txRef}). Payment, its Premium entitlement, and any partner commission were reconciled atomically.`,
       metadata: { txRef, refundAmountNgn },
       notifyTelegram: true,
     });

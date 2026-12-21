@@ -1363,23 +1363,70 @@ export default function ProfileNewScreen({
           </div>
 
           {pendingPaystackRef && onManualVerifyPayment && (
-            <button
-              type="button"
-              onClick={() => onManualVerifyPayment(pendingPaystackRef)}
+            <div
               style={{
-                width: "100%",
-                height: "44px",
-                borderRadius: "12px",
-                background: "#E8EFEA",
-                border: "1px solid #D5E0D7",
-                color: "#0B4644",
-                fontSize: "13.5px",
-                fontWeight: 700,
-                cursor: "pointer",
+                marginTop: "14px",
+                padding: "16px",
+                borderRadius: "14px",
+                border: "1px solid #D8E4D9",
+                background: "#F5F8F3",
+                textAlign: "left",
               }}
             >
-              Verify recent payment ({pendingPaystackRef.slice(0, 14)}…)
-            </button>
+              <div style={{ color: "#0B4644", fontSize: "14px", fontWeight: 800, marginBottom: "5px" }}>
+                Already paid but still locked?
+              </div>
+              <div style={{ color: "#53635A", fontSize: "12.5px", lineHeight: 1.5, marginBottom: "12px" }}>
+                Check your payment again. If your access still hasn't appeared, contact our support team directly.
+              </div>
+              <button
+                type="button"
+                onClick={() => onManualVerifyPayment(pendingPaystackRef)}
+                style={{
+                  width: "100%",
+                  minHeight: "46px",
+                  borderRadius: "11px",
+                  background: "#0B4644",
+                  border: "1px solid #0B4644",
+                  color: "#FFFCF3",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  marginBottom: "10px",
+                }}
+              >
+                Check my payment status
+              </button>
+              <a
+                href="https://wa.me/2348028278538"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "block",
+                  color: "#0B4644",
+                  fontSize: "13px",
+                  fontWeight: 800,
+                  lineHeight: 1.5,
+                  textDecoration: "none",
+                  padding: "9px 0 2px",
+                }}
+              >
+                WhatsApp support · +234 802 827 8538
+              </a>
+              <a
+                href="tel:+2348028278538"
+                style={{
+                  display: "inline-block",
+                  color: "#53635A",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  paddingTop: "5px",
+                  textDecoration: "underline",
+                }}
+              >
+                Call support
+              </a>
+            </div>
           )}
         </div>
       </div>

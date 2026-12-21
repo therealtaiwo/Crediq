@@ -56,6 +56,7 @@ create table public.entitlements (
 
 \ir ../../supabase/migrations/20261220193000_fix_payment_entitlement_rpc_ambiguity.sql
 \ir ../../supabase/migrations/20261220220000_serialize_payment_entitlement_grants.sql
+\ir ../../supabase/migrations/20261221120000_atomic_paystack_refund_processing.sql
 
 insert into public.learner_profiles(id)
 values ('11111111-1111-4111-8111-111111111111');

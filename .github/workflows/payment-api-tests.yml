@@ -6,6 +6,8 @@ on:
       - "api/**"
       - "tests/payment-api-handlers.test.js"
       - "tests/create-subscription.test.js"
+      - "tests/sql/**"
+      - "supabase/migrations/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/payment-api-tests.yml"
@@ -16,6 +18,8 @@ on:
       - "api/**"
       - "tests/payment-api-handlers.test.js"
       - "tests/create-subscription.test.js"
+      - "tests/sql/**"
+      - "supabase/migrations/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/payment-api-tests.yml"
@@ -26,6 +30,20 @@ permissions:
 jobs:
   mocked-payment-flow:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: crediq_payment_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d crediq_payment_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -66,6 +84,16 @@ jobs:
           '
       - name: Run mocked payment API tests
         run: npm run test:payments
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply payment migrations and test RPC idempotency
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: crediq_payment_test
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-entitlement-rpc.test.sql
       - name: Build production app
         run: npm run build
 

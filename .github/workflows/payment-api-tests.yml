@@ -69,13 +69,16 @@ jobs:
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Apply payment migrations and test RPC idempotency
+        # Apply refund migration in the same disposable PostgreSQL database.
         env:
           PGHOST: localhost
           PGPORT: 5432
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: crediq_payment_test
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/payment-entitlement-rpc.test.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/sql/payment-entitlement-rpc.test.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_atomic_paystack_refund_processing.sql
       - name: Race-test first-time duplicate webhook deliveries
         env:
           PGHOST: localhost

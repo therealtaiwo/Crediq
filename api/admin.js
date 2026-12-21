@@ -260,15 +260,6 @@ export default async function handler(req, res) {
         const meaningfulSet = new Set(
           sessionsRows.map((s) => s.learner_id).filter(Boolean)
         );
-        const verifiedPayByLearner = {};
-        for (const p of paymentsRows) {
-          if (!p?.learner_id) continue;
-          const st = String(p.status || "").toLowerCase();
-          if (st && !["verified", "success", "paid", "completed"].includes(st)) continue;
-          verifiedPayByLearner[p.learner_id] =
-            (verifiedPayByLearner[p.learner_id] || 0) + (Number(p.amount) || 0);
-        }
-
         const learnersByCode = {};
         for (const prof of referredProfiles || []) {
           const code = String(prof.referred_by || "").trim().toUpperCase();

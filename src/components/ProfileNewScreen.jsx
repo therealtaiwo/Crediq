@@ -206,9 +206,13 @@ export default function ProfileNewScreen({
   const handleTogglePush = async (nextEnabled) => {
     setPushStatusMsg("");
     if (!nextEnabled) {
-      const updated = await updateStudyNotificationPrefs(user?.uid, { enabled: false });
-      setPushPrefs(updated);
-      setPushStatusMsg("Study reminders paused.");
+      try {
+        const updated = await updateStudyNotificationPrefs(user?.uid, { enabled: false });
+        setPushPrefs(updated);
+        setPushStatusMsg("Study reminders paused.");
+      } catch (err) {
+        setPushStatusMsg(err?.message || "Could not pause reminders. Please try again.");
+      }
       return;
     }
     setPushBusy(true);
@@ -216,18 +220,25 @@ export default function ProfileNewScreen({
       const res = await enableStudyNotifications(user?.uid, pushPrefs);
       if (res.ok) {
         setPushPrefs(res.prefs);
-        setPushStatusMsg(`Active — Q will nudge you at ${formatWatHour(res.prefs.studyHourWat)} WAT.`);
+        setPushStatusMsg(`Active — this device is registered. Q will check in around ${formatWatHour(res.prefs.studyHourWat)} WAT when a useful reminder is due.`);
       } else {
         setPushStatusMsg(res.message || "Could not enable reminders.");
       }
+    } catch (err) {
+      setPushStatusMsg(err?.message || "Could not enable reminders. Please try again.");
     } finally {
       setPushBusy(false);
     }
   };
 
   const handleUpdatePushField = async (patch) => {
-    const updated = await updateStudyNotificationPrefs(user?.uid, patch);
-    setPushPrefs(updated);
+    try {
+      const updated = await updateStudyNotificationPrefs(user?.uid, patch);
+      setPushPrefs(updated);
+      setPushStatusMsg("Notification preferences saved.");
+    } catch (err) {
+      setPushStatusMsg(err?.message || "Could not save notification preferences.");
+    }
   };
 
   const isGuest = Boolean(user?.isGuest || !user?.email);

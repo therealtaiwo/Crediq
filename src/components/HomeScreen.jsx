@@ -43,6 +43,10 @@ export default function HomeScreen({
   onEditSetup,
   onSaveProgress,
   onOpenNotifications,
+  serverNotifications = [],
+  onMarkServerNotificationRead,
+  onMarkAllServerNotificationsRead,
+  onOpenServerNotification,
   showSavePlanPrompt = false,
   onDismissSavePlan,
   dark = false,
@@ -77,6 +81,10 @@ export default function HomeScreen({
   const unreadCount = useMemo(
     () => notifications.filter((n) => n.unread && !readIds.includes(n.id)).length,
     [notifications, readIds]
+  );
+  const serverUnreadCount = useMemo(
+    () => serverNotifications.filter((item) => !item.read_at).length,
+    [serverNotifications]
   );
 
   const isGuestOrUnsaved = Boolean(user?.isGuest || !user?.email);
@@ -247,11 +255,12 @@ export default function HomeScreen({
               onClick={() => {
                 setNotifOpen(true);
                 markAllRead();
+                if (onMarkAllServerNotificationsRead) onMarkAllServerNotificationsRead();
               }}
               style={{ position: "relative" }}
             >
               <BellOutlineIcon size={22} />
-              {unreadCount > 0 && (
+              {(unreadCount > 0 || serverUnreadCount > 0) && (
                 <span
                   style={{
                     position: "absolute",
@@ -624,6 +633,72 @@ export default function HomeScreen({
                   Enable
                 </button>
               </div>
+            )}
+
+            {/* Durable server inbox: these reminders remain available after the device reconnects. */}
+            {serverNotifications.length > 0 && (
+              <section style={{ marginBottom: "14px" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 2px 8px" }}>
+                  <span style={{ fontSize: "12px", fontWeight: 800, letterSpacing: "0.06em", color: "#16684A", textTransform: "uppercase" }}>
+                    Saved reminders
+                  </span>
+                  {serverUnreadCount > 0 && (
+                    <span style={{ fontSize: "11px", fontWeight: 800, color: "#16684A" }}>
+                      {serverUnreadCount} unread
+                    </span>
+                  )}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", borderTop: "1px solid #E8ECE7" }}>
+                  {serverNotifications.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (onOpenServerNotification) onOpenServerNotification(item);
+                        else if (onMarkServerNotificationRead) onMarkServerNotificationRead(item.id);
+                      }}
+                      style={{
+                        width: "100%",
+                        textAlign: "left",
+                        background: item.read_at ? "transparent" : "rgba(250,176,8,0.07)",
+                        border: "none",
+                        borderBottom: "1px solid #E8ECE7",
+                        padding: "13px 4px",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "12px",
+                        fontFamily: "'Onest', sans-serif",
+                      }}
+                    >
+                      <span style={{
+                        width: "8px",
+                        height: "8px",
+                        borderRadius: "50%",
+                        background: item.read_at ? "#B8C2BC" : "#FAB008",
+                        marginTop: "7px",
+                        flexShrink: 0,
+                      }} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "8px", marginBottom: "3px" }}>
+                          <span style={{ fontSize: "14px", fontWeight: 800, color: "#0B4644", lineHeight: 1.25 }}>
+                            {item.title}
+                          </span>
+                          <span style={{ fontSize: "10.5px", color: "#7A8983", fontWeight: 600, flexShrink: 0 }}>
+                            {item.created_at ? new Date(item.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""}
+                          </span>
+                        </div>
+                        <p style={{ fontSize: "13px", color: "#56645E", lineHeight: 1.44, margin: "0 0 5px" }}>
+                          {item.body}
+                        </p>
+                        <span style={{ fontSize: "12px", fontWeight: 800, color: "#16684A" }}>
+                          Open reminder →
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
             )}
 
             {/* Clean Editorial Notification Feed (Zero Card Overload — iOS / Linear style) */}

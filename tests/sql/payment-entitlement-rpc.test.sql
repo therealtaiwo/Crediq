@@ -2,6 +2,22 @@
 -- This schema is intentionally minimal and exists only inside GitHub Actions.
 \set ON_ERROR_STOP on
 
+-- Supabase roles referenced by production migrations; create only in this
+-- disposable CI database so privilege statements can be validated safely.
+do $roles$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then
+    create role service_role nologin bypassrls;
+  end if;
+end;
+$roles$;
+
 create type public.payment_status as enum ('pending','verified','failed','refunded','cancelled');
 create type public.entitlement_status as enum ('active','expired','revoked');
 

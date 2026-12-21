@@ -612,7 +612,7 @@ export default function HomeScreen({
                     Turn on Q’s 8:00 PM reminder?
                   </div>
                   <div style={{ fontSize: "12.5px", color: "#56645E", lineHeight: 1.35 }}>
-                    I’ll send a gentle nudge if you haven’t studied for the day.
+                    I’ll send a useful reminder around your chosen study time.
                   </div>
                 </div>
                 <button

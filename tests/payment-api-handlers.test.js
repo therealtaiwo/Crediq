@@ -160,6 +160,23 @@ test("verification rejects a transaction whose metadata UID belongs to another l
   } finally { fake.restore(); }
 });
 
+test("verification rejects a transaction with no UID or customer email identity anchor", async () => {
+  const fake = installFetch({
+    tx: successfulTransaction({ customer: {}, metadata: { purpose: "premium_single_monthly", examTrack: "JAMB" } }),
+  });
+  try {
+    const res = makeRes();
+    await verifyPayment(makeReq({
+      body: { reference: "harness-ref-0001" },
+      headers: { authorization: "Bearer fake-jwt" },
+    }), res);
+    assert.equal(res.statusCode, 403);
+    assert.match(res.body.error, /could not verify that this payment belongs/i);
+    assert.equal(fake.calls.some((c) => c.url.endsWith("/rpc/record_verified_payment_and_grant_entitlement")), false);
+    assert.ok(fake.calls.some((c) => c.url.includes("/rest/v1/security_events")));
+  } finally { fake.restore(); }
+});
+
 test("verification does not report success when the payment entitlement RPC fails", async () => {
   const fake = installFetch({ rpc: { record_verified_payment_and_grant_entitlement: { status: 500, message: "synthetic DB failure" } } });
   try {

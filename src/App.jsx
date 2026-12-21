@@ -2914,6 +2914,7 @@ function isExamWeek(examTrack){
 const CREDIQ_STUDENT_COUNT=460;
 
 function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
+  const [restoreReference,setRestoreReference] = useState("");
   const configured = user?.examTracks || [user?.examTrack || "JAMB"];
   const isDualDefault = configured.length > 1 || user?.preparationMode === "BOTH";
   const [scope, setScope] = useState(isDualDefault ? "combo" : "single"); // single | combo
@@ -3022,9 +3023,28 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
         </div>
 
         {onRestore&&(
-          <button onClick={onRestore} style={{width:"100%",padding:"8px 0",border:"none",background:"transparent",color:"#16684A",fontFamily:"'Onest',sans-serif",fontSize:13,fontWeight:800,cursor:"pointer"}}>
-            Already paid? Verify Reference →
-          </button>
+          <div style={{marginTop:8,padding:12,borderRadius:14,border:"1px solid #DCE5DF",background:"#F7FAF6"}}>
+            <div style={{fontSize:13,fontWeight:800,color:"#0B4644",marginBottom:5}}>Already paid?</div>
+            <div style={{fontSize:12,color:"#56645E",lineHeight:1.45,marginBottom:9}}>Paste your Paystack payment reference below. CrediQ will check the transaction and activate your Pass if payment is confirmed.</div>
+            <input
+              type="text"
+              value={restoreReference}
+              onChange={e=>setRestoreReference(e.target.value)}
+              onKeyDown={e=>{if(e.key==="Enter"&&restoreReference.trim())onRestore(restoreReference.trim());}}
+              placeholder="Paste Paystack reference"
+              autoComplete="off"
+              aria-label="Paystack payment reference"
+              style={{width:"100%",boxSizing:"border-box",height:44,padding:"0 12px",border:"1px solid #C9D8CF",borderRadius:10,background:"#FFFFFF",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:13,marginBottom:8}}
+            />
+            <button
+              type="button"
+              onClick={()=>onRestore(restoreReference.trim())}
+              disabled={!restoreReference.trim()}
+              style={{width:"100%",height:42,border:"none",borderRadius:11,background:restoreReference.trim()?"#0B4644":"#B8C4BE",color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:13,fontWeight:800,cursor:restoreReference.trim()?"pointer":"not-allowed"}}
+            >
+              Verify payment reference →
+            </button>
+          </div>
         )}
 
         <a
@@ -3196,7 +3216,7 @@ function SideNav({active,onChange,user,dark,setDark,T,onUpgrade,onLogout,onProfi
             <GoldStarIcon size={16}/>
             <div>
               <div style={{fontFamily:"'Onest',sans-serif",fontSize:13,color:"#0B4644",fontWeight:800}}>CrediQ Pass</div>
-              <div style={{fontFamily:"'Onest',sans-serif",fontSize:11,color:"#56645E",marginTop:1}}>₦700/mo · Unlimited Q & Theory</div>
+              <div style={{fontFamily:"'Onest',sans-serif",fontSize:11,color:"#56645E",marginTop:1}}>₦790/mo · Unlimited Q & Theory</div>
             </div>
           </button>
         )}
@@ -8604,7 +8624,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
             <div style={{background:"#FFFDF6",border:"1.5px solid #FAB008",borderRadius:20,padding:22,textAlign:"center"}}>
               <div style={{fontSize:18,fontWeight:800,color:"#0B4644",marginBottom:6}}>Unlock Theory Walkthrough<span className="cq-gold-dot">.</span></div>
               <div style={{fontSize:14,color:"#56645E",lineHeight:1.5,marginBottom:16}}>
-                Discuss real past JUPEB theory questions part-by-part with Q using your CrediQ Pass (₦700/mo).
+                Discuss real past JUPEB theory questions part-by-part with Q using your CrediQ Pass (₦790/mo).
               </div>
               <button onClick={()=>onUpgrade&&onUpgrade("theory_chat_paywall")} className="btn-press"
                 style={{width:"100%",height:50,borderRadius:14,border:"2px solid #0B4644",
@@ -10265,7 +10285,7 @@ function WhyPremiumScreen({user,onBack,onUpgrade}) {
           <div style={{background:"#FFFDF6",border:"2px solid #FAB008",borderRadius:20,padding:"18px 15px",position:"relative"}}>
             <div style={{position:"absolute",top:-10,right:12,background:"#FAB008",border:"1px solid #0B4644",borderRadius:999,padding:"2px 10px",fontSize:10,color:"#0B4644",fontWeight:800}}>PASS</div>
             <div style={{fontSize:11,fontWeight:800,color:"#D99B00",letterSpacing:"0.07em",marginBottom:4}}>CREDIQ PASS</div>
-            <div style={{fontSize:22,fontWeight:800,color:"#0B4644",marginBottom:12}}>₦700<span style={{fontSize:12,fontWeight:600,color:"#56645E"}}>/mo</span></div>
+            <div style={{fontSize:22,fontWeight:800,color:"#0B4644",marginBottom:12}}>₦790<span style={{fontSize:12,fontWeight:600,color:"#56645E"}}>/mo</span></div>
             <div style={{display:"flex",flexDirection:"column",gap:9}}>
               {[
                 "Everything in Free",
@@ -13293,13 +13313,13 @@ function TheoryScreen({user,initialConfig=null,onEnd,onBack,T,onUpgrade}){
                           ):(
                             <div style={{paddingTop:10}}>
                               <div style={{fontSize:13,color:"#56645E",lineHeight:1.5,marginBottom:10}}>
-                                Self-marking with the official JUPEB scheme above is always free. Unlock notebook photo grading with <strong>CrediQ Pass (₦700/mo)</strong>.
+                                Self-marking with the official JUPEB scheme above is always free. Unlock notebook photo grading with <strong>CrediQ Pass (₦790/mo)</strong>.
                               </div>
                               {onUpgrade&&(
                                 <button type="button" onClick={()=>onUpgrade("theory_locked")}
                                   style={{width:"100%",padding:"11px",borderRadius:12,border:"1.5px solid #0B4644",background:"#FAB008",
                                     color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,cursor:"pointer"}}>
-                                  Unlock Q Theory Marker · ₦700/mo →
+                                  Unlock Q Theory Marker · ₦790/mo →
                                 </button>
                               )}
                             </div>
@@ -15514,7 +15534,7 @@ export default function App() {
         />
       )}
 
-      {showPremiumGate&&user&&<PremiumGate user={user} reason={showPremiumGate} onClose={()=>setShowPremiumGate(false)} onGoToWhyPremium={()=>{setShowPremiumGate(false);setScreen("whypremium");}} onUpgrade={handleUpgradeToPremium} onRestore={()=>handleManualVerify(localStorage.getItem("cq_pending_ref"))} T={T}/>}
+      {showPremiumGate&&user&&<PremiumGate user={user} reason={showPremiumGate} onClose={()=>setShowPremiumGate(false)} onGoToWhyPremium={()=>{setShowPremiumGate(false);setScreen("whypremium");}} onUpgrade={handleUpgradeToPremium} onRestore={ref=>handleManualVerify(ref||localStorage.getItem("cq_pending_ref"))} T={T}/>}
 
       {/* ── ONBOARD COMPLETE TRANSITION ── */}
       {onboardComplete&&(

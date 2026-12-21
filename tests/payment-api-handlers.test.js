@@ -210,6 +210,110 @@ test("referral RPC failure does not turn a verified student payment into a failu
   } finally { fake.restore(); }
 });
 
+test("full refund webhook delegates atomic reconciliation to the refund RPC", async () => {
+  const event = {
+    event: "refund.processed",
+    data: {
+      transaction_reference: "refund-reference-0001",
+      amount: 79000,
+      customer: { email: USER.email },
+    },
+  };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)
+    .update(JSON.stringify(event)).digest("hex");
+  let refundArgs;
+  const fake = installFetch({
+    rpc: {
+      process_paystack_refund: {
+        data: [{
+          payment_id: "payment-harness",
+          payment_status: "refunded",
+          revoked_entitlements: 1,
+          reversed_commissions: 1,
+          outcome: "refunded",
+        }],
+      },
+    },
+    onRequest(call) {
+      if (call.url.endsWith("/rpc/process_paystack_refund")) {
+        refundArgs = JSON.parse(call.options.body);
+      }
+    },
+  });
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.event, "refund.processed");
+    assert.deepEqual(refundArgs, {
+      p_provider_transaction_id: "refund-reference-0001",
+      p_refund_amount: 790,
+    });
+    assert.equal(fake.calls.some(call => /\/rest\/v1\/(payments|entitlements)\?/.test(call.url)), false);
+  } finally { fake.restore(); }
+});
+
+test("refund webhook asks Paystack to retry when atomic database processing fails", async () => {
+  const event = {
+    event: "refund.processed",
+    data: { transaction_reference: "refund-reference-0002", amount: 79000 },
+  };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)
+    .update(JSON.stringify(event)).digest("hex");
+  const fake = installFetch({
+    rpc: { process_paystack_refund: { status: 503, message: "synthetic refund DB outage" } },
+  });
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.body.retryable, true);
+  } finally { fake.restore(); }
+});
+
+test("partial refund webhook is flagged for review without revoking the entitlement", async () => {
+  const event = {
+    event: "refund.processed",
+    data: { transaction_reference: "refund-reference-0003", amount: 30000 },
+  };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)
+    .update(JSON.stringify(event)).digest("hex");
+  const fake = installFetch({
+    rpc: {
+      process_paystack_refund: {
+        data: [{
+          payment_id: "payment-harness",
+          payment_status: "verified",
+          revoked_entitlements: 0,
+          reversed_commissions: 0,
+          outcome: "partial_refund_review_required",
+        }],
+      },
+    },
+  });
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.reconciliationRequired, true);
+  } finally { fake.restore(); }
+});
+
+test("refund webhook with missing reference is logged for manual reconciliation", async () => {
+  const event = { event: "refund.processed", data: { amount: 79000 } };
+  const signature = crypto.createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)
+    .update(JSON.stringify(event)).digest("hex");
+  const fake = installFetch();
+  try {
+    const res = makeRes();
+    await webhook(makeReq({ body: event, headers: { "x-paystack-signature": signature } }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.reconciliationRequired, true);
+    assert.equal(fake.calls.some(call => call.url.endsWith("/rpc/process_paystack_refund")), false);
+    assert.ok(fake.calls.some(call => call.url.includes("/rest/v1/security_events")));
+  } finally { fake.restore(); }
+});
+
 test("webhook rejects an invalid HMAC signature", async () => {
   const fake = installFetch();
   try {

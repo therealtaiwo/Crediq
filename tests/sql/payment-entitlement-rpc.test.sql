@@ -23,6 +23,23 @@ create table public.payments (
   unique(provider, provider_transaction_id)
 );
 
+create table public.referrals (
+  id uuid primary key default gen_random_uuid(),
+  earnings numeric not null default 0,
+  conversions integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+create table public.referral_commission_events (
+  id uuid primary key default gen_random_uuid(),
+  payment_id uuid not null references public.payments(id) on delete restrict,
+  referral_id uuid not null references public.referrals(id) on delete restrict,
+  learner_id uuid not null references public.learner_profiles(id) on delete restrict,
+  commission_amount numeric not null check (commission_amount >= 0),
+  created_at timestamptz not null default now(),
+  constraint referral_commission_events_payment_id_key unique (payment_id)
+);
+
 create table public.entitlements (
   id uuid primary key default gen_random_uuid(),
   learner_id uuid not null references public.learner_profiles(id),
@@ -93,6 +110,49 @@ begin
     raise exception 'RPC is missing transaction-scoped advisory lock';
   end if;
 
-  raise notice 'PASS: migrations apply; retry is idempotent; advisory lock is installed';
+
+  -- Full refund is atomic and repeat-safe: revoke only the refunded purchase
+  -- and reverse its partner commission exactly once.
+  insert into public.referrals(id, earnings, conversions)
+  values ('22222222-2222-4222-8222-222222222222', 500, 1);
+  insert into public.referral_commission_events(payment_id, referral_id, learner_id, commission_amount)
+  values (first_result.payment_id, '22222222-2222-4222-8222-222222222222',
+          '11111111-1111-4111-8111-111111111111', 500);
+
+  perform * from public.process_paystack_refund('ci-idempotency-reference', 790);
+  perform * from public.process_paystack_refund('ci-idempotency-reference', 790);
+
+  if (select status from public.payments where id = first_result.payment_id) <> 'refunded' then
+    raise exception 'Full refund did not mark payment refunded';
+  end if;
+  if (select status from public.entitlements where id = first_result.entitlement_id) <> 'revoked' then
+    raise exception 'Full refund did not revoke the entitlement funded by this payment';
+  end if;
+  if (select earnings from public.referrals where id = '22222222-2222-4222-8222-222222222222') <> 0
+     or (select conversions from public.referrals where id = '22222222-2222-4222-8222-222222222222') <> 0 then
+    raise exception 'Partner commission totals were not reversed exactly once';
+  end if;
+  if (select count(*) from public.referral_commission_events
+      where payment_id = first_result.payment_id and reversed_at is not null) <> 1 then
+    raise exception 'Commission reversal marker missing or duplicated';
+  end if;
+
+  -- Partial refunds are deliberately not treated as full reversals.
+  select * into first_result
+  from public.record_verified_payment_and_grant_entitlement(
+    '11111111-1111-4111-8111-111111111111',
+    'paystack',
+    'ci-partial-refund-reference',
+    790,
+    'NGN',
+    '{"source":"ci-partial-test"}'::jsonb
+  );
+  if (select outcome from public.process_paystack_refund('ci-partial-refund-reference', 300)) <> 'partial_refund_review_required' then
+    raise exception 'Partial refund was not flagged for manual review';
+  end if;
+  if (select status from public.entitlements where payment_id = first_result.payment_id and entitlement_type='premium') <> 'active' then
+    raise exception 'Partial refund incorrectly revoked Premium';
+  end if;
+\n  raise notice 'PASS: payment idempotency, advisory lock, atomic full refund, commission reversal, duplicate refund and partial refund protections';
 end;
 $test$;

@@ -15,10 +15,19 @@ export const SUPABASE_ANON_KEY =
   process.env.VITE_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdsa3pqY2l1b3FkY2Zra2F2aW9qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2NjU3MDUsImV4cCI6MjEwMzI0MTcwNX0.eWPsiQNbjOtU7Q7C0PXDyLYRqqrNdv-YRza1B3m3FQ4";
 
-export const SUPABASE_SERVICE_ROLE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_SERVICE_KEY ||
-  "";
+// Resolve server credentials at request time. This keeps every server-side
+// payment path on the same source of truth and avoids stale module snapshots.
+export function getSupabaseServiceRoleKey() {
+  return (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_KEY ||
+    ""
+  );
+}
+
+// Backwards-compatible snapshot for existing handlers. New critical paths should
+// call getSupabaseServiceRoleKey() at request time.
+export const SUPABASE_SERVICE_ROLE_KEY = getSupabaseServiceRoleKey();
 
 export const FOUNDER_EMAILS = ["taiwooloyedewrites@gmail.com", "favourwrites@gmail.com"];
 
@@ -60,8 +69,9 @@ export async function verifySupabaseBearerToken(req) {
  * Calls a Supabase Postgres RPC using the service_role key (if configured) or user JWT.
  */
 export async function callSupabaseRpc(fnName, args = {}, userJwt = null) {
-  const bearer = SUPABASE_SERVICE_ROLE_KEY || userJwt || SUPABASE_ANON_KEY;
-  const apiKey = SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
+  const serviceRoleKey = getSupabaseServiceRoleKey();
+  const bearer = serviceRoleKey || userJwt || SUPABASE_ANON_KEY;
+  const apiKey = serviceRoleKey || SUPABASE_ANON_KEY;
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
     method: "POST",
     headers: {
@@ -104,8 +114,9 @@ export async function checkLearnerPremiumStatus(learnerId, email = "", userJwt =
   }
   if (!learnerId) return { isPremium: false, entitlement: null };
 
-  const bearer = SUPABASE_SERVICE_ROLE_KEY || userJwt || SUPABASE_ANON_KEY;
-  const apiKey = SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
+  const serviceRoleKey = getSupabaseServiceRoleKey();
+  const bearer = serviceRoleKey || userJwt || SUPABASE_ANON_KEY;
+  const apiKey = serviceRoleKey || SUPABASE_ANON_KEY;
   try {
     const url = `${SUPABASE_URL}/rest/v1/entitlements?select=*&learner_id=eq.${encodeURIComponent(
       learnerId

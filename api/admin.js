@@ -11,6 +11,7 @@ import {
   callSupabaseRpc,
 } from "./_lib/supabaseAdmin.js";
 import { reportSecurityEvent } from "./_lib/securityWatchdog.js";
+import { getPaystackSecretKey, getPaystackMode } from "./_lib/paystackConfig.js";
 
 const STRICT_FOUNDER_EMAIL = "taiwooloyedewrites@gmail.com";
 
@@ -111,12 +112,8 @@ export default async function handler(req, res) {
         // Live health flags (never exposes secret values — booleans only!)
         const health = {
           supabaseServiceRole: Boolean(SUPABASE_SERVICE_ROLE_KEY),
-          paystackSecretKey: Boolean(process.env.PAYSTACK_SECRET_KEY),
-          paystackMode: process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_live_")
-            ? "LIVE"
-            : process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_")
-            ? "TEST"
-            : "UNSET",
+          paystackSecretKey: Boolean(getPaystackSecretKey()),
+          paystackMode: getPaystackMode(),
           groqAi: Boolean(process.env.GROQ_API_KEY),
           geminiAi: Boolean(process.env.GEMINI_API_KEY),
           vapidPush: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
@@ -448,8 +445,8 @@ export default async function handler(req, res) {
       const { action, ...body } = req.body || {};
 
       if (action === "test_paystack_live") {
-        const secret = process.env.PAYSTACK_SECRET_KEY;
-        if (!secret) return res.status(400).json({ ok: false, error: "PAYSTACK_SECRET_KEY not set" });
+        const secret = getPaystackSecretKey();
+        if (!secret) return res.status(400).json({ ok: false, error: "Paystack secret key for this deployment environment not set" });
         const psRes = await fetch("https://api.paystack.co/transaction?perPage=3", {
           headers: { Authorization: `Bearer ${secret}` },
         });
@@ -630,8 +627,8 @@ export default async function handler(req, res) {
       if (action === "verify_paystack_ref") {
         const { reference, email } = body;
         if (!reference) return res.status(400).json({ error: "Missing Paystack reference" });
-        const secret = process.env.PAYSTACK_SECRET_KEY;
-        if (!secret) return res.status(500).json({ error: "PAYSTACK_SECRET_KEY not configured" });
+        const secret = getPaystackSecretKey();
+        if (!secret) return res.status(500).json({ error: "Paystack secret key for this deployment environment not configured" });
 
         const psRes = await fetch(
           `https://api.paystack.co/transaction/verify/${encodeURIComponent(String(reference).trim())}`,

@@ -5,9 +5,10 @@ import {
   SUPABASE_SERVICE_ROLE_KEY as SERVICE_KEY,
 } from "./_lib/supabaseAdmin.js";
 import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/securityWatchdog.js";
+import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY || "";
-const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || "";
+const PAYSTACK_SECRET_KEY = getPaystackSecretKey();
 const SENDER_EMAIL = "hello@crediq.com.ng";
 const SENDER_NAME = "CrediQ";
 

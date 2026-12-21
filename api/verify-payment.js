@@ -2,9 +2,10 @@ import {
   verifySupabaseBearerToken,
   callSupabaseRpc,
   computeServerPremiumExpiryIso,
-  SUPABASE_SERVICE_ROLE_KEY,
+  getSupabaseServiceRoleKey,
 } from "./_lib/supabaseAdmin.js";
 import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/securityWatchdog.js";
+import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 const PURPOSE_CONFIG = {
   premium_monthly: {
@@ -13,7 +14,7 @@ const PURPOSE_CONFIG = {
     durationDays: 31,
   },
   premium_upgrade: {
-    minAmountKobo: 79000,
+    minAmountKobo: 70100,
     entitlementType: "premium",
     durationDays: 31,
   },
@@ -82,22 +83,31 @@ export default async function handler(req, res) {
     return res.status(429).json({ verified: false, error: "Too many verification attempts. Please wait a few minutes." });
   }
 
-  const { reference, purpose = "premium_upgrade", examTrack = "JUPEB" } = req.body || {};
+  const { reference, purpose: requestedPurpose, examTrack = "JUPEB" } = req.body || {};
   if (!reference || typeof reference !== "string" || reference.trim().length < 5) {
     return res.status(400).json({ verified: false, error: "Missing or invalid payment reference" });
   }
 
-  const purposeSpec = PURPOSE_CONFIG[purpose] || PURPOSE_CONFIG.premium_upgrade;
-
-  const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  const secretKey = getPaystackSecretKey();
   if (!secretKey) {
-    console.error("[verify-payment] PAYSTACK_SECRET_KEY not set");
+    console.error("[verify-payment] Paystack secret key for this deployment environment not set");
     return res.status(500).json({ verified: false, error: "Server payment configuration error" });
   }
 
-  if (!SUPABASE_SERVICE_ROLE_KEY) {
+  const serviceRoleKey = getSupabaseServiceRoleKey();
+  if (!serviceRoleKey) {
     console.error("[verify-payment] SUPABASE_SERVICE_ROLE_KEY not set");
-    return res.status(500).json({ verified: false, error: "Server entitlement configuration error" });
+    return res.status(500).json({
+      verified: false,
+      code: "SUPABASE_SERVICE_ROLE_KEY_MISSING",
+      error: "Server entitlement configuration error",
+      diagnostics: {
+        vercelEnvironment: process.env.VERCEL_ENV || "unknown",
+        serviceRoleKeyConfigured: false,
+        acceptedVariableNames: ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_KEY"],
+        supabaseUrlConfigured: Boolean(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL),
+      },
+    });
   }
 
   try {
@@ -111,15 +121,42 @@ export default async function handler(req, res) {
       }
     );
 
-    const data = await paystackRes.json();
+    const data = await paystackRes.json().catch(() => ({}));
     const tx = data?.data;
+
+    if (!paystackRes.ok) {
+      console.error("[verify-payment] Paystack verification unavailable:", paystackRes.status, data?.message);
+      return res.status(502).json({
+        verified: false,
+        code: "PAYSTACK_UNAVAILABLE",
+        error: "Paystack is temporarily unavailable. Verification will be retried.",
+      });
+    }
+
+    if (tx?.status === "pending" || tx?.status === "ongoing" || tx?.status === "processing") {
+      return res.status(202).json({
+        verified: false,
+        code: "PAYMENT_PENDING",
+        error: "Paystack has not completed processing this payment yet.",
+      });
+    }
 
     if (!data?.status || !tx || tx.status !== "success") {
       return res.status(400).json({
         verified: false,
-        error: tx?.gateway_response || data?.message || "Payment was not successful",
+        code: "PAYMENT_NOT_SUCCESSFUL",
+        error: tx?.gateway_response || data?.message || "Paystack has not confirmed a successful payment",
       });
     }
+
+    // Paystack's signed transaction metadata is the source of truth for the plan.
+    // The client-supplied purpose is only a fallback for legacy transactions without metadata.
+    const purpose = tx.metadata?.purpose || requestedPurpose || "premium_upgrade";
+    const purposeSpec = PURPOSE_CONFIG[purpose];
+    if (!purposeSpec) {
+      return res.status(400).json({ verified: false, error: "Unknown payment purpose. Please contact support with your payment reference." });
+    }
+    const verifiedExamTrack = tx.metadata?.examTrack || examTrack;
 
     // 3. Enforce exact kobo threshold & currency
     const paidKobo = Number(tx.amount) || 0;
@@ -179,6 +216,26 @@ export default async function handler(req, res) {
       });
     }
 
+    // A reference alone is not proof of ownership. If Paystack supplies neither
+    // the server-stamped learner UID nor a customer email we can match, fail
+    // closed rather than allowing any signed-in account to claim the payment.
+    if (!metaUid && (!txEmail || !userEmail)) {
+      await reportSecurityEvent({
+        req,
+        eventType: "payment_identity_unverifiable",
+        severity: "high",
+        endpoint: "/api/verify-payment",
+        actorEmail: user.email || null,
+        actorId: user.id,
+        summary: "Manual payment verification rejected because the Paystack transaction had no verifiable account identity.",
+        metadata: { reference: reference.trim(), hasTransactionEmail: Boolean(txEmail), hasUserEmail: Boolean(userEmail) },
+      });
+      return res.status(403).json({
+        verified: false,
+        error: "We could not verify that this payment belongs to your account. Please contact support with your payment reference.",
+      });
+    }
+
     // 5. Record verified payment and grant entitlement via existing Supabase SECURITY DEFINER RPC
     const startsAt = new Date().toISOString();
     const isMonthlyPass =
@@ -187,7 +244,7 @@ export default async function handler(req, res) {
       purposeSpec.entitlementType === "premium"
         ? isMonthlyPass
           ? new Date(Date.now() + 31 * 86400000).toISOString()
-          : computeServerPremiumExpiryIso(examTrack)
+          : computeServerPremiumExpiryIso(verifiedExamTrack)
         : new Date(Date.now() + 24 * 3600 * 1000).toISOString();
 
     const { data: rpcResult, error: rpcError } = await callSupabaseRpc(
@@ -200,7 +257,7 @@ export default async function handler(req, res) {
         p_currency: currency,
         p_provider_payload: {
           purpose,
-          examTrack,
+          examTrack: verifiedExamTrack,
           paystack_id: tx.id,
           channel: tx.channel,
           paid_at: tx.paid_at,
@@ -216,18 +273,31 @@ export default async function handler(req, res) {
 
     if (rpcError) {
       console.error("[verify-payment] RPC error:", rpcError);
-      return res.status(400).json({
+      return res.status(503).json({
         verified: false,
-        error: rpcError.message || "Could not record payment entitlement",
+        code: "ENTITLEMENT_GRANT_RETRYABLE",
+        error: "Payment was verified, but CrediQ could not activate the entitlement yet. Please retry shortly.",
       });
     }
 
     // 6. Credit ambassador referral conversion on premium upgrade (non-blocking)
     if (purposeSpec.entitlementType === "premium") {
-      await callSupabaseRpc("credit_referral_conversion_v1", {
-        p_learner_id: user.id,
-        p_commission: 500,
-      }).catch(() => {});
+      try {
+        const { error: referralError } = await callSupabaseRpc(
+          "credit_referral_conversion_for_payment_v2",
+          {
+            p_provider_transaction_id: reference.trim(),
+            p_commission: 500,
+          }
+        );
+        if (referralError) {
+          // Payment is already verified. Do not turn a partner-accounting
+          // outage into a failed student payment; a retry remains safe.
+          console.error("[verify-payment] Referral commission credit deferred:", referralError);
+        }
+      } catch (referralError) {
+        console.error("[verify-payment] Referral commission RPC unavailable:", referralError);
+      }
     }
 
     return res.status(200).json({

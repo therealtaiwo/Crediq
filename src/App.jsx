@@ -15,6 +15,20 @@ import {
 // to eliminate ~450KB of unused SDK code while preserving legacy screens intact.
 const auth = { currentUser: null };
 const db = null;
+
+// Capture tracked referral links before the auth screen reads cq_ref.
+// AuthNewScreen consumes this value from localStorage after signup/email verification.
+if (typeof window !== "undefined") {
+  try {
+    const incomingRef = new URLSearchParams(window.location.search || "").get("ref");
+    if (incomingRef && incomingRef.trim()) {
+      const cleanRef = incomingRef.trim().toUpperCase();
+      window.localStorage.setItem("cq_ref", cleanRef);
+      window.sessionStorage?.setItem("cq_ref", cleanRef);
+    }
+  } catch {}
+}
+
 const track = (event, props = {}) => {
   try {
     if (typeof window === "undefined") return;
@@ -10023,7 +10037,7 @@ function AmbassadorScreen({user,onBack}) {
   const [loading,setLoading]=useState(true);
   const [leaderboard]=useState([]);
   const [ambClicks,setAmbClicks]=useState(0);
-  const referralLink=`https://credi-q.vercel.app?ref=${user?.referralCode||""}`;
+  const referralLink=`https://crediq.com.ng/?ref=${user?.referralCode||""}`;
 
   useEffect(()=>{
     if(!user?.referralCode&&!user?.uid)return;
@@ -10833,7 +10847,7 @@ function FounderDashboardScreen({onBack,T,showToast}){
       await updateDoc(doc(db,"users",targetUser.id),{isAmbassador:true});
       setAllUsers(prev=>prev.map(u=>u.id===targetUser.id?{...u,isAmbassador:true}:u));
       setSelectedUser(u=>({...u,isAmbassador:true}));
-      const link=`https://credi-q.vercel.app?ref=${code}`;
+      const link=`https://crediq.com.ng/?ref=${code}`;
       navigator.clipboard?.writeText(link).catch(()=>{});
       showToast?.(`${targetUser.name||code} is now an ambassador · link copied`,"success");
       load(true);
@@ -10842,7 +10856,7 @@ function FounderDashboardScreen({onBack,T,showToast}){
   };
 
   const copyAmbassadorLink=code=>{
-    const link=`https://credi-q.vercel.app?ref=${code}`;
+    const link=`https://crediq.com.ng/?ref=${code}`;
     navigator.clipboard?.writeText(link).then(()=>showToast?.("Link copied!","success")).catch(()=>showToast?.("Couldn't copy","error"));
   };
 
@@ -15116,11 +15130,12 @@ export default function App() {
   // ── Fail-Closed Server-Side Paystack Verification & Entitlement Grant ─────
   const verifyAndActivatePremium=async(reference,purposeOverride="premium_upgrade")=>{
     if(!reference||reference==="unknown"||reference==="null"){
-      return{success:false,error:"no-ref"};
+      return{success:false,error:"no-ref",retryable:false};
     }
     try{
       const {data:{session}}=await supabase.auth.getSession();
       const token=session?.access_token||"";
+      if(!token)return{success:false,error:"authentication-required",retryable:false};
       const res=await fetch("/api/verify-payment",{
         method:"POST",
         headers:{
@@ -15133,14 +15148,20 @@ export default function App() {
           examTrack:user?.examTrack||"JUPEB",
         })
       });
-      const data=await res.json();
+      const data=await res.json().catch(()=>({}));
       if(res.ok&&data?.verified){
         return{success:true,premiumExpiry:data.premiumExpiry};
       }
-      return{success:false,error:data?.error||"payment-not-confirmed"};
+      const error=data?.code||data?.error||"payment-not-confirmed";
+      // A missing server secret is a deployment configuration issue, not a
+      // transient payment state. Retrying cannot fix it and can trip the limiter.
+      const configurationError=data?.code==="SUPABASE_SERVICE_ROLE_KEY_MISSING";
+      // A 429 is an explicit instruction to stop. Do not retry it automatically.
+      const retryable=!configurationError&&(res.status===202||res.status===408||res.status>=500);
+      return{success:false,error,retryable};
     }catch(e){
-      console.error("API verify failed (fail-closed):",e);
-      return{success:false,error:"verification-unavailable"};
+      console.error("API verify request failed:",e);
+      return{success:false,error:"verification-unavailable",retryable:true};
     }
   };
 
@@ -15150,9 +15171,22 @@ export default function App() {
       show("No payment reference found. Contact support on WhatsApp.","error");
       return;
     }
+    let savedPurpose="premium_standard_single";
+    try{savedPurpose=localStorage.getItem("cq_pending_purpose")||savedPurpose;}catch{}
     show("Verifying payment…","info");
-    const result=await verifyAndActivatePremium(reference);
+    const result=await verifyAndActivatePremium(reference,savedPurpose);
     if(result.success){
+      if(savedPurpose==="subject_change"){
+        try{await supabase.auth.updateUser({data:{subject_change_credit:true}});}catch{}
+        localStorage.removeItem("cq_pending_ref");
+        localStorage.removeItem("cq_pending_purpose");
+        setShowSubjectFeeModal(false);
+        isSubjectEditFlowRef.current=true;
+        setOnboardStartWithWelcome(false);
+        setScreen("onboard");
+        show("₦450 confirmed! Choose your new subjects now.","success");
+        return;
+      }
       try{
         const {data:{session}}=await supabase.auth.getSession();
         const freshUser=session?.user?await loadLearnerFullState(session.user):null;
@@ -15160,11 +15194,22 @@ export default function App() {
         setUser(nextUser);UserCache.set(nextUser);
       }catch{setUser(u=>({...u,isPremium:true}));}
       localStorage.removeItem("cq_pending_ref");
+      localStorage.removeItem("cq_pending_purpose");
       show("CrediQ Pass activated! Full access unlocked.","success");
     }else if(result.error==="payment-not-confirmed"){
-      show("Payment couldn't be confirmed with Paystack. Send your receipt to support on WhatsApp.","error");
+      show("Paystack has not confirmed this payment as successful yet. Your reference is saved; please check again shortly.","error");
+    }else if(result.error==="Too many verification attempts. Please wait a few minutes."||result.error?.toLowerCase().includes("too many verification")){
+      // Preserve the pending reference. A 429 is a rate-limit response, not proof
+      // that payment or entitlement activation failed.
+      localStorage.setItem("cq_pending_ref",reference);
+      show("CrediQ has temporarily paused payment checks to protect your account. Your reference is saved. Please wait a few minutes before checking again.","info",8000);
+    }else if(result.retryable){
+      localStorage.setItem("cq_pending_ref",reference);
+      show("Your payment is still being confirmed. Your reference is saved; CrediQ will retry when verification is available.","info",8000);
     }else{
-      show("Activation failed. Send this ref to support: "+reference,"error");
+      localStorage.setItem("cq_pending_ref",reference);
+      console.error("[payment] Manual verification needs investigation:",result.error,reference);
+      show("We couldn't activate your Pass yet. Your payment reference is saved. Please contact support if this continues.","error",8000);
     }
   };
 
@@ -15176,12 +15221,16 @@ export default function App() {
       const cbRef=params.get("trxref")||params.get("reference");
       if(!cbRef)return;
       const savedPurpose=params.get("purpose")||localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
+      // Mark callback ownership before cleaning the URL. The recovery effect
+      // runs after this effect and must not race the first verification request.
+      try{localStorage.setItem("cq_payment_callback_active",String(Date.now()));}catch{}
       // Clean URL immediately so refresh doesn't re-trigger
       const cleanUrl=window.location.pathname+(window.location.hash||"");
       window.history.replaceState({},document.title,cleanUrl);
       (async()=>{
         show("Confirming your Paystack payment…","info");
         const result=await verifyAndActivatePremium(cbRef,savedPurpose);
+        try{localStorage.removeItem("cq_payment_callback_active");}catch{};
         if(result.success){
           localStorage.removeItem("cq_pending_ref");
           localStorage.removeItem("cq_pending_purpose");
@@ -15204,7 +15253,12 @@ export default function App() {
           show("Welcome to CrediQ Pass! Full access unlocked.","success");
         }else{
           localStorage.setItem("cq_pending_ref",cbRef);
-          show(`Payment received! Go to Profile → CrediQ Pass → tap "Verify Reference". Ref: ${cbRef}`,"error");
+          if(result.retryable){
+            show("Your payment is still being confirmed. CrediQ will keep checking and unlock your Pass automatically once verification completes.","info",7000);
+          }else{
+            console.error("[payment] Automatic activation needs attention:",result.error,cbRef);
+            show("We couldn't finish activating your CrediQ Pass automatically. Your reference has been saved; please contact support if this doesn't resolve shortly.","error",7000);
+          }
         }
       })();
     }catch{}
@@ -15215,17 +15269,42 @@ export default function App() {
   // OR if network dropped mid-checkout, silently check cq_pending_ref on boot, tab return, & reconnect!
   useEffect(()=>{
     if(!user||user.isGuest||user.isPremium)return;
+    // The callback handler owns the first verification when Paystack returns with
+    // trxref/reference. Do not race it with the cold-boot recovery effect.
+    const callbackParams=new URLSearchParams(window.location.search);
+    if(callbackParams.get("trxref")||callbackParams.get("reference"))return;
+    // Callback effect may already have cleaned the URL in this same render.
+    try{
+      const callbackStarted=Number(localStorage.getItem("cq_payment_callback_active")||0);
+      if(callbackStarted&&Date.now()-callbackStarted<120000)return;
+      if(callbackStarted)localStorage.removeItem("cq_payment_callback_active");
+    }catch{}
     let inFlight=false;
+    let recoveryAttempts=0;
+    let retryTimer=null;
     const checkPendingTransfer=async()=>{
-      if(inFlight||!navigator.onLine)return;
+      if(inFlight||!navigator.onLine||recoveryAttempts>=3)return;
       let pendingRef="";
       try{pendingRef=localStorage.getItem("cq_pending_ref")||"";}catch{}
       if(!pendingRef)return;
       inFlight=true;
+      recoveryAttempts++;
       try{
         const savedPurpose=localStorage.getItem("cq_pending_purpose")||"premium_standard_single";
         const result=await verifyAndActivatePremium(pendingRef,savedPurpose);
         if(result.success){
+          if(retryTimer)clearInterval(retryTimer);
+          if(savedPurpose==="subject_change"){
+            try{await supabase.auth.updateUser({data:{subject_change_credit:true}});}catch{}
+            localStorage.removeItem("cq_pending_ref");
+            localStorage.removeItem("cq_pending_purpose");
+            setShowSubjectFeeModal(false);
+            isSubjectEditFlowRef.current=true;
+            setOnboardStartWithWelcome(false);
+            setScreen("onboard");
+            show("₦450 confirmed! Choose your new subjects now.","success");
+            return;
+          }
           const {data:{session}}=await supabase.auth.getSession();
           const freshUser=session?.user?await loadLearnerFullState(session.user):null;
           const nextUser=freshUser||{...user,isPremium:true,premiumExpiry:result.premiumExpiry};
@@ -15234,18 +15313,23 @@ export default function App() {
           localStorage.removeItem("cq_pending_purpose");
           setShowPremiumGate(false);
           show("Bank transfer confirmed! CrediQ Pass unlocked.","success");
+        }else if(!result.retryable&&retryTimer){
+          clearInterval(retryTimer);
         }
       }catch{}finally{inFlight=false;}
     };
 
     // Check once on cold boot (in case Android killed & restarted the PWA after OPay)
     const bootTimer=setTimeout(checkPendingTransfer,1800);
+    // Retry temporary failures for a bounded period; never poll forever.
+    retryTimer=setInterval(checkPendingTransfer,120000);
     const onVisible=()=>{if(document.visibilityState==="visible")checkPendingTransfer();};
     const onOnline=()=>{checkPendingTransfer();};
     document.addEventListener("visibilitychange",onVisible);
     window.addEventListener("online",onOnline);
     return ()=>{
       clearTimeout(bootTimer);
+      clearInterval(retryTimer);
       document.removeEventListener("visibilitychange",onVisible);
       window.removeEventListener("online",onOnline);
     };

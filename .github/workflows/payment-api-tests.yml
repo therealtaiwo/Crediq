@@ -1,5 +1,5 @@
 name: Payment API handler tests
-# CI validation includes atomic Paystack refund migration and regression coverage.
+# CI validation includes atomic Paystack refund migration, regression coverage, and disposable Supabase-role fixtures.
 
 on:
   pull_request:

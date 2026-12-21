@@ -3,6 +3,26 @@
 -- Keep the two-argument signature so existing webhook/verification callers
 -- remain compatible; p_commission is intentionally no longer authoritative.
 
+-- Reconcile existing non-refunded commission events that were previously
+-- written as a flat ₦500 against the percentage agreed for each partner.
+update public.referral_commission_events e
+set commission_amount = round((p.amount * greatest(0, least(100, coalesce(r.commission_rate, 20)))) / 100, 2)
+from public.payments p, public.referrals r
+where e.payment_id = p.id
+  and e.referral_id = r.id
+  and e.reversed_at is null
+  and p.status = 'verified';
+
+-- Rebuild cached referral earnings from the ledger after the correction.
+update public.referrals r
+set earnings = coalesce((
+  select sum(e.commission_amount)
+  from public.referral_commission_events e
+  where e.referral_id = r.id
+    and e.reversed_at is null
+), 0),
+updated_at = now();
+
 create or replace function public.credit_referral_conversion_for_payment_v2(
   p_provider_transaction_id text,
   p_commission numeric default 500

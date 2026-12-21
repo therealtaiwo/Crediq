@@ -461,6 +461,14 @@ export default async function handler(req, res) {
             `select=id,referral_id,referral_code,amount_ngn,bank_name,account_number,account_name,reference,notes,paid_at&referral_id=in.(${refIds.join(",")})&order=paid_at.desc&limit=100`
           ).catch(() => [])
         : [];
+      // Commission events are the accounting source of truth. Exclude reversed
+      // events so full refunds cannot leave stale earnings in the partner portal.
+      const commissionRows = refIds.length
+        ? await sbSelect(
+            "referral_commission_events",
+            `select=id,referral_id,learner_id,commission_amount,reversed_at&referral_id=in.(${refIds.join(",")})&reversed_at=is.null&limit=5000`
+          ).catch(() => [])
+        : [];
 
       const meaningfulSet = new Set(sessionsRows.map((s) => s.learner_id).filter(Boolean));
       const paidByLearner = {};
@@ -499,10 +507,15 @@ export default async function handler(req, res) {
         const referred = learnersByCode[code] || [];
         const meaningfulLearners = referred.filter((u) => meaningfulSet.has(u.id)).length;
         const paidUsers = referred.filter((u) => (paidByLearner[u.id] || 0) > 0);
-        const paidConversions = paidUsers.length;
         const revenueNgn = paidUsers.reduce((sum, u) => sum + (paidByLearner[u.id] || 0), 0);
         const commissionRate = Number(row.commission_rate ?? 20);
-        const totalEarnedNgn = Math.round((revenueNgn * commissionRate) / 100);
+        const partnerCommissionEvents = (commissionRows || []).filter(
+          (event) => event.referral_id === row.id
+        );
+        const paidConversions = new Set(partnerCommissionEvents.map((event) => event.learner_id)).size;
+        const totalEarnedNgn = partnerCommissionEvents.reduce(
+          (sum, event) => sum + (Number(event.commission_amount) || 0), 0
+        );
         const paidOutNgn = Number(row.paid_out_ngn) || 0;
         const pendingBalanceNgn = Math.max(0, totalEarnedNgn - paidOutNgn);
         const eligibleForPayout =

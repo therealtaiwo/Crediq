@@ -192,10 +192,6 @@ button, input, select, textarea {
   margin-top: 2px;
 }
 
-.cq-gold-dot {
-  color: var(--cq-gold);
-}
-
 .cq-bell-btn {
   width: 48px;
   height: 48px;

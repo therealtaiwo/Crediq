@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - "fix/paystack-verification-reliability"
+      - "fix/payment-help-and-checker-visibility"
     paths:
       - "api/**"
       - "tests/payment-api-handlers.test.js"

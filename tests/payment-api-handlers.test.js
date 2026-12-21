@@ -68,7 +68,8 @@ function installFetch({ authStatus = 200, tx = successfulTransaction(), rpc = {}
       return authStatus === 200 ? response(USER) : response({ message: "unauthorized" }, authStatus);
     }
     if (href.includes("api.paystack.co/transaction/verify/")) {
-      return response({ status: true, data: tx });
+      const currentTransaction = typeof tx === "function" ? tx() : tx;
+      return response({ status: true, data: currentTransaction });
     }
     if (href.includes("/rest/v1/learner_profiles?")) return response(learnerRows);
     if (href.includes("/rest/v1/rpc/")) {
@@ -200,6 +201,34 @@ test("pending Paystack transaction is returned as retryable, not a permanent fai
   } finally { fake.restore(); }
 });
 
+test("an already-pending payment can be rechecked and recovered after Paystack confirms it", async () => {
+  let transactionStatus = "pending";
+  let entitlementGrantCalls = 0;
+  const fake = installFetch({
+    tx: () => successfulTransaction({ status: transactionStatus }),
+    onRequest(call) {
+      if (call.url.endsWith("/rpc/record_verified_payment_and_grant_entitlement")) entitlementGrantCalls += 1;
+    },
+  });
+  try {
+    const request = () => makeReq({
+      body: { reference: "existing-pending-reference" },
+      headers: { authorization: "Bearer fake-jwt" },
+    });
+    const firstResponse = makeRes();
+    await verifyPayment(request(), firstResponse);
+    assert.equal(firstResponse.statusCode, 202);
+    assert.equal(firstResponse.body.code, "PAYMENT_PENDING");
+    assert.equal(entitlementGrantCalls, 0);
+    transactionStatus = "success";
+    const recoveryResponse = makeRes();
+    await verifyPayment(request(), recoveryResponse);
+    assert.equal(recoveryResponse.statusCode, 200);
+    assert.equal(recoveryResponse.body.verified, true);
+    assert.equal(recoveryResponse.body.reference, "existing-pending-reference");
+    assert.equal(entitlementGrantCalls, 1);
+  } finally { fake.restore(); }
+});
 test("referral RPC failure does not turn a verified student payment into a failure", async () => {
   const fake = installFetch({ rpc: { credit_referral_conversion_for_payment_v2: { status: 503, message: "synthetic referral outage" } } });
   try {

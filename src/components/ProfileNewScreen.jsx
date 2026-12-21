@@ -206,9 +206,13 @@ export default function ProfileNewScreen({
   const handleTogglePush = async (nextEnabled) => {
     setPushStatusMsg("");
     if (!nextEnabled) {
-      const updated = await updateStudyNotificationPrefs(user?.uid, { enabled: false });
-      setPushPrefs(updated);
-      setPushStatusMsg("Study reminders paused.");
+      try {
+        const updated = await updateStudyNotificationPrefs(user?.uid, { enabled: false });
+        setPushPrefs(updated);
+        setPushStatusMsg("Study reminders paused.");
+      } catch (err) {
+        setPushStatusMsg(err?.message || "Could not pause reminders. Please try again.");
+      }
       return;
     }
     setPushBusy(true);
@@ -216,18 +220,25 @@ export default function ProfileNewScreen({
       const res = await enableStudyNotifications(user?.uid, pushPrefs);
       if (res.ok) {
         setPushPrefs(res.prefs);
-        setPushStatusMsg(`Active — Q will nudge you at ${formatWatHour(res.prefs.studyHourWat)} WAT.`);
+        setPushStatusMsg(`Active — this device is registered. Q will check in around ${formatWatHour(res.prefs.studyHourWat)} WAT when a useful reminder is due.`);
       } else {
         setPushStatusMsg(res.message || "Could not enable reminders.");
       }
+    } catch (err) {
+      setPushStatusMsg(err?.message || "Could not enable reminders. Please try again.");
     } finally {
       setPushBusy(false);
     }
   };
 
   const handleUpdatePushField = async (patch) => {
-    const updated = await updateStudyNotificationPrefs(user?.uid, patch);
-    setPushPrefs(updated);
+    try {
+      const updated = await updateStudyNotificationPrefs(user?.uid, patch);
+      setPushPrefs(updated);
+      setPushStatusMsg("Notification preferences saved.");
+    } catch (err) {
+      setPushStatusMsg(err?.message || "Could not save notification preferences.");
+    }
   };
 
   const isGuest = Boolean(user?.isGuest || !user?.email);
@@ -308,7 +319,7 @@ export default function ProfileNewScreen({
               marginBottom: "8px",
             }}
           >
-            Admission Guidance<span className="cq-gold-dot">.</span>
+            Admission Guidance
           </h1>
           <p
             style={{
@@ -548,7 +559,7 @@ export default function ProfileNewScreen({
               letterSpacing: "-0.02em",
             }}
           >
-            Settings<span className="cq-gold-dot">.</span>
+            Settings
           </h1>
           <p style={{ fontSize: "15px", color: "#56645E", marginBottom: "24px" }}>
             Audio, study reminders, and interface preferences.
@@ -950,7 +961,7 @@ export default function ProfileNewScreen({
               marginBottom: "16px",
             }}
           >
-            Academic Integrity & Terms<span className="cq-gold-dot">.</span>
+            Academic Integrity & Terms
           </h1>
 
           {/* Zero Examination Malpractice Pledge Card */}
@@ -1000,7 +1011,7 @@ export default function ProfileNewScreen({
                     lineHeight: 1.18,
                   }}
                 >
-                  Zero Examination Malpractice<span className="cq-gold-dot">.</span>
+                  Zero Examination Malpractice
                 </h2>
               </div>
             </div>
@@ -1185,7 +1196,7 @@ export default function ProfileNewScreen({
                     lineHeight: 1.12,
                   }}
                 >
-                  One simple plan<span className="cq-gold-dot">.</span>
+                  One simple plan
                 </h1>
               </div>
             </div>
@@ -1363,23 +1374,70 @@ export default function ProfileNewScreen({
           </div>
 
           {pendingPaystackRef && onManualVerifyPayment && (
-            <button
-              type="button"
-              onClick={() => onManualVerifyPayment(pendingPaystackRef)}
+            <div
               style={{
-                width: "100%",
-                height: "44px",
-                borderRadius: "12px",
-                background: "#E8EFEA",
-                border: "1px solid #D5E0D7",
-                color: "#0B4644",
-                fontSize: "13.5px",
-                fontWeight: 700,
-                cursor: "pointer",
+                marginTop: "14px",
+                padding: "16px",
+                borderRadius: "14px",
+                border: "1px solid #D8E4D9",
+                background: "#F5F8F3",
+                textAlign: "left",
               }}
             >
-              Verify recent payment ({pendingPaystackRef.slice(0, 14)}…)
-            </button>
+              <div style={{ color: "#0B4644", fontSize: "14px", fontWeight: 800, marginBottom: "5px" }}>
+                Already paid but still locked?
+              </div>
+              <div style={{ color: "#53635A", fontSize: "12.5px", lineHeight: 1.5, marginBottom: "12px" }}>
+                Check your payment again. If your access still hasn't appeared, contact our support team directly.
+              </div>
+              <button
+                type="button"
+                onClick={() => onManualVerifyPayment(pendingPaystackRef)}
+                style={{
+                  width: "100%",
+                  minHeight: "46px",
+                  borderRadius: "11px",
+                  background: "#0B4644",
+                  border: "1px solid #0B4644",
+                  color: "#FFFCF3",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  marginBottom: "10px",
+                }}
+              >
+                Check my payment status
+              </button>
+              <a
+                href="https://wa.me/2348028278538"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "block",
+                  color: "#0B4644",
+                  fontSize: "13px",
+                  fontWeight: 800,
+                  lineHeight: 1.5,
+                  textDecoration: "none",
+                  padding: "9px 0 2px",
+                }}
+              >
+                WhatsApp support · +234 802 827 8538
+              </a>
+              <a
+                href="tel:+2348028278538"
+                style={{
+                  display: "inline-block",
+                  color: "#53635A",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  paddingTop: "5px",
+                  textDecoration: "underline",
+                }}
+              >
+                Call support
+              </a>
+            </div>
           )}
         </div>
       </div>
@@ -1402,7 +1460,7 @@ export default function ProfileNewScreen({
         <header style={{ marginBottom: "16px" }}>
           <div className="cq-greeting-sub">Your account & setup,</div>
           <h1 className="cq-greeting-name">
-            Profile<span className="cq-gold-dot">.</span>
+            Profile
           </h1>
         </header>
 
@@ -1445,7 +1503,7 @@ export default function ProfileNewScreen({
                   }}
                 >
                   {user?.name || "Scholar"}
-                  <span className="cq-gold-dot">.</span>
+                  
                 </div>
                 <div
                   style={{
@@ -1637,7 +1695,7 @@ export default function ProfileNewScreen({
               </div>
               <h2 style={{ fontSize: "20px", fontWeight: 800, color: "#0B4644" }}>
                 {isDualPrep ? "JAMB + JUPEB" : activeTrack}
-                <span className="cq-gold-dot">.</span>
+                
               </h2>
             </div>
 

@@ -235,6 +235,13 @@ export default async function handler(req, res) {
             "select=id,display_name,email,referred_by,created_at&referred_by=not.is.null&limit=5000"
           ),
         ]);
+        const referralIds = (refRows || []).map((row) => row.id).filter(Boolean);
+        const commissionRows = referralIds.length
+          ? await sbSelect(
+              "referral_commission_events",
+              `select=id,referral_id,learner_id,payment_id,commission_amount,reversed_at&referral_id=in.(${referralIds.join(",")})&reversed_at=is.null&limit=10000`
+            ).catch(() => [])
+          : [];
 
         // Fetch sessions & payments ONLY for referred learners (eliminates 5,000-row global truncation bug)
         const referredIds = (referredProfiles || []).map((p) => p.id).filter(Boolean);
@@ -244,7 +251,7 @@ export default async function handler(req, res) {
           const inIds = referredIds.slice(i, i + 100).join(",");
           const [sChunk, pChunk] = await Promise.all([
             sbSelect("learning_sessions", `select=learner_id&learner_id=in.(${inIds})&limit=5000`).catch(() => []),
-            sbSelect("payments", `select=learner_id,amount,status&learner_id=in.(${inIds})&limit=2000`).catch(() => []),
+            sbSelect("payments", `select=id,learner_id,amount,status&learner_id=in.(${inIds})&limit=2000`).catch(() => []),
           ]);
           sessionsRows = sessionsRows.concat(sChunk || []);
           paymentsRows = paymentsRows.concat(pChunk || []);
@@ -253,15 +260,6 @@ export default async function handler(req, res) {
         const meaningfulSet = new Set(
           sessionsRows.map((s) => s.learner_id).filter(Boolean)
         );
-        const verifiedPayByLearner = {};
-        for (const p of paymentsRows) {
-          if (!p?.learner_id) continue;
-          const st = String(p.status || "").toLowerCase();
-          if (st && !["verified", "success", "paid", "completed"].includes(st)) continue;
-          verifiedPayByLearner[p.learner_id] =
-            (verifiedPayByLearner[p.learner_id] || 0) + (Number(p.amount) || 0);
-        }
-
         const learnersByCode = {};
         for (const prof of referredProfiles || []) {
           const code = String(prof.referred_by || "").trim().toUpperCase();
@@ -282,11 +280,25 @@ export default async function handler(req, res) {
           });
           const realSignups = referred.length;
           const meaningfulLearners = referred.filter((u) => meaningfulSet.has(u.id)).length;
-          const paidUsers = referred.filter((u) => (verifiedPayByLearner[u.id] || 0) > 0);
-          const paidConversions = paidUsers.length;
-          const revenueNgn = paidUsers.reduce((sum, u) => sum + (verifiedPayByLearner[u.id] || 0), 0);
           const commissionRate = Number(row.commission_rate ?? 20);
-          const estimatedPayoutNgn = Math.round((revenueNgn * commissionRate) / 100);
+          const partnerCommissionEvents = (commissionRows || []).filter(
+            (event) => event.referral_id === row.id
+          );
+          const verifiedPaymentsById = new Map(
+            paymentsRows
+              .filter((payment) => {
+                const status = String(payment.status || "").toLowerCase();
+                return !status || ["verified", "success", "paid", "completed"].includes(status);
+              })
+              .map((payment) => [payment.id, Number(payment.amount) || 0])
+          );
+          const revenueNgn = partnerCommissionEvents.reduce(
+            (sum, event) => sum + (verifiedPaymentsById.get(event.payment_id) || 0), 0
+          );
+          const paidConversions = new Set(partnerCommissionEvents.map((event) => event.learner_id)).size;
+          const estimatedPayoutNgn = partnerCommissionEvents.reduce(
+            (sum, event) => sum + (Number(event.commission_amount) || 0), 0
+          );
           const paidOutNgn = Number(row.paid_out_ngn) || 0;
           const pendingBalanceNgn = Math.max(0, estimatedPayoutNgn - paidOutNgn);
 

@@ -403,11 +403,11 @@ export default function AuthNewScreen({
               >
                 {mode === "signup" ? (
                   <>
-                    Save your progress<span className="cq-gold-dot">.</span>
+                    Save your progress
                   </>
                 ) : (
                   <>
-                    Welcome back<span className="cq-gold-dot">.</span>
+                    Welcome back
                   </>
                 )}
               </h1>

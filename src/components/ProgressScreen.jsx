@@ -781,7 +781,7 @@ export default function ProgressScreen({
         <header style={{ marginBottom: "14px" }}>
           <div className="cq-greeting-sub">Track your growth,</div>
           <h1 className="cq-greeting-name">
-            Progress<span className="cq-gold-dot">.</span>
+            Progress
           </h1>
         </header>
 
@@ -1334,7 +1334,7 @@ export default function ProgressScreen({
             }}
           >
             <h2 className="cq-section-title" style={{ fontSize: "20px", marginBottom: 0 }}>
-              Subject breakdown<span className="cq-gold-dot">.</span>
+              Subject breakdown
             </h2>
             {examHistory.length > 0 && onReviewMistakes && (
               <button
@@ -1783,7 +1783,7 @@ export default function ProgressScreen({
             }}
           >
             <h2 className="cq-section-title" style={{ fontSize: "20px", marginBottom: "14px" }}>
-              Recent sessions<span className="cq-gold-dot">.</span>
+              Recent sessions
             </h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               {[...examHistory]

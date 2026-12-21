@@ -562,7 +562,8 @@ export default async function handler(req, res) {
         watHour === nightHour
       );
     });
-    // Retained as a zero-valued compatibility metric; this suppression was removed.\n    const suppressedStudiedToday = 0;
+    // Retained as a zero-valued compatibility metric; this suppression was removed.
+    const suppressedStudiedToday = 0;
 
     let sent = 0;
     let failed = 0;

@@ -252,7 +252,7 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
             >
               Higher
               <br />
-              starts here<span className="cq-gold-dot">.</span>
+              starts here
             </div>
             <svg width="20" height="32" viewBox="0 0 20 32" fill="none" aria-hidden="true">
               <path d="M3 5L15 11" stroke="#23B24B" strokeWidth="3.5" strokeLinecap="round" />
@@ -290,7 +290,7 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
             marginBottom: "14px",
           }}
         >
-          Hi, I’m Q<span className="cq-gold-dot">.</span>
+          Hi, I’m Q
         </motion.div>
 
         {/* Main Hero Headline */}
@@ -307,9 +307,9 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
             marginBottom: "18px",
           }}
         >
-          Study smarter<span className="cq-gold-dot">.</span>
+          Study smarter
           <br />
-          Know what to fix<span className="cq-gold-dot">.</span>
+          Know what to fix
         </motion.h1>
 
         {/* Subheadline */}
@@ -1287,7 +1287,7 @@ export default function OnboardingFlowScreen({
               >
                 Choose your
                 <br />
-                subjects<span className="cq-gold-dot">.</span>
+                subjects
               </h1>
               <p
                 style={{
@@ -1637,7 +1637,7 @@ export default function OnboardingFlowScreen({
               marginBottom: "10px",
             }}
           >
-            Your setup is distinct<span className="cq-gold-dot">.</span>
+            Your setup is distinct
           </motion.h1>
           <motion.p
             initial={{ opacity: 0 }}
@@ -1962,7 +1962,7 @@ export default function OnboardingFlowScreen({
           >
             Here’s where they
             <br />
-            connect<span className="cq-gold-dot">.</span>
+            connect
           </motion.h1>
 
           {/* Parent Shared Foundation Card + Animated Downward Stems + Child Cards */}
@@ -2274,7 +2274,7 @@ export default function OnboardingFlowScreen({
           >
             Your 2026 UTME, at a
             <br />
-            glance<span className="cq-gold-dot">.</span>
+            glance
           </motion.h1>
 
           {/* Animated Subject Allocation Bars */}
@@ -2487,7 +2487,7 @@ export default function OnboardingFlowScreen({
           >
             Your 2026 JUPEB, at a
             <br />
-            glance<span className="cq-gold-dot">.</span>
+            glance
           </motion.h1>
 
           <motion.p
@@ -2725,7 +2725,7 @@ export default function OnboardingFlowScreen({
         >
           {learnerName.trim() ? `${learnerName.trim()}, your setup is` : "Your setup is"}
           <br />
-          ready<span className="cq-gold-dot">.</span>
+          ready
         </motion.h1>
 
         <motion.p

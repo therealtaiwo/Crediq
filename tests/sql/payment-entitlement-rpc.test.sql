@@ -153,6 +153,7 @@ begin
   if (select status from public.entitlements where payment_id = first_result.payment_id and entitlement_type='premium') <> 'active' then
     raise exception 'Partial refund incorrectly revoked Premium';
   end if;
-\n  raise notice 'PASS: payment idempotency, advisory lock, atomic full refund, commission reversal, duplicate refund and partial refund protections';
+
+  raise notice 'PASS: payment idempotency, advisory lock, atomic full refund, commission reversal, duplicate refund and partial refund protections';
 end;
 $test$;

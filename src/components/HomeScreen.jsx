@@ -196,13 +196,13 @@ export default function HomeScreen({
                 <div className="cq-greeting-sub">{greetingWord},</div>
                 <h1 className="cq-greeting-name">
                   {firstName}
-                  <span className="cq-gold-dot">.</span>
+                  
                 </h1>
               </>
             ) : (
               <h1 className="cq-greeting-single">
                 {greetingWord}
-                <span className="cq-gold-dot">.</span>
+                
               </h1>
             )}
           </div>
@@ -319,7 +319,7 @@ export default function HomeScreen({
                     SAVE YOUR STUDY PLAN
                   </div>
                   <div style={{ fontSize: "17px", fontWeight: 800, color: "#0B4644", lineHeight: 1.28 }}>
-                    Create a free account to save your progress &amp; continue anytime<span className="cq-gold-dot">.</span>
+                    Create a free account to save your progress &amp; continue anytime
                   </div>
                 </div>
                 {onDismissSavePlan && (
@@ -468,7 +468,7 @@ export default function HomeScreen({
         {/* ── 4. Your Subjects 2-Column Grid ── */}
         <section aria-label="Your subjects" data-tour="home-subjects">
           <h3 className="cq-section-title">
-            Your subjects<span className="cq-gold-dot">.</span>
+            Your subjects
           </h3>
 
           <div className="cq-subjects-grid">
@@ -548,7 +548,7 @@ export default function HomeScreen({
                       lineHeight: 1.15,
                     }}
                   >
-                    Q’s Updates<span className="cq-gold-dot">.</span>
+                    Q’s Updates
                   </h2>
                   <div style={{ fontSize: "13px", color: "#56645E", fontWeight: 500 }}>
                     Personal study nudges & readiness alerts

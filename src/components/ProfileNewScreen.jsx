@@ -308,7 +308,7 @@ export default function ProfileNewScreen({
               marginBottom: "8px",
             }}
           >
-            Admission Guidance<span className="cq-gold-dot">.</span>
+            Admission Guidance
           </h1>
           <p
             style={{
@@ -548,7 +548,7 @@ export default function ProfileNewScreen({
               letterSpacing: "-0.02em",
             }}
           >
-            Settings<span className="cq-gold-dot">.</span>
+            Settings
           </h1>
           <p style={{ fontSize: "15px", color: "#56645E", marginBottom: "24px" }}>
             Audio, study reminders, and interface preferences.
@@ -950,7 +950,7 @@ export default function ProfileNewScreen({
               marginBottom: "16px",
             }}
           >
-            Academic Integrity & Terms<span className="cq-gold-dot">.</span>
+            Academic Integrity & Terms
           </h1>
 
           {/* Zero Examination Malpractice Pledge Card */}
@@ -1000,7 +1000,7 @@ export default function ProfileNewScreen({
                     lineHeight: 1.18,
                   }}
                 >
-                  Zero Examination Malpractice<span className="cq-gold-dot">.</span>
+                  Zero Examination Malpractice
                 </h2>
               </div>
             </div>
@@ -1185,7 +1185,7 @@ export default function ProfileNewScreen({
                     lineHeight: 1.12,
                   }}
                 >
-                  One simple plan<span className="cq-gold-dot">.</span>
+                  One simple plan
                 </h1>
               </div>
             </div>
@@ -1449,7 +1449,7 @@ export default function ProfileNewScreen({
         <header style={{ marginBottom: "16px" }}>
           <div className="cq-greeting-sub">Your account & setup,</div>
           <h1 className="cq-greeting-name">
-            Profile<span className="cq-gold-dot">.</span>
+            Profile
           </h1>
         </header>
 
@@ -1492,7 +1492,7 @@ export default function ProfileNewScreen({
                   }}
                 >
                   {user?.name || "Scholar"}
-                  <span className="cq-gold-dot">.</span>
+                  
                 </div>
                 <div
                   style={{
@@ -1684,7 +1684,7 @@ export default function ProfileNewScreen({
               </div>
               <h2 style={{ fontSize: "20px", fontWeight: 800, color: "#0B4644" }}>
                 {isDualPrep ? "JAMB + JUPEB" : activeTrack}
-                <span className="cq-gold-dot">.</span>
+                
               </h2>
             </div>
 

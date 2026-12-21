@@ -449,7 +449,7 @@ export default async function handler(req, res) {
         const inIds = learnerIds.slice(i, i + 100).join(",");
         const [sRows, pRows] = await Promise.all([
           sbSelect("learning_sessions", `select=learner_id&learner_id=in.(${inIds})&limit=2000`).catch(() => []),
-          sbSelect("payments", `select=learner_id,amount,status,created_at&learner_id=in.(${inIds})&limit=1000`).catch(() => []),
+          sbSelect("payments", `select=id,learner_id,amount,status,created_at&learner_id=in.(${inIds})&limit=1000`).catch(() => []),
         ]);
         sessionsRows = sessionsRows.concat(sRows || []);
         paymentsRows = paymentsRows.concat(pRows || []);
@@ -466,7 +466,7 @@ export default async function handler(req, res) {
       const commissionRows = refIds.length
         ? await sbSelect(
             "referral_commission_events",
-            `select=id,referral_id,learner_id,commission_amount,reversed_at&referral_id=in.(${refIds.join(",")})&reversed_at=is.null&limit=5000`
+            `select=id,referral_id,learner_id,payment_id,commission_amount,reversed_at&referral_id=in.(${refIds.join(",")})&reversed_at=is.null&limit=5000`
           ).catch(() => [])
         : [];
 
@@ -506,11 +506,20 @@ export default async function handler(req, res) {
         const code = String(row.referral_code || "").trim().toUpperCase();
         const referred = learnersByCode[code] || [];
         const meaningfulLearners = referred.filter((u) => meaningfulSet.has(u.id)).length;
-        const paidUsers = referred.filter((u) => (paidByLearner[u.id] || 0) > 0);
-        const revenueNgn = paidUsers.reduce((sum, u) => sum + (paidByLearner[u.id] || 0), 0);
         const commissionRate = Number(row.commission_rate ?? 20);
         const partnerCommissionEvents = (commissionRows || []).filter(
           (event) => event.referral_id === row.id
+        );
+        const verifiedPaymentsById = new Map(
+          paymentsRows
+            .filter((payment) => {
+              const status = String(payment.status || "").toLowerCase();
+              return !status || ["verified", "success", "paid", "completed"].includes(status);
+            })
+            .map((payment) => [payment.id, Number(payment.amount) || 0])
+        );
+        const revenueNgn = partnerCommissionEvents.reduce(
+          (sum, event) => sum + (verifiedPaymentsById.get(event.payment_id) || 0), 0
         );
         const paidConversions = new Set(partnerCommissionEvents.map((event) => event.learner_id)).size;
         const totalEarnedNgn = partnerCommissionEvents.reduce(

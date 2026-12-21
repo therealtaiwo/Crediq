@@ -388,7 +388,7 @@ export default function TestsScreen({
         <header style={{ marginBottom: "14px" }}>
           <div className="cq-greeting-sub">Check your understanding,</div>
           <h1 className="cq-greeting-name">
-            Tests<span className="cq-gold-dot">.</span>
+            Tests
           </h1>
         </header>
 
@@ -511,7 +511,7 @@ export default function TestsScreen({
               className="cq-section-title"
               style={{ fontSize: "20px", marginBottom: "12px" }}
             >
-              Choose how to practise<span className="cq-gold-dot">.</span>
+              Choose how to practise
             </h2>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -668,7 +668,7 @@ export default function TestsScreen({
                     lineHeight: 1.15,
                   }}
                 >
-                  Theory Questions<span className="cq-gold-dot">.</span>
+                  Theory Questions
                 </h3>
               </div>
             </div>
@@ -1158,7 +1158,7 @@ export default function TestsScreen({
                   {selectedSubject}
                 </div>
                 <h3 style={{ fontSize: "20px", fontWeight: 800, color: "#083A38" }}>
-                  Choose topic focus<span className="cq-gold-dot">.</span>
+                  Choose topic focus
                 </h3>
               </div>
               <button

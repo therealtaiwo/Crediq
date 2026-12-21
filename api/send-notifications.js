@@ -253,12 +253,31 @@ export default async function handler(req, res) {
   const vapidSubject = process.env.VAPID_SUBJECT || "mailto:hello@crediq.com.ng";
 
   if (!vapidPublic || !vapidPrivate) {
+    console.error("[push-dispatch] Missing VAPID configuration.");
+    await reportSecurityEvent({
+      req,
+      eventType: "push_dispatch_missing_vapid_config",
+      severity: "critical",
+      endpoint: "/api/send-notifications",
+      summary: "Push notifications cannot be sent because VAPID configuration is missing.",
+      metadata: { hasPublicKey: Boolean(vapidPublic), hasPrivateKey: Boolean(vapidPrivate) },
+      notifyTelegram: true,
+    });
     res.status(500).json({ error: "Missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY" });
     return;
   }
 
   const apiKey = SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
   if (!SUPABASE_SERVICE_ROLE_KEY) {
+    console.error("[push-dispatch] Missing Supabase service-role configuration.");
+    await reportSecurityEvent({
+      req,
+      eventType: "push_dispatch_missing_service_role",
+      severity: "critical",
+      endpoint: "/api/send-notifications",
+      summary: "Push notifications cannot query subscriptions because the Supabase service-role key is missing.",
+      notifyTelegram: true,
+    });
     res.status(500).json({ error: "Missing SUPABASE_SERVICE_ROLE_KEY" });
     return;
   }
@@ -285,8 +304,18 @@ export default async function handler(req, res) {
     );
 
     if (!subsRes.ok) {
-      const text = await subsRes.text().catch(() => "");
-      res.status(502).json({ error: "Failed to query push_subscriptions", detail: text });
+      const detail = await subsRes.text().catch(() => "");
+      console.error("[push-dispatch] Subscription query failed:", subsRes.status, detail.slice(0, 240));
+      await reportSecurityEvent({
+        req,
+        eventType: "push_dispatch_subscription_query_failed",
+        severity: "high",
+        endpoint: "/api/send-notifications",
+        summary: `Push dispatcher could not load subscriptions (HTTP ${subsRes.status}).`,
+        metadata: { statusCode: subsRes.status, detail: detail.slice(0, 240) },
+        notifyTelegram: true,
+      });
+      res.status(502).json({ error: "Failed to query push_subscriptions", detail });
       return;
     }
 
@@ -533,6 +562,8 @@ export default async function handler(req, res) {
     let sent = 0;
     let failed = 0;
     let removedExpired = 0;
+    const failureStatusCounts = {};
+    const failureSamples = [];
     const nowIso = new Date().toISOString();
 
     await Promise.allSettled(
@@ -563,6 +594,12 @@ export default async function handler(req, res) {
           ).catch(() => {});
         } catch (err) {
           failed += 1;
+          const statusCode = Number(err?.statusCode) || 0;
+          const statusLabel = statusCode ? String(statusCode) : "unknown";
+          failureStatusCounts[statusLabel] = (failureStatusCounts[statusLabel] || 0) + 1;
+          if (failureSamples.length < 3) {
+            failureSamples.push({ statusCode: statusCode || null, message: String(err?.message || "Unknown Web Push error").slice(0, 180) });
+          }
           // Auto-clean expired/unsubscribed device tokens (404 / 410 Gone)
           if (err?.statusCode === 404 || err?.statusCode === 410) {
             removedExpired += 1;
@@ -581,17 +618,43 @@ export default async function handler(req, res) {
       })
     );
 
-    res.status(200).json({
-      ok: true,
+    const dispatchSummary = {
       watHour,
       matchedSubscriptions: Array.isArray(subs) ? subs.length : 0,
       eligibleForPush: eligible.length,
+      scheduledForDispatch: toDispatch.length,
       suppressedStudiedToday,
       sent,
       failed,
       removedExpired,
-    });
+      failureStatusCounts,
+    };
+    console.info("[push-dispatch] run complete", JSON.stringify(dispatchSummary));
+
+    if (failed > 0) {
+      console.error("[push-dispatch] Web Push delivery failures:", JSON.stringify({ ...dispatchSummary, failureSamples }));
+      await reportSecurityEvent({
+        req,
+        eventType: "push_dispatch_delivery_failures",
+        severity: failed >= 3 ? "critical" : "high",
+        endpoint: "/api/send-notifications",
+        summary: `Web Push delivery failed for ${failed} subscription(s); ${sent} succeeded and ${removedExpired} expired subscription(s) were removed.`,
+        metadata: { ...dispatchSummary, failureSamples },
+        notifyTelegram: true,
+      });
+    }
+
+    res.status(200).json({ ok: true, ...dispatchSummary });
   } catch (err) {
+    console.error("[push-dispatch] Fatal dispatcher error:", err?.message || err);
+    await reportSecurityEvent({
+      req,
+      eventType: "push_dispatch_fatal_error",
+      severity: "critical",
+      endpoint: "/api/send-notifications",
+      summary: `Push notification dispatcher crashed: ${String(err?.message || "Unknown error").slice(0, 220)}`,
+      notifyTelegram: true,
+    });
     res.status(500).json({ error: err?.message || "Notification dispatch failed" });
   }
 }

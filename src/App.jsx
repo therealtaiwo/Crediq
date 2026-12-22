@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, Fragment, lazy, Susp
 import { flushSync } from "react-dom";
 import { AnimatedNumber } from "./components/MotionPrimitives";
 import { OfflineBanner as OfflineStatusPill, runWithThemeCircleReveal } from "./components/UiStatesAndMotion";
+import QCelebrationModal from "./components/QCelebrationModal";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, Play, Target, BarChart2, Shuffle, Flame, Sun, Moon, LogOut,
@@ -2619,23 +2620,26 @@ function useToast() {
 function ToastContainer({toasts}) {
   return (
     <div style={{position:"fixed",bottom:92,left:16,right:16,zIndex:400,display:"flex",flexDirection:"column",gap:8,pointerEvents:"none",maxWidth:480,margin:"0 auto"}}>
-      {toasts.map(t=>(
+      {toasts.map(t=>{
+        const qPose=t.type==="success"?"proud":t.type==="error"?"supportive":"attentive";
+        return (
         <div key={t.id} className={t.leaving?"toast-out":"toast-in"} style={{
-          background:t.type==="success"?"#0B4644":t.type==="error"?"#FDECEC":"#FFFFFF",
-          border:`1.5px solid ${t.type==="success"?"#16684A":t.type==="error"?"#F3B7B2":"#F2D794"}`,
-          borderRadius:16,
-          padding:"12px 16px",
+          background:t.type==="success"?"#0B4644":t.type==="error"?"#FFF8F6":"#FFFFFF",
+          border:`1.5px solid ${t.type==="success"?"#16684A":t.type==="error"?"#F2C5BE":"#F2D794"}`,
+          borderRadius:18,
+          padding:"10px 14px",
           display:"flex",
           alignItems:"center",
           gap:10,
-          boxShadow:"0 10px 28px rgba(11,70,68,0.16)",
+          boxShadow:"0 12px 30px rgba(11,70,68,0.16)",
         }}>
-          {t.type==="success"&&<CheckCircle size={16} color="#FAB008"/>}
-          {t.type==="error"&&<AlertCircle size={16} color="#C93B2B"/>}
-          {t.type==="info"&&<span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:"#D99B00",flexShrink:0}}/>}
-          <span style={{fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,color:t.type==="success"?"#FFFFFF":t.type==="error"?"#A82518":"#0B4644",flex:1}}>{t.msg}</span>
+          <div style={{width:30,height:30,borderRadius:"50%",background:t.type==="success"?"rgba(250,176,8,0.16)":t.type==="error"?"#FDECEC":"#F4F8F5",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,overflow:"hidden"}}>
+            <QMascotImage pose={qPose} size={256} alt="Q" style={{width:26,height:26,objectFit:"contain"}}/>
+          </div>
+          <span style={{fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,color:t.type==="success"?"#FFFFFF":t.type==="error"?"#8C2D23":"#0B4644",flex:1,lineHeight:1.35}}>{t.msg}</span>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -14532,9 +14536,14 @@ export default function App() {
         setUser(prev=>{
           if(prev?.isPremium===fresh.isPremium&&prev?.premiumExpiry===fresh.premiumExpiry)return prev;
           UserCache.set(fresh);
+          const prevExpMs=prev?.premiumExpiry?new Date(prev.premiumExpiry).getTime():0;
+          const freshExpMs=fresh?.premiumExpiry?new Date(fresh.premiumExpiry).getTime():0;
           if(!prev?.isPremium&&fresh.isPremium){
             setShowPremiumGate(false);
-            show("CrediQ Pass activated! Full access unlocked.","success");
+            triggerPassCelebration(false,fresh.premiumExpiry);
+          }else if(prev?.isPremium&&fresh.isPremium&&freshExpMs>prevExpMs+86400000){
+            setShowPremiumGate(false);
+            triggerPassCelebration(true,fresh.premiumExpiry);
           }
           return fresh;
         });
@@ -15216,6 +15225,44 @@ export default function App() {
     setResumeCandidate(null);
   };
 
+  // ── Q Milestone Celebration State (Pro Upgrade, Monthly Renewal, Streaks & First Win) ──
+  const [qCelebration,setQCelebration]=useState(null);
+  const triggerPassCelebration=useCallback((isRenewalHint=false,expiryIso=null)=>{
+    let hadBefore=Boolean(isRenewalHint);
+    try{
+      if(localStorage.getItem("cq_had_pro_before")==="1")hadBefore=true;
+      localStorage.setItem("cq_had_pro_before","1");
+    }catch{}
+    setQCelebration({
+      type:hadBefore?"pro_renewal":"pro_upgrade",
+      expiryIso:expiryIso||null,
+    });
+  },[]);
+
+  // Celebrate First Session & Streak Milestones (3, 7, 14, 30 days) once per milestone
+  useEffect(()=>{
+    if(!user||user.isGuest)return;
+    const uidKey=user.uid||"anon";
+    const totalRes=Array.isArray(results)?results.length:0;
+    const sc=Number(streak?.count||0);
+    try{
+      if(totalRes===1&&!localStorage.getItem(`cq_cel_first_${uidKey}`)){
+        localStorage.setItem(`cq_cel_first_${uidKey}`,"1");
+        setQCelebration({type:"first_win"});
+        return;
+      }
+      const milestone=[30,14,7,3].find(m=>sc>=m&&!localStorage.getItem(`cq_cel_streak_${m}_${uidKey}`));
+      if(milestone){
+        localStorage.setItem(`cq_cel_streak_${milestone}_${uidKey}`,"1");
+        setQCelebration({
+          type:"streak_milestone",
+          title:`${milestone} days straight.`,
+          badgeText:`${milestone}-day study streak unlocked`,
+        });
+      }
+    }catch{}
+  },[results?.length,streak?.count,user?.uid,user?.isGuest]);
+
   // ── Fail-Closed Server-Side Paystack Verification & Entitlement Grant ─────
   const verifyAndActivatePremium=async(reference,purposeOverride="premium_upgrade")=>{
     if(!reference||reference==="unknown"||reference==="null"){
@@ -15276,6 +15323,7 @@ export default function App() {
         show("₦450 confirmed! Choose your new subjects now.","success");
         return;
       }
+      const wasPro=Boolean(user?.isPremium);
       try{
         const {data:{session}}=await supabase.auth.getSession();
         const freshUser=session?.user?await loadLearnerFullState(session.user):null;
@@ -15284,7 +15332,7 @@ export default function App() {
       }catch{setUser(u=>({...u,isPremium:true}));}
       localStorage.removeItem("cq_pending_ref");
       localStorage.removeItem("cq_pending_purpose");
-      show("CrediQ Pass activated! Full access unlocked.","success");
+      triggerPassCelebration(wasPro,result.premiumExpiry);
     }else if(result.error==="payment-not-confirmed"){
       show("Paystack has not confirmed this payment as successful yet. Your reference is saved; please check again shortly.","error");
     }else if(result.error==="Too many verification attempts. Please wait a few minutes."||result.error?.toLowerCase().includes("too many verification")){
@@ -15332,6 +15380,7 @@ export default function App() {
             show("₦450 confirmed! Choose your new subjects now.","success");
             return;
           }
+          const wasPro=Boolean(user?.isPremium);
           try{
             const {data:{session}}=await supabase.auth.getSession();
             const freshUser=session?.user?await loadLearnerFullState(session.user):null;
@@ -15339,7 +15388,7 @@ export default function App() {
             setUser(nextUser);UserCache.set(nextUser);
           }catch{setUser(u=>({...u,isPremium:true}));}
           setShowPremiumGate(false);
-          show("Welcome to CrediQ Pass! Full access unlocked.","success");
+          triggerPassCelebration(wasPro,result.premiumExpiry);
         }else{
           localStorage.setItem("cq_pending_ref",cbRef);
           if(result.retryable){
@@ -15394,6 +15443,7 @@ export default function App() {
             show("₦450 confirmed! Choose your new subjects now.","success");
             return;
           }
+          const wasPro=Boolean(user?.isPremium);
           const {data:{session}}=await supabase.auth.getSession();
           const freshUser=session?.user?await loadLearnerFullState(session.user):null;
           const nextUser=freshUser||{...user,isPremium:true,premiumExpiry:result.premiumExpiry};
@@ -15401,7 +15451,7 @@ export default function App() {
           localStorage.removeItem("cq_pending_ref");
           localStorage.removeItem("cq_pending_purpose");
           setShowPremiumGate(false);
-          show("Bank transfer confirmed! CrediQ Pass unlocked.","success");
+          triggerPassCelebration(wasPro,result.premiumExpiry);
         }else if(!result.retryable&&retryTimer){
           clearInterval(retryTimer);
         }
@@ -15869,6 +15919,7 @@ export default function App() {
       )}
 
       {isMain&&<BottomNav active={screen} onChange={navChange} T={T}/>}
+      <QCelebrationModal celebration={qCelebration} onClose={()=>setQCelebration(null)}/>
     </>
   );
 }

@@ -677,15 +677,26 @@ export default async function handler(req, res) {
     console.info("[push-dispatch] run complete", JSON.stringify(dispatchSummary));
 
     if (failed > 0) {
-      console.error("[push-dispatch] Web Push delivery failures:", JSON.stringify({ ...dispatchSummary, failureSamples }));
+      const actionableFailures = Math.max(0, failed - removedExpired);
+      console.warn("[push-dispatch] Web Push delivery failures:", JSON.stringify({
+        ...dispatchSummary,
+        actionableFailures,
+        failureSamples,
+      }));
+
+      // 404/410 responses mean a browser push endpoint has expired or been
+      // unsubscribed. Those subscriptions are already removed above, so a
+      // single stale endpoint is routine cleanup, not a production incident.
+      // Keep it in security_events for audit, but page Telegram only for
+      // failures that remain after expired endpoints have been excluded.
       await reportSecurityEvent({
         req,
         eventType: "push_dispatch_delivery_failures",
-        severity: failed >= 3 ? "critical" : "high",
+        severity: actionableFailures >= 3 ? "critical" : actionableFailures > 0 ? "high" : "warning",
         endpoint: "/api/send-notifications",
-        summary: `Web Push delivery failed for ${failed} subscription(s); ${sent} succeeded and ${removedExpired} expired subscription(s) were removed.`,
-        metadata: { ...dispatchSummary, failureSamples },
-        notifyTelegram: true,
+        summary: `Web Push delivery failed for ${failed} subscription(s); ${sent} succeeded, ${removedExpired} expired subscription(s) were removed, and ${actionableFailures} actionable failure(s) remain.`,
+        metadata: { ...dispatchSummary, actionableFailures, failureSamples },
+        notifyTelegram: actionableFailures > 0,
       });
     }
 

@@ -147,20 +147,31 @@ export function installGlobalMonitoring() {
 
   window.onerror = (message, source, line, column, error) => {
     const now = Date.now();
+    const isOpaqueCrossOriginScriptError =
+      !error && String(message || "").trim().toLowerCase() === "script error.";
+
     if (now - lastGlobalErrorAt > 250) {
       lastGlobalErrorAt = now;
       reportAppEvent({
         eventName: "app_uncaught_error",
-        severity: "critical",
+        // Browsers hide the source and stack for cross-origin script errors unless
+        // the third-party script opts into CORS. Do not label an unattributed
+        // third-party "Script error." as a critical CrediQ application crash.
+        // Keep it in the monitoring table for investigation, but as a warning.
+        severity: isOpaqueCrossOriginScriptError ? "warning" : "critical",
         feature: "frontend",
-        errorCode: error?.name || "UNCAUGHT_ERROR",
-        errorMessage: error?.message || String(message || "Unknown JavaScript error"),
+        errorCode: isOpaqueCrossOriginScriptError
+          ? "OPAQUE_CROSS_ORIGIN_SCRIPT_ERROR"
+          : error?.name || "UNCAUGHT_ERROR",
+        errorMessage: isOpaqueCrossOriginScriptError
+          ? "Browser reported a cross-origin script error without source or stack details."
+          : error?.message || String(message || "Unknown JavaScript error"),
         metadata: {
           script_source: String(source || "").slice(0, 500) || null,
           line: line || null,
           column: column || null,
           stack: error?.stack ? String(error.stack).slice(0, 6000) : null,
-          cross_origin_details_hidden: !error && String(message || "").toLowerCase().includes("script error"),
+          cross_origin_details_hidden: isOpaqueCrossOriginScriptError,
         },
       });
     }

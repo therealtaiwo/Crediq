@@ -15243,7 +15243,7 @@ export default function App() {
   useEffect(()=>{
     if(!user||user.isGuest)return;
     const uidKey=user.uid||"anon";
-    const totalRes=Array.isArray(results)?results.length:0;
+    const totalRes=Array.isArray(history)?history.length:0;
     const sc=Number(streak?.count||0);
     try{
       if(totalRes===1&&!localStorage.getItem(`cq_cel_first_${uidKey}`)){
@@ -15261,7 +15261,7 @@ export default function App() {
         });
       }
     }catch{}
-  },[results?.length,streak?.count,user?.uid,user?.isGuest]);
+  },[history?.length,streak?.count,user?.uid,user?.isGuest]);
 
   // ── Fail-Closed Server-Side Paystack Verification & Entitlement Grant ─────
   const verifyAndActivatePremium=async(reference,purposeOverride="premium_upgrade")=>{

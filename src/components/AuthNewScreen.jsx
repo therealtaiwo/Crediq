@@ -299,27 +299,12 @@ export default function AuthNewScreen({
 
           <div
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "#E8EFEA",
-              border: "1px solid #D5E0D7",
-              borderRadius: "999px",
-              padding: "5px 12px",
               fontSize: "12.5px",
               fontWeight: 700,
-              color: "#0B4644",
+              color: "#56645E",
             }}
           >
-            <span
-              style={{
-                width: "7px",
-                height: "7px",
-                borderRadius: "50%",
-                background: "#16684A",
-              }}
-            />
-            <span>{activeTracksList} Setup Ready</span>
+            {activeTracksList}
           </div>
         </div>
 

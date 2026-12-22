@@ -898,22 +898,15 @@ export function PlanRevealCinema({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.36, ease: CQ_EASE }}
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  background: "#E9EFEA",
-                  border: "1px solid #D5E0D7",
-                  borderRadius: "999px",
-                  padding: "6px 14px",
                   fontSize: "12px",
-                  fontWeight: 700,
-                  letterSpacing: "0.04em",
-                  color: PRIMARY,
-                  marginBottom: "20px",
+                  fontWeight: 800,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  color: "#56645E",
+                  marginBottom: "18px",
                 }}
               >
-                <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: GOLD }} />
-                <span>{examLabel} · {examDateLabel}</span>
+                {examLabel} · {examDateLabel}
               </motion.div>
 
               <div>
@@ -1010,29 +1003,19 @@ export function PlanRevealCinema({
             >
               <div
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  background: "#E9EFEA",
-                  border: "1px solid #D5E0D7",
-                  borderRadius: "999px",
-                  padding: "6px 14px",
                   fontSize: "11.5px",
-                  fontWeight: 700,
-                  letterSpacing: "0.06em",
-                  color: PRIMARY,
-                  marginBottom: "22px",
+                  fontWeight: 800,
+                  letterSpacing: "0.08em",
+                  color: "#56645E",
+                  marginBottom: "20px",
                   textTransform: "uppercase",
                 }}
               >
-                <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: GOLD }} />
-                <span>
-                  {isJupebOnly
-                    ? "WHAT JUPEB REALLY TAKES"
-                    : isBoth
-                    ? "YOUR DUAL-TRACK ADVANTAGE"
-                    : "WHAT UTME REALLY TAKES"}
-                </span>
+                {isJupebOnly
+                  ? "WHAT JUPEB REALLY TAKES"
+                  : isBoth
+                  ? "YOUR DUAL-TRACK ADVANTAGE"
+                  : "WHAT UTME REALLY TAKES"}
               </div>
 
               <motion.div
@@ -1759,22 +1742,14 @@ export function ClassroomSketchLoader({
         {/* Course eyebrow */}
         <div
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "6px",
-            padding: "5px 12px",
-            borderRadius: "999px",
-            background: "var(--cq-surface, #FFFFFF)",
-            border: "1px solid var(--cq-border, #E2EAE4)",
-            fontSize: "11px",
+            fontSize: "11.5px",
             fontWeight: 800,
             letterSpacing: "0.09em",
             textTransform: "uppercase",
             color: "var(--cq-emerald, #16684A)",
-            marginBottom: "14px",
+            marginBottom: "10px",
           }}
         >
-          <span style={{ width: "6px", height: "6px", borderRadius: "999px", background: "#FAB008" }} />
           {courseLabel}
         </div>
 

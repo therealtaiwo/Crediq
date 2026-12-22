@@ -4213,8 +4213,7 @@ function IntelligenceScreen({user,history,onBack,onNav,T,onUpgrade}){
             </div>
           </div>
           <div style={{fontSize:19,fontWeight:800,color:"#FFFFFF",marginBottom:8}}>Readiness & Cut-off Index</div>
-          <div style={{display:"inline-flex",alignItems:"center",gap:7,background:riskBg,border:`1px solid ${riskBorder}`,borderRadius:999,padding:"5px 14px",marginBottom:10}}>
-            <span style={{width:8,height:8,borderRadius:"50%",background:riskColor}}/>
+          <div style={{display:"inline-block",background:riskBg,border:`1px solid ${riskBorder}`,borderRadius:8,padding:"4px 12px",marginBottom:10}}>
             <span style={{fontSize:11.5,color:riskColor,fontWeight:800,letterSpacing:"0.06em"}}>{intel.risk} RISK</span>
           </div>
           <div style={{fontSize:13.5,color:"rgba(255,252,243,0.85)",lineHeight:1.45}}>
@@ -8893,8 +8892,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
             </div>
             {q.explanation&&(
               <div style={{padding:"15px 16px",borderRadius:18,background:"#FFFFFF",border:"1.5px solid #E4E8E3",fontSize:14.5,lineHeight:1.6,color:"#0B4644",whiteSpace:"pre-wrap",marginBottom:6}}>
-                <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}>
-                  <span style={{width:7,height:7,borderRadius:"50%",background:"#FAB008",display:"inline-block"}}/>
+                <div style={{marginBottom:8}}>
                   <span style={{fontSize:11,fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",color:"#16684A"}}>Explanation</span>
                 </div>
                 {renderMathText(q.explanation,T,q.subject||selSub||"")}

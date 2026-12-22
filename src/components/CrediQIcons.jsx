@@ -386,53 +386,30 @@ export function BrandTargetIcon({ size = 18, color = "#FAB008" }) {
 
 export function BrandScholarAvatar({ name = "T", size = 60 }) {
   const initial = ((name || "S").trim()[0] || "S").toUpperCase();
+  const fontSize = Math.max(13, Math.round(size * 0.44));
   return (
     <div
+      aria-label={`${name || "Student"} avatar`}
       style={{
         width: `${size}px`,
         height: `${size}px`,
         borderRadius: "50%",
-        background: "#E8EFEA",
-        border: "2px solid #0B4644",
-        position: "relative",
+        background: "linear-gradient(135deg, #0B4644 0%, #16684A 100%)",
+        border: "1.5px solid rgba(250, 176, 8, 0.55)",
+        color: "#FFFCF3",
+        fontSize: `${fontSize}px`,
+        fontWeight: 800,
+        fontFamily: "var(--cq-font, 'Onest', sans-serif)",
+        letterSpacing: "-0.02em",
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
+        lineHeight: 1,
+        boxShadow: "0 2px 8px rgba(11, 70, 68, 0.16)",
       }}
     >
-      {/* Clean geometric scholar silhouette + initial crest */}
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-        <circle cx="18" cy="12.5" r="6" fill="#0B4644" />
-        <path
-          d="M7.5 29.5C7.5 24.2 12.2 20.5 18 20.5C23.8 20.5 28.5 24.2 28.5 29.5"
-          stroke="#0B4644"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
-      </svg>
-      {/* Small gold scholar badge on bottom-right */}
-      <span
-        style={{
-          position: "absolute",
-          right: "-2px",
-          bottom: "-2px",
-          width: "22px",
-          height: "22px",
-          borderRadius: "50%",
-          background: "#FAB008",
-          border: "1.8px solid #0B4644",
-          color: "#0B4644",
-          fontSize: "11px",
-          fontWeight: 800,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          lineHeight: 1,
-        }}
-      >
-        {initial}
-      </span>
+      {initial}
     </div>
   );
 }

@@ -374,7 +374,7 @@ export default function AuthNewScreen({
                   marginBottom: "4px",
                 }}
               >
-                <span>★ Q’S CLOUD VAULT</span>
+                <span>Q’S CLOUD VAULT</span>
               </div>
               <h1
                 style={{

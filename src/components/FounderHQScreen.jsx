@@ -619,7 +619,7 @@ export default function FounderHQScreen({ onExit }) {
           <div style={S.heroGlow} />
           <div style={{ position: "relative", zIndex: 2 }}>
             <div style={S.heroEyebrow}>
-              <span>★ LIVE COMMAND CENTER</span>
+              <span>LIVE COMMAND CENTER</span>
               <span style={{ opacity: 0.7 }}>· {session.user.email}</span>
             </div>
             <div style={S.heroMetrics}>

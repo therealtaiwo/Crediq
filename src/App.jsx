@@ -4960,7 +4960,7 @@ function DashboardScreen({user,history,historyLoaded,QB,onNav,onLogout,dark,setD
             <div style={{fontFamily:"'Playfair Display',serif",fontSize:22,fontWeight:900,color:daysLeft>60?"#4ade80":daysLeft>30?T.gold:"#f97316",lineHeight:1}}>{daysLeft}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:7,color:daysLeft>60?"rgba(74,222,128,0.5)":daysLeft>30?`${T.gold}80`:"rgba(249,115,22,0.5)",letterSpacing:"0.12em"}}>DAYS LEFT</div>
           </div>
-          {user.isPremium&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#4ade80",fontWeight:700}}>✦</div>}
+          {user.isPremium&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#4ade80",fontWeight:700}}>PASS</div>}
           <button onClick={openInbox} style={{position:"relative",background:"none",border:"none",cursor:"pointer",padding:4,display:"flex",alignItems:"center"}}>
             <Bell size={18} color={T.muted}/>
             {unreadNotifCount>0&&(
@@ -5002,9 +5002,6 @@ function DashboardScreen({user,history,historyLoaded,QB,onNav,onLogout,dark,setD
               <div style={{width:54,height:54,borderRadius:15,background:`linear-gradient(135deg,${T.gold}28 0%,${T.gold}0a 100%)`,border:`1px solid ${T.gold}50`,display:"flex",alignItems:"center",justifyContent:"center"}}>
                 <Brain size={27} color={T.gold} strokeWidth={1.6}/>
               </div>
-              <motion.div animate={{opacity:[0.3,1,0.3],scale:[0.85,1,0.85]}} transition={{duration:2.2,repeat:Infinity,ease:"easeInOut"}} style={{position:"absolute",top:-5,right:-5}}>
-                <Sparkles size={13} color={T.gold2} strokeWidth={2}/>
-              </motion.div>
               <div style={{position:"absolute",bottom:-4,left:-4,width:20,height:20,borderRadius:"50%",background:T.surface,border:`1.5px solid ${T.bg}`,display:"flex",alignItems:"center",justifyContent:"center"}}>
                 <GraduationCap size={11} color={T.success} strokeWidth={2}/>
               </div>
@@ -8886,7 +8883,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
                   transition={{type:"spring",stiffness:440,damping:18}}
                   style={{background:"#FAB008",color:"#0B4644",fontSize:11.5,fontWeight:900,padding:"4px 11px",borderRadius:999,letterSpacing:"0.04em",boxShadow:"0 4px 12px rgba(250,176,8,0.28)"}}
                 >
-                  ★ {comboStreak} IN A ROW!
+                  {comboStreak} IN A ROW!
                 </motion.span>
               )}
             </div>
@@ -9691,14 +9688,14 @@ function AnalyticsScreen({user,history,dark,setDark,T,onUpgrade,onNav}) {
               <div className="fi2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:14}}>
                 {strongest&&(()=>{const avg=Math.round(strongest[1].totalPct/strongest[1].sessions);const meta=SUBJECT_META[strongest[0]]||{icon:"BKS",color:"#B8973E"};return(
                   <div style={{background:`${T.success}10`,border:`1px solid ${T.success}30`,borderRadius:9,padding:"12px 14px"}}>
-                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:T.success,letterSpacing:"0.1em",marginBottom:6}}>⭐ STRONGEST</div>
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:T.success,letterSpacing:"0.1em",marginBottom:6}}>STRONGEST</div>
                     <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}><SubjectBadge code={meta.icon} color={meta.color} size={16}/><span style={{fontSize:12,color:T.text,fontWeight:600}}>{strongest[0]}</span></div>
                     <div style={{fontFamily:"'Playfair Display',serif",fontSize:20,fontWeight:900,color:T.success}}>{avg}%</div>
                   </div>
                 );})()}
                 {weakest&&weakest[0]!==strongest?.[0]&&(()=>{const avg=Math.round(weakest[1].totalPct/weakest[1].sessions);const meta=SUBJECT_META[weakest[0]]||{icon:"BKS",color:"#B8973E"};return(
                   <div style={{background:`${T.danger}08`,border:`1px solid ${T.danger}25`,borderRadius:9,padding:"12px 14px"}}>
-                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:T.danger,letterSpacing:"0.1em",marginBottom:6}}>⚠ NEEDS WORK</div>
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:T.danger,letterSpacing:"0.1em",marginBottom:6}}>NEEDS WORK</div>
                     <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}><SubjectBadge code={meta.icon} color={meta.color} size={16}/><span style={{fontSize:12,color:T.text,fontWeight:600}}>{weakest[0]}</span></div>
                     <div style={{fontFamily:"'Playfair Display',serif",fontSize:20,fontWeight:900,color:T.danger}}>{avg}%</div>
                   </div>
@@ -10248,15 +10245,12 @@ function WhyPremiumScreen({user,onBack,onUpgrade}) {
       <div style={{maxWidth:540,margin:"0 auto",padding:"24px 20px"}}>
         {/* Hero */}
         <div style={{textAlign:"center",marginBottom:24}}>
-          <div style={{display:"inline-flex",alignItems:"center",gap:6,background:"#FFFDF6",border:"1.5px solid #FAB008",borderRadius:999,padding:"5px 14px",marginBottom:14}}>
-            <GoldStarIcon size={13}/>
-            <span style={{fontSize:11.5,fontWeight:800,color:"#0B4644",letterSpacing:"0.06em"}}>{daysLeft} DAYS TO EXAM</span>
-          </div>
+          <div style={{fontSize:12,fontWeight:800,color:"#16684A",letterSpacing:"0.08em",marginBottom:12}}>{daysLeft} DAYS TO EXAM</div>
           <div style={{fontSize:32,fontWeight:800,color:"#0B4644",lineHeight:1.08,letterSpacing:"-0.025em",marginBottom:8}}>
             Walk in ready<span className="cq-gold-dot">.</span><br/>Not just hopeful<span className="cq-gold-dot">.</span>
           </div>
           <div style={{fontSize:14,color:"#56645E",lineHeight:1.5}}>
-            Student-friendly 30-day pass · ₦700 Single Exam or ₦900 JAMB + JUPEB Combo.
+            Student-friendly 30-day pass · ₦790 Single Exam or ₦890 JAMB + JUPEB Dual.
           </div>
         </div>
 

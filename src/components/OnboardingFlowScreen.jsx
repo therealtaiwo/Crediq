@@ -144,9 +144,6 @@ function AnimatedCountUp({ target = 180, durationMs = 1100 }) {
 
 // ─── 1. WELCOME / SPLASH SCREEN ("Hi, I'm Q.") ──────────────────────────────
 export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
-  const [infoOpen, setInfoOpen] = useState(false);
-  const sheetTouchY = useRef(null);
-
   return (
     <div
       className="cq-page-shell"
@@ -165,49 +162,10 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
           flexDirection: "column",
           alignItems: "center",
           textAlign: "center",
-          paddingTop: "16px",
+          paddingTop: "36px",
           flex: 1,
         }}
       >
-        {/* Minimal top bar: single clean "About CrediQ" pill (zero footer clutter) */}
-        <div
-          style={{
-            width: "100%",
-            display: "flex",
-            justifyContent: "flex-end",
-            marginBottom: "14px",
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setInfoOpen(true)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "7px 13px",
-              borderRadius: "999px",
-              border: "1px solid rgba(11, 70, 68, 0.14)",
-              background: "rgba(255, 255, 255, 0.78)",
-              backdropFilter: "blur(8px)",
-              color: "#0B4644",
-              fontSize: "12.5px",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            <span
-              aria-hidden="true"
-              style={{
-                width: "6px",
-                height: "6px",
-                borderRadius: "50%",
-                background: "#FAB008",
-              }}
-            />
-            About CrediQ
-          </button>
-        </div>
         {/* Mascot + "Higher starts here." Callout */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9, y: 18 }}
@@ -372,147 +330,6 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
           )}
         </div>
       </div>
-
-      {/* Clean Bottom Sheet for Product Info, Pricing, Exams & Support */}
-      <AnimatePresence>
-        {infoOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => setInfoOpen(false)}
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 500,
-              background: "rgba(6, 33, 27, 0.45)",
-              backdropFilter: "blur(4px)",
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "center",
-            }}
-          >
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", stiffness: 360, damping: 34 }}
-              onClick={(e) => e.stopPropagation()}
-              onTouchStart={(e) => {
-                sheetTouchY.current = e.touches[0].clientY;
-              }}
-              onTouchEnd={(e) => {
-                if (sheetTouchY.current !== null) {
-                  const dy = e.changedTouches[0].clientY - sheetTouchY.current;
-                  if (dy > 65) setInfoOpen(false);
-                  sheetTouchY.current = null;
-                }
-              }}
-              style={{
-                width: "100%",
-                maxWidth: "460px",
-                background: "#FFFCF3",
-                borderRadius: "26px 26px 0 0",
-                padding: "12px 20px 28px",
-                boxShadow: "0 -16px 48px rgba(6, 33, 27, 0.22)",
-                textAlign: "left",
-              }}
-            >
-              <div
-                style={{
-                  width: "40px",
-                  height: "4px",
-                  borderRadius: "99px",
-                  background: "#D4DDD7",
-                  margin: "0 auto 16px",
-                }}
-              />
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "6px",
-                }}
-              >
-                <div style={{ fontSize: "20px", fontWeight: 900, color: "#0B4644", letterSpacing: "-0.02em" }}>
-                  CrediQ<span style={{ color: "#FAB008" }}>.</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setInfoOpen(false)}
-                  aria-label="Close"
-                  style={{
-                    width: "32px",
-                    height: "32px",
-                    borderRadius: "50%",
-                    border: "1px solid #E4E8E3",
-                    background: "#FFFFFF",
-                    color: "#0B4644",
-                    fontSize: "14px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  ✕
-                </button>
-              </div>
-              <p style={{ fontSize: "13.5px", color: "#56645E", margin: "0 0 16px", lineHeight: 1.45 }}>
-                Learning doesn’t stop at the classroom. Built to complement school and tutorial centres for JAMB &amp; JUPEB students.
-              </p>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                {[
-                  { title: "JAMB UTME", sub: "4 subjects · Past papers", href: "/jamb.html" },
-                  { title: "JUPEB", sub: "Objective + Theory", href: "/jupeb.html" },
-                  { title: "Pricing & Plans", sub: "Free daily study · Pass", href: "/about.html#pricing" },
-                  { title: "Our Story", sub: "Why we built CrediQ", href: "/founder.html" },
-                  { title: "Partner Portal", sub: "Centres & schools", href: "/partner" },
-                  { title: "WhatsApp Support", sub: "Message us directly", href: "https://wa.me/2348028278538", external: true },
-                ].map((item) => (
-                  <a
-                    key={item.title}
-                    href={item.href}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noopener noreferrer" : undefined}
-                    className="cq-tactile"
-                    style={{
-                      display: "block",
-                      padding: "13px 14px",
-                      borderRadius: "16px",
-                      background: "#FFFFFF",
-                      border: "1px solid #E4E8E3",
-                      textDecoration: "none",
-                      color: "#0B4644",
-                    }}
-                  >
-                    <div style={{ fontSize: "14px", fontWeight: 800 }}>{item.title}</div>
-                    <div style={{ fontSize: "12px", color: "#56645E", marginTop: "2px" }}>{item.sub}</div>
-                  </a>
-                ))}
-              </div>
-
-              <div
-                style={{
-                  marginTop: "16px",
-                  paddingTop: "12px",
-                  borderTop: "1px solid rgba(11, 70, 68, 0.08)",
-                  display: "flex",
-                  justifyContent: "center",
-                  gap: "16px",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                }}
-              >
-                <a href="/about.html" style={{ color: "#56645E", textDecoration: "none" }}>About</a>
-                <a href="/terms.html" style={{ color: "#56645E", textDecoration: "none" }}>Terms</a>
-                <a href="/privacy.html" style={{ color: "#56645E", textDecoration: "none" }}>Privacy</a>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

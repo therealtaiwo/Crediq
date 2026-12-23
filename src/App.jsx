@@ -9241,8 +9241,7 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
           >
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:14,marginBottom:16}}>
               <div>
-                <div style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.08em",marginBottom:8}}>
-                  <GoldStarIcon size={13}/>
+                <div style={{fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.08em",marginBottom:8}}>
                   <span>SESSION COMPLETE · {(subject==="Mixed"?"EXAM MOCK":subject).toUpperCase()}</span>
                 </div>
 
@@ -9278,22 +9277,53 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
               </motion.div>
             </div>
 
-            {/* BEAT 3 (1.95s): Progress Reward Delta Pill + Q Takeaway */}
+            {/* BEAT 3 (1.95s): Live Projected Score Level-Up Strip + Q Takeaway */}
             <motion.div
               initial={{opacity:0,y:12}}
               animate={{opacity:1,y:0}}
               transition={{delay:1.92,duration:0.38,ease:EASE}}
             >
-              <div style={{display:"inline-flex",alignItems:"center",gap:7,background:"rgba(250,176,8,0.16)",border:"1px solid rgba(250,176,8,0.42)",borderRadius:999,padding:"5px 12px",fontSize:12,fontWeight:800,color:"#FAB008",marginBottom:10}}>
-                <span>★</span>
-                <span>
-                  {readinessDelta>0
-                    ?`+${readinessDelta}% Readiness Jump (${preReadiness}% → ${postReadiness}%)`
-                    :pct>=70
-                    ?`Strong Mastery · ${correct * 2}+ Exam Marks Locked`
-                    :`+${correct} Verified Questions Practised`}
-                </span>
-              </div>
+              {typeof result.postProjected==="number" && result.postProjected>0 ? (
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap",background:"rgba(250,176,8,0.14)",border:"1px solid rgba(250,176,8,0.42)",borderRadius:16,padding:"11px 14px",marginBottom:10}}>
+                  <div>
+                    <div style={{fontSize:10.5,fontWeight:800,letterSpacing:"0.08em",color:"rgba(255,252,243,0.72)",textTransform:"uppercase"}}>
+                      {result.projectedScale===16?"Projected JUPEB Score":"Projected JAMB Score"}
+                    </div>
+                    <div style={{fontSize:20,fontWeight:900,color:"#FAB008",lineHeight:1.15,marginTop:2}}>
+                      {result.preProjected>0 && result.postProjected!==result.preProjected
+                        ? `${result.preProjected} → ${result.postProjected} / ${result.projectedScale===16?"16 pts":"400"}`
+                        : `${result.postProjected} / ${result.projectedScale===16?"16 pts":"400"}`}
+                    </div>
+                  </div>
+                  <span style={{
+                    background: result.postProjected>(result.preProjected||0) ? "rgba(22,163,110,0.28)" : "rgba(255,252,243,0.12)",
+                    color: result.postProjected>(result.preProjected||0) ? "#6EE7B7" : "#FFFCF3",
+                    border: result.postProjected>(result.preProjected||0) ? "1px solid rgba(110,231,183,0.4)" : "1px solid rgba(255,252,243,0.2)",
+                    borderRadius:999,
+                    padding:"5px 12px",
+                    fontSize:12,
+                    fontWeight:800,
+                  }}>
+                    {!result.preProjected
+                      ? "Projection Unlocked"
+                      : result.postProjected>result.preProjected
+                      ? `+${result.postProjected-result.preProjected} ${result.projectedScale===16?"pts":"pts"} Climb`
+                      : result.postProjected===result.preProjected
+                      ? "Holding Steady"
+                      : `${result.postProjected-result.preProjected} pts · Tighten Weak Topics`}
+                  </span>
+                </div>
+              ) : (
+                <div style={{display:"inline-flex",alignItems:"center",gap:7,background:"rgba(250,176,8,0.16)",border:"1px solid rgba(250,176,8,0.42)",borderRadius:999,padding:"5px 12px",fontSize:12,fontWeight:800,color:"#FAB008",marginBottom:10}}>
+                  <span>
+                    {readinessDelta>0
+                      ?`+${readinessDelta}% Readiness Jump (${preReadiness}% → ${postReadiness}%)`
+                      :pct>=70
+                      ?`Strong Mastery · ${correct * 2}+ Exam Marks Locked`
+                      :`+${correct} Verified Questions Practised`}
+                  </span>
+                </div>
+              )}
 
               <div style={{background:"rgba(255,252,243,0.09)",border:"1px solid rgba(255,252,243,0.14)",borderRadius:16,padding:"12px 14px",fontSize:13.5,lineHeight:1.48,color:"rgba(255,252,243,0.95)"}}>
                 {isCelebration
@@ -15058,12 +15088,34 @@ export default function App() {
     if(result?.subject){
       import("./services/nbsEngine").then(({clearStudiedAwaitingPractice})=>clearStudiedAwaitingPractice(result.subject,activeTrack)).catch(()=>{});
     }
+    const computeProjectedSnapshot=(histList,track)=>{
+      const trackSubs=(user?.subjectsByTrack?.[track]?.length?user.subjectsByTrack[track]:user?.subjects)||(track==="JAMB"?["Use of English","Physics","Chemistry","Biology"]:["Physics","Chemistry","Biology"]);
+      const trHist=filterHistoryForTrack(histList,track).filter(h=>h.subject && h.mode!=="Theory");
+      if(!trHist.length) return 0;
+      const getW=(s)=>{const m=String(s?.mode||"").toLowerCase(),t=Number(s?.total||0);return m==="theory"?0.9:(m==="full"||t>=20)?1.0:(m==="drill"||s?.isDrill||t>=10)?0.65:(m==="tutor"||m==="guided")?0.3:0.55;};
+      const subHonest=trackSubs.slice(0,track==="JAMB"?4:3).map(sub=>{
+        const ss=trHist.filter(h=>h.subject===sub);
+        if(!ss.length) return {subject:sub,accuracy:35};
+        const rec=ss.slice(-8);
+        const wSum=rec.reduce((a,x)=>a+getW(x),0);
+        const wAcc=wSum>0?rec.reduce((a,x)=>a+(Number(x.pct)||0)*getW(x),0)/wSum:0;
+        const qCnt=ss.reduce((a,x)=>a+(Number(x.total)||0),0);
+        const conf=Math.min(1,qCnt/15);
+        return {subject:sub,accuracy:Math.round(wAcc*conf+45*(1-conf))};
+      });
+      if(track==="JAMB") return calcJambProjectedScore(trackSubs,subHonest);
+      const pts=subHonest.map(s=>s.accuracy>=70?5:s.accuracy>=60?4:s.accuracy>=50?3:s.accuracy>=45?2:s.accuracy>=40?1:0);
+      const bonus=pts.length===3&&pts.every(p=>p>0)?1:0;
+      return pts.reduce((a,b)=>a+b,0)+bonus;
+    };
     const preReadiness=Math.round(calcReadiness(history)||0);
+    const preProjected=computeProjectedSnapshot(history,activeTrack);
     const taggedResult={...result,examTrack:activeTrack,learningPathId:user?.learningPathIds?.[activeTrack]||null};
     const newHist=[...history,taggedResult];
     const postReadiness=Math.round(calcReadiness(newHist)||0);
+    const postProjected=computeProjectedSnapshot(newHist,activeTrack);
     setHistory(newHist);
-    setExamResult({...taggedResult,preReadiness,postReadiness});
+    setExamResult({...taggedResult,preReadiness,postReadiness,preProjected,postProjected,projectedScale:activeTrack==="JAMB"?400:16});
     setScreen("results");
     const newStreak=Streak.bump();setStreak({count:newStreak,studiedToday:true});
     if(user?.uid){

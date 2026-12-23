@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2027 Nigerian University Aggregate Calculator (UNILAG, FUNAAB, OAU, UI, LASU, UNN, ABU, UNIBEN, UNILORIN &amp; More) | CrediQ</title>
-  <meta name="description" content="Free 2027 JAMB UTME &amp; JUPEB aggregate score calculator for 28+ Nigerian universities — UNILAG, FUNAAB, OAU, UI, LASU, UNN, ABU Zaria, UNIBEN, UNILORIN, FUTA, FUTO, UNIZIK, UNIPORT, FUOYE, OOU, LAUTECH, DELSU &amp; more. No login required." />
+  <title>2027 Nigerian University Aggregate Calculator (65+ Federal, State &amp; Private Schools + JUPEB) | CrediQ</title>
+  <meta name="description" content="Free 2027 JAMB UTME &amp; JUPEB aggregate score calculator for 65+ Nigerian universities — UNILAG, FUNAAB, OAU, UI, LASU, UNN, ABU, UNIBEN, UNILORIN, FUTA, FUTO, FUTMINNA, UNIZIK, UNIPORT, BUK, FUOYE, OOU, LAUTECH, UNIOSUN, ABUAD, Covenant &amp; more." />
   <link rel="canonical" href="https://crediq.com.ng/aggregate" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta property="og:type" content="website" />
@@ -128,12 +128,13 @@
       font-size: 13.5px; font-weight: 800; color: #0B4644; margin-bottom: 6px;
     }
     .field label span { color: #56645E; font-weight: 600; font-size: 12px; }
-    input[type="number"], select {
+    input[type="number"], input[type="search"], select {
       width: 100%; height: 48px; border-radius: 14px; border: 1.5px solid #D5E0D7;
       background: #FFFCF3; padding: 0 14px; font-size: 15.5px; font-weight: 700;
       color: #0B4644; font-family: inherit; outline: none;
     }
-    input[type="number"]:focus, select:focus { border-color: #0B4644; background: #FFFFFF; }
+    input[type="number"]:focus, input[type="search"]:focus, select:focus { border-color: #0B4644; background: #FFFFFF; }
+    .search-row { margin-bottom: 10px; }
     .olevel-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
     @media (max-width: 500px) { .olevel-grid { grid-template-columns: repeat(3, 1fr); } }
     .jupeb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -215,9 +216,9 @@
     </nav>
 
     <section class="hero">
-      <div class="eyebrow">FREE 2027 ADMISSION TOOL · 28+ NIGERIAN UNIVERSITIES · NO LOGIN</div>
+      <div class="eyebrow">FREE 2027 ADMISSION TOOL · 65+ NIGERIAN UNIVERSITIES · NO LOGIN</div>
       <h1>JAMB &amp; JUPEB Aggregate Score Calculator<span class="gold">.</span></h1>
-      <p>Pick any major Nigerian Federal, State, or Private university (or JUPEB Direct Entry), enter your grades, and instantly see your exact aggregate and cut-off gap.</p>
+      <p>Search any Nigerian Federal, State, or Private university (or JUPEB Direct Entry), enter your grades, and instantly see your exact aggregate and cut-off gap.</p>
     </section>
 
     <div class="layout">
@@ -234,49 +235,13 @@
           <button type="button" class="tab-btn jupeb" data-uni="JUPEB">JUPEB (/16)</button>
         </div>
 
-        <!-- Full school selector -->
+        <!-- Searchable Full School Selector -->
         <div class="field">
-          <label for="uniSelect">Select Your University <span>28+ Federal, State &amp; Private</span></label>
-          <select id="uniSelect">
-            <optgroup label="Federal Universities">
-              <option value="UNILAG" selected>UNILAG — University of Lagos</option>
-              <option value="FUNAAB">FUNAAB — Federal Univ. of Agriculture, Abeokuta</option>
-              <option value="OAU">OAU — Obafemi Awolowo University, Ile-Ife</option>
-              <option value="UI">UI — University of Ibadan</option>
-              <option value="UNIBEN">UNIBEN — University of Benin</option>
-              <option value="UNILORIN">UNILORIN — University of Ilorin</option>
-              <option value="UNN">UNN — University of Nigeria, Nsukka</option>
-              <option value="ABU">ABU Zaria — Ahmadu Bello University</option>
-              <option value="FUTA">FUTA — Federal Univ. of Technology, Akure</option>
-              <option value="FUTO">FUTO — Federal Univ. of Technology, Owerri</option>
-              <option value="UNIZIK">UNIZIK — Nnamdi Azikiwe University, Awka</option>
-              <option value="UNIPORT">UNIPORT — University of Port Harcourt</option>
-              <option value="BUK">BUK — Bayero University Kano</option>
-              <option value="UNICAL">UNICAL — University of Calabar</option>
-              <option value="UNIUYO">UNIUYO — University of Uyo</option>
-              <option value="UNIJOS">UNIJOS — University of Jos</option>
-              <option value="FUOYE">FUOYE — Federal University Oye-Ekiti</option>
-              <option value="UNIABUJA">UNIABUJA — University of Abuja</option>
-            </optgroup>
-            <optgroup label="State Universities">
-              <option value="LASU">LASU — Lagos State University</option>
-              <option value="OOU">OOU — Olabisi Onabanjo University</option>
-              <option value="LAUTECH">LAUTECH — Ladoke Akintola Univ. of Tech.</option>
-              <option value="DELSU">DELSU — Delta State University, Abraka</option>
-              <option value="EKSU">EKSU — Ekiti State University</option>
-              <option value="AAUA">AAUA — Adekunle Ajasin Univ., Akungba</option>
-              <option value="KWASU">KWASU — Kwara State University</option>
-              <option value="RSU">RSU — Rivers State University</option>
-            </optgroup>
-            <optgroup label="Private Universities">
-              <option value="COVENANT">Covenant University</option>
-              <option value="BABCOCK">Babcock University</option>
-            </optgroup>
-            <optgroup label="Direct Entry &amp; General">
-              <option value="JUPEB">JUPEB Direct Entry Points (Out of 16)</option>
-              <option value="OTHER">Other Nigerian University (Standard 50/50)</option>
-            </optgroup>
-          </select>
+          <label for="uniSearch">Find Your University <span id="uniCountLabel">68 schools available</span></label>
+          <div class="search-row">
+            <input id="uniSearch" type="search" placeholder="Search school (e.g. UNILAG, FUTMINNA, LASUSTECH, ABUAD, BOWEN...)" autocomplete="off" />
+          </div>
+          <select id="uniSelect" aria-label="Select University"></select>
         </div>
 
         <div class="field">
@@ -405,27 +370,30 @@
         return out;
       }
 
-      function make5050(name, offset) {
+      function make5050(name, full, group, offset) {
         return {
-          name: name, putmeMax: 100, defaultPutme: 66, hasOlevel: false, olMap: {},
+          name: name, full: full || name, group: group || "Federal Universities",
+          putmeMax: 100, defaultPutme: 66, hasOlevel: false, olMap: {},
           formula: name + " Formula: JAMB ÷ 8 (50%) + Post-UTME ÷ 2 (50%).",
           calc: function (j, p) { var jp = j / 8, pp = p / 2; return { total: jp + pp, parts: [["JAMB (50%)", jp], ["Post-UTME (50%)", pp]] }; },
           cutoffs: shiftCutoffs(offset || 0)
         };
       }
 
-      function make6040(name, offset) {
+      function make6040(name, full, group, offset) {
         return {
-          name: name, putmeMax: 0, defaultPutme: 0, hasOlevel: true, olMap: OL_40,
+          name: name, full: full || name, group: group || "Federal Universities",
+          putmeMax: 0, defaultPutme: 0, hasOlevel: true, olMap: OL_40,
           formula: name + " Formula: (JAMB ÷ 400 × 60) (60%) + 5 O’Level grades (A1=8 ... C6=3, max 40%). No Post-UTME exam.",
           calc: function (j, p, ol) { var jp = (j / 400) * 60; return { total: jp + ol, parts: [["JAMB (60%)", jp], ["O’Level (40%)", ol]] }; },
           cutoffs: shiftCutoffs(offset || 0)
         };
       }
 
-      function make5050OL(name, offset) {
+      function make5050OL(name, full, group, offset) {
         return {
-          name: name, putmeMax: 0, defaultPutme: 0, hasOlevel: true, olMap: OL_50,
+          name: name, full: full || name, group: group || "State Universities",
+          putmeMax: 0, defaultPutme: 0, hasOlevel: true, olMap: OL_50,
           formula: name + " Formula: JAMB ÷ 8 (50%) + 5 O’Level grades (A1=10 ... C6=5, max 50%). No Post-UTME exam.",
           calc: function (j, p, ol) { var jp = j / 8; return { total: jp + ol, parts: [["JAMB (50%)", jp], ["O’Level (50%)", ol]] }; },
           cutoffs: shiftCutoffs(offset || 0)
@@ -433,60 +401,115 @@
       }
 
       var UNI = {
+        // Federal Universities (33)
         UNILAG: {
-          name: "UNILAG", putmeMax: 30, defaultPutme: 22, hasOlevel: true, olMap: OL_20,
+          name: "UNILAG", full: "UNILAG — University of Lagos", group: "Federal Universities",
+          putmeMax: 30, defaultPutme: 22, hasOlevel: true, olMap: OL_20,
           formula: "UNILAG Formula: JAMB ÷ 8 (50%) + 5 O’Level grades (20%) + Post-UTME out of 30 (30%).",
           calc: function (j, p, ol) { var jp = j / 8; return { total: jp + ol + p, parts: [["JAMB (50%)", jp], ["O’Level (20%)", ol], ["Post-UTME (30%)", p]] }; },
           cutoffs: shiftCutoffs(6)
         },
-        FUNAAB: make6040("FUNAAB", -1),
+        FUNAAB: make6040("FUNAAB", "FUNAAB — Federal Univ. of Agriculture, Abeokuta", "Federal Universities", -1),
         OAU: {
-          name: "OAU", putmeMax: 40, defaultPutme: 28, hasOlevel: true, olMap: OL_10,
+          name: "OAU", full: "OAU — Obafemi Awolowo University, Ile-Ife", group: "Federal Universities",
+          putmeMax: 40, defaultPutme: 28, hasOlevel: true, olMap: OL_10,
           formula: "OAU Formula: JAMB ÷ 8 (50%) + 5 O’Level grades (10%) + Post-UTME out of 40 (40%).",
           calc: function (j, p, ol) { var jp = j / 8; return { total: jp + ol + p, parts: [["JAMB (50%)", jp], ["O’Level (10%)", ol], ["Post-UTME (40%)", p]] }; },
           cutoffs: shiftCutoffs(4)
         },
-        UI: make5050("UI", 3),
-        UNIBEN: make5050("UNIBEN", 0),
+        UI: make5050("UI", "UI — University of Ibadan", "Federal Universities", 3),
+        UNIBEN: make5050("UNIBEN", "UNIBEN — University of Benin", "Federal Universities", 0),
         UNILORIN: {
-          name: "UNILORIN", putmeMax: 100, defaultPutme: 68, hasOlevel: true, olMap: OL_20,
+          name: "UNILORIN", full: "UNILORIN — University of Ilorin", group: "Federal Universities",
+          putmeMax: 100, defaultPutme: 68, hasOlevel: true, olMap: OL_20,
           formula: "UNILORIN Formula: JAMB ÷ 8 (50%) + 5 O’Level grades (20%) + (Post-UTME ÷ 100 × 30) (30%).",
           calc: function (j, p, ol) { var jp = j / 8, pp = (p / 100) * 30; return { total: jp + ol + pp, parts: [["JAMB (50%)", jp], ["O’Level (20%)", ol], ["Post-UTME (30%)", pp]] }; },
           cutoffs: shiftCutoffs(2)
         },
-        UNN: make6040("UNN", 1),
-        ABU: make5050("ABU Zaria", 0),
-        LASU: make5050OL("LASU", 2),
+        UNN: make6040("UNN", "UNN — University of Nigeria, Nsukka", "Federal Universities", 1),
+        ABU: make5050("ABU Zaria", "ABU Zaria — Ahmadu Bello University", "Federal Universities", 0),
         FUTA: {
-          name: "FUTA", putmeMax: 0, defaultPutme: 0, hasOlevel: true, olMap: OL_25,
+          name: "FUTA", full: "FUTA — Federal Univ. of Technology, Akure", group: "Federal Universities",
+          putmeMax: 0, defaultPutme: 0, hasOlevel: true, olMap: OL_25,
           formula: "FUTA Formula: (JAMB ÷ 400 × 75) (75%) + 5 O’Level grades (A1=5 ... C6=2.5, max 25%).",
           calc: function (j, p, ol) { var jp = (j / 400) * 75; return { total: jp + ol, parts: [["JAMB (75%)", jp], ["O’Level (25%)", ol]] }; },
           cutoffs: shiftCutoffs(0)
         },
-        FUTO: make6040("FUTO", -2),
+        FUTO: make6040("FUTO", "FUTO — Federal Univ. of Technology, Owerri", "Federal Universities", -2),
+        FUTMINNA: make5050("FUTMINNA", "FUTMINNA — Federal Univ. of Technology, Minna", "Federal Universities", -2),
         UNIZIK: {
-          name: "UNIZIK", putmeMax: 0, defaultPutme: 0, hasOlevel: true, olMap: OL_30,
+          name: "UNIZIK", full: "UNIZIK — Nnamdi Azikiwe University, Awka", group: "Federal Universities",
+          putmeMax: 0, defaultPutme: 0, hasOlevel: true, olMap: OL_30,
           formula: "UNIZIK Formula: (JAMB ÷ 400 × 70) (70%) + 5 O’Level grades (A1=6 ... C6=3.5, max 30%).",
           calc: function (j, p, ol) { var jp = (j / 400) * 70; return { total: jp + ol, parts: [["JAMB (70%)", jp], ["O’Level (30%)", ol]] }; },
           cutoffs: shiftCutoffs(-1)
         },
-        UNIPORT: make5050("UNIPORT", -1),
-        BUK: make5050("BUK", -2),
-        UNICAL: make5050("UNICAL", -2),
-        UNIUYO: make5050("UNIUYO", -2),
-        UNIJOS: make5050OL("UNIJOS", -3),
-        FUOYE: make6040("FUOYE", -2),
-        UNIABUJA: make5050OL("UNIABUJA", -2),
-        OOU: make5050("OOU", -2),
-        LAUTECH: make6040("LAUTECH", -2),
-        DELSU: make5050("DELSU", -2),
-        EKSU: make6040("EKSU", -3),
-        AAUA: make6040("AAUA", -3),
-        KWASU: make5050OL("KWASU", -3),
-        RSU: make5050("RSU", -3),
-        COVENANT: make6040("Covenant University", 0),
-        BABCOCK: make5050OL("Babcock University", -2),
-        OTHER: make5050("Standard Nigerian University", -2)
+        UNIPORT: make5050("UNIPORT", "UNIPORT — University of Port Harcourt", "Federal Universities", -1),
+        BUK: make5050("BUK", "BUK — Bayero University Kano", "Federal Universities", -2),
+        UNICAL: make5050("UNICAL", "UNICAL — University of Calabar", "Federal Universities", -2),
+        UNIUYO: make5050("UNIUYO", "UNIUYO — University of Uyo", "Federal Universities", -2),
+        UNIJOS: make5050OL("UNIJOS", "UNIJOS — University of Jos", "Federal Universities", -3),
+        FUOYE: make6040("FUOYE", "FUOYE — Federal University Oye-Ekiti", "Federal Universities", -2),
+        UNIABUJA: make5050OL("UNIABUJA", "UNIABUJA — University of Abuja", "Federal Universities", -2),
+        ATBU: make6040("ATBU", "ATBU — Abubakar Tafawa Balewa Univ., Bauchi", "Federal Universities", -3),
+        UNIMAID: make6040("UNIMAID", "UNIMAID — University of Maiduguri", "Federal Universities", -4),
+        UDUSOK: make6040("UDUSOK", "UDUSOK — Usmanu Danfodiyo Univ., Sokoto", "Federal Universities", -4),
+        MOUAU: make6040("MOUAU", "MOUAU — Michael Okpara Univ. of Agric., Umudike", "Federal Universities", -3),
+        FUPRE: make6040("FUPRE", "FUPRE — Federal Univ. of Petroleum Resources, Effurun", "Federal Universities", -3),
+        AEFUNAI: make6040("AE-FUNAI", "AE-FUNAI — Alex Ekwueme Federal Univ., Ndufu-Alike", "Federal Universities", -3),
+        FULOKOJA: make6040("FULOKOJA", "FULOKOJA — Federal University Lokoja", "Federal Universities", -3),
+        FULAFIA: make6040("FULAFIA", "FULAFIA — Federal University of Lafia", "Federal Universities", -4),
+        FUDMA: make6040("FUDMA", "FUDMA — Federal University Dutsin-Ma", "Federal Universities", -4),
+        FUD: make6040("FUD", "FUD — Federal University Dutse", "Federal Universities", -4),
+        FUKASHERE: make6040("FUKashere", "FUKashere — Federal University of Kashere", "Federal Universities", -4),
+        FUWUKARI: make6040("FUWukari", "FUWukari — Federal University Wukari", "Federal Universities", -4),
+        FUGUS: make6040("FUGUS", "FUGUS — Federal University Gusau", "Federal Universities", -4),
+        FUGASHUA: make6040("FUGASHUA", "FUGASHUA — Federal University Gashua", "Federal Universities", -4),
+
+        // State Universities (22)
+        LASU: make5050OL("LASU", "LASU — Lagos State University", "State Universities", 2),
+        LASUSTECH: make5050OL("LASUSTECH", "LASUSTECH — Lagos State Univ. of Science & Tech.", "State Universities", -1),
+        LASUED: make5050OL("LASUED", "LASUED — Lagos State Univ. of Education", "State Universities", -3),
+        OOU: make5050("OOU", "OOU — Olabisi Onabanjo University, Ago-Iwoye", "State Universities", -2),
+        TASUED: make6040("TASUED", "TASUED — Tai Solarin Univ. of Education", "State Universities", -4),
+        LAUTECH: make6040("LAUTECH", "LAUTECH — Ladoke Akintola Univ. of Tech., Ogbomoso", "State Universities", -2),
+        UNIOSUN: make6040("UNIOSUN", "UNIOSUN — Osun State University", "State Universities", -2),
+        DELSU: make5050("DELSU", "DELSU — Delta State University, Abraka", "State Universities", -2),
+        UNIDEL: make6040("UNIDEL", "UNIDEL — University of Delta, Agbor", "State Universities", -4),
+        EKSU: make6040("EKSU", "EKSU — Ekiti State University, Ado-Ekiti", "State Universities", -3),
+        AAUA: make6040("AAUA", "AAUA — Adekunle Ajasin Univ., Akungba-Akoko", "State Universities", -3),
+        OAUSTECH: make6040("OAUSTECH", "OAUSTECH — Olusegun Agagu Univ. of Science & Tech.", "State Universities", -4),
+        KWASU: make5050OL("KWASU", "KWASU — Kwara State University, Malete", "State Universities", -3),
+        RSU: make5050("RSU", "RSU — Rivers State University, Port Harcourt", "State Universities", -3),
+        IAUE: make5050("IAUE", "IAUE — Ignatius Ajuru Univ. of Education", "State Universities", -4),
+        ESUT: make6040("ESUT", "ESUT — Enugu State Univ. of Science & Tech.", "State Universities", -3),
+        IMSU: make5050("IMSU", "IMSU — Imo State University, Owerri", "State Universities", -3),
+        ABSU: make6040("ABSU", "ABSU — Abia State University, Uturu", "State Universities", -3),
+        COOU: make6040("COOU", "COOU — Chukwuemeka Odumegwu Ojukwu Univ.", "State Universities", -4),
+        EBSU: make6040("EBSU", "EBSU — Ebonyi State University, Abakaliki", "State Universities", -4),
+        KSU: make6040("PAAU / KSU", "PAAU (KSU) — Prince Abubakar Audu Univ., Anyigba", "State Universities", -4),
+        NSUK: make6040("NSUK", "NSUK — Nasarawa State University, Keffi", "State Universities", -4),
+        BSU: make6040("BSU", "BSU — Benue State University, Makurdi", "State Universities", -4),
+        KASU: make6040("KASU", "KASU — Kaduna State University", "State Universities", -3),
+        UNICROSS: make6040("UNICROSS", "UNICROSS (CRUTECH) — Univ. of Cross River State", "State Universities", -4),
+
+        // Private Universities (12)
+        COVENANT: make6040("Covenant University", "Covenant University, Ota", "Private Universities", 0),
+        BABCOCK: make5050OL("Babcock University", "Babcock University, Ilishan-Remo", "Private Universities", -2),
+        ABUAD: make6040("ABUAD", "ABUAD — Afe Babalola University, Ado-Ekiti", "Private Universities", -2),
+        BOWEN: make6040("Bowen University", "Bowen University, Iwo", "Private Universities", -3),
+        PAU: make6040("Pan-Atlantic Univ.", "Pan-Atlantic University (PAU), Lagos", "Private Universities", -1),
+        LANDMARK: make6040("Landmark University", "Landmark University, Omu-Aran", "Private Universities", -3),
+        NILE: make5050OL("Nile University", "Nile University of Nigeria, Abuja", "Private Universities", -3),
+        BAZE: make5050OL("Baze University", "Baze University, Abuja", "Private Universities", -3),
+        RUN: make6040("Redeemer's Univ.", "Redeemer's University (RUN), Ede", "Private Universities", -3),
+        LEADCITY: make5050OL("Lead City Univ.", "Lead City University, Ibadan", "Private Universities", -4),
+        CALEB: make5050OL("Caleb University", "Caleb University, Imota Lagos", "Private Universities", -4),
+        BIU: make5050OL("Benson Idahosa", "Benson Idahosa University (BIU), Benin", "Private Universities", -4),
+
+        // Universal Fallbacks
+        OTHER_5050: make5050("Other Nigerian Univ. (50/50)", "Other Nigerian University — 50% JAMB + 50% Post-UTME", "Direct Entry & General", -2),
+        OTHER_6040: make6040("Other Nigerian Univ. (60/40)", "Other Nigerian University — 60% JAMB + 40% O'Level", "Direct Entry & General", -2)
       };
 
       var JUPEB_CUTOFFS = {
@@ -498,7 +521,55 @@
 
       var currentUni = "UNILAG";
       var uniSelect = document.getElementById("uniSelect");
+      var uniSearch = document.getElementById("uniSearch");
+      var uniCountLabel = document.getElementById("uniCountLabel");
       var jambEl = document.getElementById("jambInput");
+
+      function populateUniOptions(query) {
+        var q = (query || "").trim().toLowerCase();
+        var groups = ["Federal Universities", "State Universities", "Private Universities", "Direct Entry & General"];
+        var bucket = {};
+        groups.forEach(function (g) { bucket[g] = []; });
+
+        Object.keys(UNI).forEach(function (key) {
+          var item = UNI[key];
+          var hay = (key + " " + item.name + " " + item.full).toLowerCase();
+          if (!q || hay.indexOf(q) !== -1) {
+            (bucket[item.group] || bucket["Direct Entry & General"]).push({ key: key, label: item.full });
+          }
+        });
+        if (!q || "jupeb direct entry 16 points".indexOf(q) !== -1) {
+          bucket["Direct Entry & General"].unshift({ key: "JUPEB", label: "JUPEB Direct Entry Points (Out of 16)" });
+        }
+
+        var html = "";
+        var totalMatches = 0;
+        var firstKey = null;
+        groups.forEach(function (g) {
+          if (!bucket[g].length) return;
+          html += '<optgroup label="' + g + '">';
+          bucket[g].forEach(function (opt) {
+            if (!firstKey) firstKey = opt.key;
+            totalMatches += 1;
+            html += '<option value="' + opt.key + '"' + (opt.key === currentUni ? " selected" : "") + '>' + opt.label + '</option>';
+          });
+          html += "</optgroup>";
+        });
+
+        if (!totalMatches) {
+          html = '<option value="OTHER_5050">No exact match — Use Standard 50/50 Calculator</option><option value="OTHER_6040">Use 60/40 JAMB + O\'Level Calculator</option>';
+          firstKey = "OTHER_5050";
+        }
+        uniSelect.innerHTML = html;
+        uniCountLabel.textContent = q ? (totalMatches + " matching school" + (totalMatches === 1 ? "" : "s")) : (totalMatches + " schools available");
+
+        if (q && firstKey && currentUni !== firstKey) {
+          currentUni = firstKey;
+          uniSelect.value = currentUni;
+          syncTabHighlight();
+          update();
+        }
+      }
       var putmeEl = document.getElementById("putmeInput");
       var putmeField = document.getElementById("putmeField");
       var putmeMaxLabel = document.getElementById("putmeMaxLabel");
@@ -606,15 +677,19 @@
       uniSelect.addEventListener("change", function () {
         selectUniversity(uniSelect.value);
       });
+      uniSearch.addEventListener("input", function () {
+        populateUniOptions(uniSearch.value);
+      });
 
       [jambEl, putmeEl, courseEl].forEach(function (el) { el.addEventListener("input", update); el.addEventListener("change", update); });
       Array.prototype.slice.call(document.querySelectorAll(".ol-grade, .jp-grade")).forEach(function (el) { el.addEventListener("change", update); });
 
       waShareBtn.addEventListener("click", function () {
-        var txt = "Calculate your 2027 JAMB or JUPEB aggregate score for 28+ Nigerian universities (UNILAG, FUNAAB, OAU, UI, LASU, UNN, ABU, UNIBEN, UNILORIN & more) free here: https://crediq.com.ng/aggregate";
+        var txt = "Calculate your 2027 JAMB or JUPEB aggregate score for 70+ Nigerian universities (UNILAG, FUNAAB, OAU, UI, LASU, UNN, ABU, UNIBEN, UNILORIN, FUTA, FUTMINNA, ABUAD & more) free here: https://crediq.com.ng/aggregate";
         window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
       });
 
+      populateUniOptions("");
       update();
     })();
   </script>

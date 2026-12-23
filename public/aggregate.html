@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2027 Nigerian University Aggregate Calculator (65+ Federal, State &amp; Private Schools + JUPEB) | CrediQ</title>
-  <meta name="description" content="Free 2027 JAMB UTME &amp; JUPEB aggregate score calculator for 65+ Nigerian universities — UNILAG, FUNAAB, OAU, UI, LASU, UNN, ABU, UNIBEN, UNILORIN, FUTA, FUTO, FUTMINNA, UNIZIK, UNIPORT, BUK, FUOYE, OOU, LAUTECH, UNIOSUN, ABUAD, Covenant &amp; more." />
+  <title>2027 JAMB UTME &amp; JUPEB Aggregate Calculator (85+ Nigerian Universities) | CrediQ</title>
+  <meta name="description" content="Free 2027 JAMB UTME &amp; JUPEB Direct Entry (/16 pts) aggregate score calculator for 85+ Nigerian Federal, State &amp; Private universities — UNILAG, FUNAAB, OAU, UI, LASU, UNN, ABU, UNIBEN, UNILORIN, FUTA, FUTO, UNIZIK, UNIPORT, FUOYE, OOU, LAUTECH, ABUAD, Covenant &amp; more." />
   <link rel="canonical" href="https://crediq.com.ng/aggregate" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta property="og:type" content="website" />
@@ -108,6 +108,18 @@
       background: #FFFFFF; border: 1.5px solid #E4E8E3; border-radius: 24px;
       padding: 24px; box-shadow: 0 6px 20px rgba(11, 70, 68, 0.05);
     }
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #EEF3EF; border: 1.5px solid #D5E0D7; border-radius: 16px;
+      padding: 5px; margin-bottom: 18px;
+    }
+    .mode-btn {
+      border: none; border-radius: 12px; padding: 11px 12px; font-size: 14px;
+      font-weight: 800; cursor: pointer; font-family: inherit; background: transparent;
+      color: #4A645B; transition: all 140ms ease;
+    }
+    .mode-btn.active { background: #0B4644; color: #FFFCF3; box-shadow: 0 4px 12px rgba(11, 70, 68, 0.18); }
+    .mode-btn.jupeb.active { background: #FAB008; color: #062E22; box-shadow: 0 4px 12px rgba(250, 176, 8, 0.25); }
     .tabs {
       display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px;
     }
@@ -216,13 +228,19 @@
     </nav>
 
     <section class="hero">
-      <div class="eyebrow">FREE 2027 ADMISSION TOOL · 65+ NIGERIAN UNIVERSITIES · NO LOGIN</div>
+      <div class="eyebrow">FREE 2027 ADMISSION TOOL · 85+ NIGERIAN UNIVERSITIES · JAMB &amp; JUPEB</div>
       <h1>JAMB &amp; JUPEB Aggregate Score Calculator<span class="gold">.</span></h1>
-      <p>Search any Nigerian Federal, State, or Private university (or JUPEB Direct Entry), enter your grades, and instantly see your exact aggregate and cut-off gap.</p>
+      <p>Switch cleanly between <strong>JAMB UTME</strong> and <strong>JUPEB Direct Entry (/16 pts)</strong> across 85+ Federal, State, and Private Nigerian universities — zero login required.</p>
     </section>
 
     <div class="layout">
       <div class="card">
+        <!-- First-class Mode Switch: JAMB UTME vs JUPEB Direct Entry -->
+        <div class="mode-switch" role="tablist" aria-label="Exam Mode">
+          <button type="button" class="mode-btn active" id="modeUtmeBtn">JAMB UTME (/100%)</button>
+          <button type="button" class="mode-btn jupeb" id="modeJupebBtn">JUPEB Direct Entry (/16 pts)</button>
+        </div>
+
         <!-- Quick-pick top schools -->
         <div class="tabs" id="uniTabs" role="tablist">
           <button type="button" class="tab-btn active" data-uni="UNILAG">UNILAG</button>
@@ -231,15 +249,15 @@
           <button type="button" class="tab-btn" data-uni="UI">UI</button>
           <button type="button" class="tab-btn" data-uni="LASU">LASU</button>
           <button type="button" class="tab-btn" data-uni="UNN">UNN</button>
+          <button type="button" class="tab-btn" data-uni="UNIBEN">UNIBEN</button>
           <button type="button" class="tab-btn" data-uni="UNILORIN">UNILORIN</button>
-          <button type="button" class="tab-btn jupeb" data-uni="JUPEB">JUPEB (/16)</button>
         </div>
 
         <!-- Searchable Full School Selector -->
         <div class="field">
-          <label for="uniSearch">Find Your University <span id="uniCountLabel">68 schools available</span></label>
+          <label for="uniSearch">Find Your University <span id="uniCountLabel">85+ schools available</span></label>
           <div class="search-row">
-            <input id="uniSearch" type="search" placeholder="Search school (e.g. UNILAG, FUTMINNA, LASUSTECH, ABUAD, BOWEN...)" autocomplete="off" />
+            <input id="uniSearch" type="search" placeholder="Search school (e.g. UNILAG, FUTMINNA, LASUSTECH, ABUAD, BOWEN, NDU...)" autocomplete="off" />
           </div>
           <select id="uniSelect" aria-label="Select University"></select>
         </div>
@@ -465,8 +483,10 @@
         FUWUKARI: make6040("FUWukari", "FUWukari — Federal University Wukari", "Federal Universities", -4),
         FUGUS: make6040("FUGUS", "FUGUS — Federal University Gusau", "Federal Universities", -4),
         FUGASHUA: make6040("FUGASHUA", "FUGASHUA — Federal University Gashua", "Federal Universities", -4),
+        NDA: make5050("NDA", "NDA — Nigerian Defence Academy, Kaduna", "Federal Universities", -2),
+        NOUN: make5050OL("NOUN", "NOUN — National Open University of Nigeria", "Federal Universities", -5),
 
-        // State Universities (22)
+        // State Universities (32)
         LASU: make5050OL("LASU", "LASU — Lagos State University", "State Universities", 2),
         LASUSTECH: make5050OL("LASUSTECH", "LASUSTECH — Lagos State Univ. of Science & Tech.", "State Universities", -1),
         LASUED: make5050OL("LASUED", "LASUED — Lagos State Univ. of Education", "State Universities", -3),
@@ -476,6 +496,7 @@
         UNIOSUN: make6040("UNIOSUN", "UNIOSUN — Osun State University", "State Universities", -2),
         DELSU: make5050("DELSU", "DELSU — Delta State University, Abraka", "State Universities", -2),
         UNIDEL: make6040("UNIDEL", "UNIDEL — University of Delta, Agbor", "State Universities", -4),
+        NDU: make5050("NDU", "NDU — Niger Delta University, Wilberforce Island", "State Universities", -4),
         EKSU: make6040("EKSU", "EKSU — Ekiti State University, Ado-Ekiti", "State Universities", -3),
         AAUA: make6040("AAUA", "AAUA — Adekunle Ajasin Univ., Akungba-Akoko", "State Universities", -3),
         OAUSTECH: make6040("OAUSTECH", "OAUSTECH — Olusegun Agagu Univ. of Science & Tech.", "State Universities", -4),
@@ -492,8 +513,16 @@
         BSU: make6040("BSU", "BSU — Benue State University, Makurdi", "State Universities", -4),
         KASU: make6040("KASU", "KASU — Kaduna State University", "State Universities", -3),
         UNICROSS: make6040("UNICROSS", "UNICROSS (CRUTECH) — Univ. of Cross River State", "State Universities", -4),
+        PLASU: make6040("PLASU", "PLASU — Plateau State University, Bokkos", "State Universities", -4),
+        TSU: make6040("TSU", "TSU — Taraba State University, Jalingo", "State Universities", -4),
+        GSU: make6040("GSU", "GSU — Gombe State University", "State Universities", -4),
+        YSU: make6040("YSU", "YSU — Yobe State University, Damaturu", "State Universities", -4),
+        ADUSTECH: make6040("ADUSTECH / KUST", "ADUSTECH (KUST) — Aliko Dangote Univ. of Science & Tech., Wudil", "State Universities", -4),
+        UMYU: make6040("UMYU", "UMYU — Umaru Musa Yar'adua Univ., Katsina", "State Universities", -4),
+        BASUG: make6040("BASUG", "BASUG — Bauchi State University, Gadau", "State Universities", -4),
+        SLU: make6040("SLU", "SLU — Sule Lamido University, Kafin Hausa", "State Universities", -4),
 
-        // Private Universities (12)
+        // Private Universities (22)
         COVENANT: make6040("Covenant University", "Covenant University, Ota", "Private Universities", 0),
         BABCOCK: make5050OL("Babcock University", "Babcock University, Ilishan-Remo", "Private Universities", -2),
         ABUAD: make6040("ABUAD", "ABUAD — Afe Babalola University, Ado-Ekiti", "Private Universities", -2),
@@ -506,20 +535,41 @@
         LEADCITY: make5050OL("Lead City Univ.", "Lead City University, Ibadan", "Private Universities", -4),
         CALEB: make5050OL("Caleb University", "Caleb University, Imota Lagos", "Private Universities", -4),
         BIU: make5050OL("Benson Idahosa", "Benson Idahosa University (BIU), Benin", "Private Universities", -4),
+        BELLS: make6040("Bells University", "Bells University of Technology, Ota", "Private Universities", -4),
+        CRAWFORD: make5050OL("Crawford University", "Crawford University, Igbesa", "Private Universities", -4),
+        ACU: make5050OL("Ajayi Crowther", "Ajayi Crowther University (ACU), Oyo", "Private Universities", -4),
+        MTU: make5050OL("Mountain Top Univ.", "Mountain Top University (MTU), Makogi Oba", "Private Universities", -4),
+        ELIZADE: make5050OL("Elizade University", "Elizade University, Ilara-Mokin", "Private Universities", -4),
+        ANCHOR: make5050OL("Anchor University", "Anchor University, Ayobo Lagos", "Private Universities", -4),
+        JABU: make5050OL("JABU", "Joseph Ayo Babalola University (JABU)", "Private Universities", -4),
+        IGBINEDION: make5050OL("Igbinedion Univ.", "Igbinedion University, Okada", "Private Universities", -4),
+        MADONNA: make5050OL("Madonna University", "Madonna University, Elele / Okija", "Private Universities", -4),
+        GOUNI: make5050OL("Godfrey Okoye", "Godfrey Okoye University, Enugu", "Private Universities", -4),
 
         // Universal Fallbacks
-        OTHER_5050: make5050("Other Nigerian Univ. (50/50)", "Other Nigerian University — 50% JAMB + 50% Post-UTME", "Direct Entry & General", -2),
-        OTHER_6040: make6040("Other Nigerian Univ. (60/40)", "Other Nigerian University — 60% JAMB + 40% O'Level", "Direct Entry & General", -2)
+        OTHER_5050: make5050("Other Nigerian Univ. (50/50)", "Other Nigerian University — 50% JAMB + 50% Post-UTME", "General / Other", -2),
+        OTHER_6040: make6040("Other Nigerian Univ. (60/40)", "Other Nigerian University — 60% JAMB + 40% O'Level", "General / Other", -2)
+      };
+
+      // Per-university JUPEB point adjustment (+1 for hyper-competitive UNILAG/OAU/UI, -1 for less competitive)
+      var JUPEB_UNI_SHIFT = {
+        UNILAG: 1, OAU: 1, UI: 1, UNIBEN: 0, UNILORIN: 0, UNN: 0, FUNAAB: -1, FUTA: -1, FUTO: -1,
+        UNIZIK: -1, UNIPORT: -1, LASU: -1, OOU: -1, LAUTECH: -1, DELSU: -1, FUOYE: -1, UNICAL: -1,
+        UNIUYO: -1, UNIOSUN: -1, EKSU: -2, AAUA: -2, KWASU: -2, RSU: -2, ESUT: -2, IMSU: -2,
+        ABSU: -2, COVENANT: 0, BABCOCK: -1, ABUAD: -1, BOWEN: -2, PAU: 0, RUN: -2, LEADCITY: -2
       };
 
       var JUPEB_CUTOFFS = {
-        "Medicine & Surgery": 15, "Computer Science": 12, "Law": 13, "Nursing": 13,
+        "Medicine & Surgery": 14, "Computer Science": 12, "Law": 13, "Nursing": 13,
         "Engineering": 12, "Pharmacy": 13, "Accounting": 11, "Economics": 11,
         "Mass Communication": 10, "Architecture": 11, "Biochemistry": 10,
         "Business Administration": 10, "Political Science": 10, "Psychology": 9, "Estate Management": 9
       };
 
+      var currentMode = "UTME";
       var currentUni = "UNILAG";
+      var modeUtmeBtn = document.getElementById("modeUtmeBtn");
+      var modeJupebBtn = document.getElementById("modeJupebBtn");
       var uniSelect = document.getElementById("uniSelect");
       var uniSearch = document.getElementById("uniSearch");
       var uniCountLabel = document.getElementById("uniCountLabel");
@@ -527,7 +577,7 @@
 
       function populateUniOptions(query) {
         var q = (query || "").trim().toLowerCase();
-        var groups = ["Federal Universities", "State Universities", "Private Universities", "Direct Entry & General"];
+        var groups = ["Federal Universities", "State Universities", "Private Universities", "General / Other"];
         var bucket = {};
         groups.forEach(function (g) { bucket[g] = []; });
 
@@ -535,12 +585,9 @@
           var item = UNI[key];
           var hay = (key + " " + item.name + " " + item.full).toLowerCase();
           if (!q || hay.indexOf(q) !== -1) {
-            (bucket[item.group] || bucket["Direct Entry & General"]).push({ key: key, label: item.full });
+            (bucket[item.group] || bucket["General / Other"]).push({ key: key, label: item.full });
           }
         });
-        if (!q || "jupeb direct entry 16 points".indexOf(q) !== -1) {
-          bucket["Direct Entry & General"].unshift({ key: "JUPEB", label: "JUPEB Direct Entry Points (Out of 16)" });
-        }
 
         var html = "";
         var totalMatches = 0;
@@ -561,7 +608,7 @@
           firstKey = "OTHER_5050";
         }
         uniSelect.innerHTML = html;
-        uniCountLabel.textContent = q ? (totalMatches + " matching school" + (totalMatches === 1 ? "" : "s")) : (totalMatches + " schools available");
+        uniCountLabel.textContent = q ? (totalMatches + " matching school" + (totalMatches === 1 ? "" : "s")) : (totalMatches + " universities available");
 
         if (q && firstKey && currentUni !== firstKey) {
           currentUni = firstKey;
@@ -602,38 +649,49 @@
         update();
       }
 
+      function setMode(mode) {
+        currentMode = mode;
+        modeUtmeBtn.classList.toggle("active", mode === "UTME");
+        modeJupebBtn.classList.toggle("active", mode === "JUPEB");
+        update();
+      }
+
       function update() {
         var course = courseEl.value;
-        if (currentUni === "JUPEB") {
+        var cfg = UNI[currentUni] || UNI.UNILAG;
+        if (currentMode === "JUPEB") {
           utmeFields.style.display = "none";
           jupebFields.style.display = "block";
-          formulaNote.textContent = "JUPEB Direct Entry Formula: Sum of 3 subjects (A=5, B=4, C=3, D=2, E=1, F=0) + 1 bonus point if no F (max 16 pts).";
+          formulaNote.textContent = cfg.name + " JUPEB Direct Entry Formula: Sum of 3 JUPEB subjects (A=5, B=4, C=3, D=2, E=1, F=0) + 1 bonus point if no F (max 16 pts). Direct entry into 200 Level.";
           var grades = Array.prototype.slice.call(document.querySelectorAll(".jp-grade")).map(function (s) { return Number(s.value); });
           var sum = grades[0] + grades[1] + grades[2];
           var bonus = grades.indexOf(0) === -1 ? 1 : 0;
           var total = sum + bonus;
-          var cut = JUPEB_CUTOFFS[course] || 11;
-          resEyebrow.textContent = "JUPEB DIRECT ENTRY POINTS";
+          var shift = JUPEB_UNI_SHIFT[currentUni] !== undefined ? JUPEB_UNI_SHIFT[currentUni] : -1;
+          var cut = Math.max(7, Math.min(15, (JUPEB_CUTOFFS[course] || 11) + shift));
+          resEyebrow.textContent = cfg.name.toUpperCase() + " · JUPEB DIRECT ENTRY";
           resScore.textContent = total + " / 16 pts";
-          resSub.textContent = "Typical competitive benchmark for " + course + ": ~" + cut + " pts";
+          resSub.textContent = "Estimated " + cfg.name + " JUPEB benchmark for " + course + ": ~" + cut + " pts";
           var diff = total - cut;
           if (diff >= 0) {
             resStatus.className = "status-pill status-ok";
-            resStatus.textContent = diff === 0 ? "Right on the typical merit benchmark" : "+" + diff + " pt" + (diff === 1 ? "" : "s") + " above typical benchmark";
+            resStatus.textContent = diff === 0 ? "Right on the typical 200L Direct Entry benchmark" : "+" + diff + " pt" + (diff === 1 ? "" : "s") + " above typical 200L Direct Entry benchmark";
           } else {
             resStatus.className = "status-pill status-warn";
-            resStatus.textContent = Math.abs(diff) + " pt" + (Math.abs(diff) === 1 ? "" : "s") + " below typical benchmark";
+            resStatus.textContent = Math.abs(diff) + " pt" + (Math.abs(diff) === 1 ? "" : "s") + " below typical " + cfg.name + " JUPEB benchmark";
           }
           resBreakdown.innerHTML =
             '<div class="bd-row"><span>3 JUPEB Subjects</span><strong>' + sum + ' / 15 pts</strong></div>' +
-            '<div class="bd-row"><span>No-F Bonus Point</span><strong>+' + bonus + ' pt</strong></div>';
-          bridgeTitle.textContent = "Need " + cut + "+ JUPEB points for " + course + "?";
+            '<div class="bd-row"><span>No-F Bonus Point</span><strong>+' + bonus + ' pt</strong></div>' +
+            '<div class="bd-row"><span>Target University</span><strong>' + cfg.name + ' (200L Direct Entry)</strong></div>';
+          bridgeTitle.textContent = "Aiming for " + cut + "+ JUPEB points at " + cfg.name + "?";
+          document.getElementById("bridgeBody").textContent = "Practice JUPEB Objective & AI-graded Written Theory against real A-Level rubrics and see your projected score out of 16 points — free daily, no download.";
           return;
         }
 
         utmeFields.style.display = "block";
         jupebFields.style.display = "none";
-        var cfg = UNI[currentUni] || UNI.UNILAG;
+        document.getElementById("bridgeBody").textContent = "Don’t guess your 2027 score. Q spots your weak topics, breaks down every wrong answer step-by-step, and projects your live score out of 400 — free daily, no download.";
         formulaNote.textContent = cfg.formula;
         putmeField.style.display = cfg.putmeMax > 0 ? "block" : "none";
         olevelField.style.display = cfg.hasOlevel ? "block" : "none";
@@ -669,6 +727,8 @@
         bridgeTitle.textContent = "Aiming for " + course + " at " + cfg.name + "? Check your real JAMB projection.";
       }
 
+      modeUtmeBtn.addEventListener("click", function () { setMode("UTME"); });
+      modeJupebBtn.addEventListener("click", function () { setMode("JUPEB"); });
       document.getElementById("uniTabs").addEventListener("click", function (e) {
         var btn = e.target.closest("button[data-uni]");
         if (!btn) return;

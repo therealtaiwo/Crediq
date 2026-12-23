@@ -509,10 +509,21 @@ export default function TestsScreen({
           <section data-tour="tests-modes" style={{ marginBottom: "22px" }}>
             <h2
               className="cq-section-title"
-              style={{ fontSize: "20px", marginBottom: "12px" }}
+              style={{ fontSize: "20px", marginBottom: "4px" }}
             >
               Choose how to practise
             </h2>
+            <p
+              style={{
+                fontSize: "13.5px",
+                color: "#56645E",
+                marginBottom: "14px",
+                lineHeight: 1.4,
+              }}
+            >
+              Every test updates your projected{" "}
+              {activeTrack === "JUPEB" ? "JUPEB score out of 16" : "JAMB score out of 400"} and spots weak topics.
+            </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               {TEST_MODES.map((m) => {

@@ -760,9 +760,12 @@ export default function ProgressScreen({
           activeTrack === "JAMB"
             ? "280+ Target"
             : `${user?.targetPoints || 13} pts Target`,
-        nextStepLine: "1 session unlocks your live projection",
+        nextStepLine:
+          activeTrack === "JAMB"
+            ? "Take your first test to unlock your projected /400 score"
+            : "Take your first test to unlock your projected /16 score",
         qPose: "helpful",
-        qQuote: "Let’s record\nsession one.",
+        qQuote: "Take session one\nto start growing.",
         topBlocker: {
           subject: trackSubjects[0] || "Physics",
           topic: subjectBreakdown[0]?.starterTopic || "Projectile Motion",
@@ -803,6 +806,19 @@ export default function ProgressScreen({
         accuracy: withData[0].accuracy,
       };
 
+    const avgDelta =
+      withData.length > 0
+        ? Math.round(withData.reduce((sum, s) => sum + (Number(s.delta) || 0), 0) / withData.length)
+        : 0;
+    const trendInfo =
+      examHistory.length < 2
+        ? null
+        : avgDelta >= 3
+        ? { label: `Improving (+${avgDelta}%)`, color: "#6EE7B7", bg: "rgba(22, 163, 110, 0.22)" }
+        : avgDelta <= -3
+        ? { label: `Needs focus (${avgDelta}%)`, color: "#FDE68A", bg: "rgba(250, 176, 8, 0.18)" }
+        : { label: "Holding steady", color: "rgba(255, 252, 243, 0.85)", bg: "rgba(255, 252, 243, 0.1)" };
+
     if (activeTrack === "JAMB") {
       // Untouched JAMB subjects count conservatively (35%) instead of duplicating 1 farmed subject across all 4
       const jambSubStats = trackSubjects.slice(0, 4).map((sub) => {
@@ -835,6 +851,7 @@ export default function ProgressScreen({
             ? "Top-score\nmomentum!"
             : "Every fix lifts\nyour score.",
         topBlocker,
+        trendInfo,
       };
     }
 
@@ -866,6 +883,7 @@ export default function ProgressScreen({
           ? "Direct Entry\nin sight!"
           : "One grade up\n= +1 point.",
       topBlocker,
+      trendInfo,
     };
   }, [subjectBreakdown, examHistory, activeTrack, trackSubjects, user?.targetPoints]);
 
@@ -1188,6 +1206,22 @@ export default function ProgressScreen({
                 >
                   {readinessSummary.projectedLabel}
                 </div>
+                {readinessSummary.trendInfo && (
+                  <span
+                    style={{
+                      display: "inline-block",
+                      marginTop: "8px",
+                      padding: "3px 10px",
+                      borderRadius: "999px",
+                      fontSize: "11.5px",
+                      fontWeight: 800,
+                      color: readinessSummary.trendInfo.color,
+                      background: readinessSummary.trendInfo.bg,
+                    }}
+                  >
+                    {readinessSummary.trendInfo.label}
+                  </span>
+                )}
               </div>
 
               <div style={{ textAlign: "right" }}>
@@ -1322,6 +1356,17 @@ export default function ProgressScreen({
                 {shareNote}
               </div>
             )}
+            <div
+              style={{
+                marginTop: "12px",
+                textAlign: "center",
+                fontSize: "11px",
+                color: "rgba(255, 252, 243, 0.56)",
+                lineHeight: 1.4,
+              }}
+            >
+              Projected scores estimate current readiness as you study — not a guaranteed exam result.
+            </div>
           </div>
         </section>
 

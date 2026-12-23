@@ -405,9 +405,9 @@ export default function AuthNewScreen({
               >
                 {mode === "signup"
                   ? capturedName
-                    ? `I already know you as ${capturedName}! Lock in your setup so you never lose a streak or score.`
-                    : "Lock in your setup so your JAMB & JUPEB mastery syncs across every device."
-                  : "Sign in to load your saved subjects, mastery history, and today’s next move."}
+                    ? `I already know you as ${capturedName}! Save your account so your projected exam score keeps growing across sessions.`
+                    : "Save your account so your projected JAMB or JUPEB score and weak-topic progress sync across every device."
+                  : "Sign in to pick up your projected exam score, saved subjects, and today’s next move."}
               </p>
             </div>
           </div>

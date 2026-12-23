@@ -56,7 +56,7 @@ const PARTNER_RULES = [
   },
   {
     title: "Honest Promotion Only (Zero Expo / Fake Guarantees)",
-    body: "Never promise leaked exam questions ('expo' / 'runs') or guaranteed JAMB/JUPEB scores. Only share what CrediQ genuinely provides: real past questions, step-by-step Q explanations, and daily study guidance.",
+    body: "Never promise leaked exam questions ('expo' / 'runs') or guaranteed JAMB/JUPEB scores. Only share what CrediQ genuinely provides: study lessons, tests, step-by-step Q explanations, and projected exam score tracking (JAMB out of 400 / JUPEB out of 16).",
   },
 ];
 

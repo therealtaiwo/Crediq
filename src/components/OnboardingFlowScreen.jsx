@@ -265,9 +265,9 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
             marginBottom: "18px",
           }}
         >
-          Study smarter
+          Study, take tests,
           <br />
-          Know what to fix
+          watch your score grow
         </motion.h1>
 
         {/* Subheadline */}
@@ -276,17 +276,15 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
           style={{
-            fontSize: "17px",
+            fontSize: "16.5px",
             fontWeight: 400,
             color: "#56645E",
             lineHeight: 1.48,
-            maxWidth: "320px",
+            maxWidth: "330px",
             marginBottom: "32px",
           }}
         >
-          I’ll help you know what matters
-          <br />
-          and what to do next.
+          Build your projected JAMB (/400) or JUPEB (/16) score as you fix weak topics.
         </motion.p>
 
         {/* Primary Continue CTA */}

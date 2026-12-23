@@ -10247,10 +10247,10 @@ function WhyPremiumScreen({user,onBack,onUpgrade}) {
         <div style={{textAlign:"center",marginBottom:24}}>
           <div style={{fontSize:12,fontWeight:800,color:"#16684A",letterSpacing:"0.08em",marginBottom:12}}>{daysLeft} DAYS TO EXAM</div>
           <div style={{fontSize:32,fontWeight:800,color:"#0B4644",lineHeight:1.08,letterSpacing:"-0.025em",marginBottom:8}}>
-            Walk in ready<span className="cq-gold-dot">.</span><br/>Not just hopeful<span className="cq-gold-dot">.</span>
+            Watch your projected score grow<span className="cq-gold-dot">.</span>
           </div>
           <div style={{fontSize:14,color:"#56645E",lineHeight:1.5}}>
-            Student-friendly 30-day pass · ₦790 Single Exam or ₦890 JAMB + JUPEB Dual.
+            Unlock unlimited study lessons, tests, and written theory to keep building your JAMB (/400) or JUPEB (/16) score · ₦790/mo Single or ₦890/mo Dual.
           </div>
         </div>
 

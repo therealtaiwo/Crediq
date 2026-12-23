@@ -22,15 +22,16 @@ Schools provide structured lessons and teachers. Tutorial centres provide classe
 
 ---
 
-## Why CrediQ Exists (Nigerian Market Insight)
+## Primary Positioning & Why CrediQ Exists
 
-Most JAMB and JUPEB past-question apps in Nigeria just flash **"Wrong. Answer: B"** and leave students guessing why — forcing them to leave the app to search YouTube or ask WhatsApp groups. After nearly 1,000 Nigerian students used CrediQ's first prototype during exam season, founder Taiwo Oloyede rebuilt CrediQ around three core promises:
+**"Study, take tests, and watch your projected exam score grow as you improve — almost like a game."**
 
-1. **Q spots your weak topics and picks what to study next** — adaptive Next Best Session (NBS) coaching based on real accuracy, untouched subjects, and days to exam.
-2. **Every wrong answer gets a step-by-step breakdown** — calm, clear explanations from Q (plus *Explain Simply* mode and AI-graded JUPEB written theory).
-3. **Know your projected score out of 400 (JAMB) or 16 points (JUPEB) before exam day** — honest readiness tracking that never flatters students with fake scores.
-
-**Free daily. No download.** Works straight in any mobile or desktop browser at https://crediq.com.ng.
+CrediQ makes JAMB UTME and JUPEB exam preparation more engaging without turning learning into meaningless points. Most past-question apps in Nigeria just flash **"Wrong. Answer: B"** and leave students guessing why. On CrediQ, students:
+1. **Study and learn** tough topics visually with Q.
+2. **Take tests** (Guided Practice, Timed Drills, Full CBT Mocks, and AI-graded JUPEB Written Theory).
+3. **Watch their projected exam score grow** as they improve — **out of 400 for JAMB UTME** and **out of 16 points for JUPEB** (strictly separated; projections estimate current readiness and never guarantee official exam results).
+4. **Understand every wrong answer** with step-by-step explanations and spot the weak topics holding them back.
+5. **Know what to study next** and repeat the cycle before exam day — directly from their phone browser with **no app download** (`https://crediq.com.ng`).
 
 ---
 

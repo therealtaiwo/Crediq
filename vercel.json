@@ -49,6 +49,11 @@
     }
   ],
   "rewrites": [
+    { "source": "/aggregate", "destination": "/aggregate.html" },
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/jamb", "destination": "/jamb.html" },
+    { "source": "/jupeb", "destination": "/jupeb.html" },
+    { "source": "/founder", "destination": "/founder.html" },
     {
       "source": "/((?!api/|assets/|\\.well-known/|.*\\..*).*)",
       "destination": "/index.html"

@@ -42,6 +42,206 @@ function getSessionWeight(sess) {
   return 0.55;
 }
 
+// Generates a crisp 1080x1920 vertical PNG readiness card for WhatsApp Status & X
+async function generateReadinessStatusCard({
+  studentName = "",
+  activeTrack = "JAMB",
+  projectedLabel = "0 / 400",
+  readinessPct = 0,
+  subjectBreakdown = [],
+  streakDays = 0,
+}) {
+  const W = 1080;
+  const H = 1920;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  // 1. Midnight Forest gradient background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#0B4644");
+  bg.addColorStop(0.55, "#062624");
+  bg.addColorStop(1, "#041918");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle ambient gold & emerald glows
+  const g1 = ctx.createRadialGradient(W * 0.82, H * 0.14, 20, W * 0.82, H * 0.14, 480);
+  g1.addColorStop(0, "rgba(250, 176, 8, 0.22)");
+  g1.addColorStop(1, "rgba(250, 176, 8, 0)");
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, W, H);
+
+  const g2 = ctx.createRadialGradient(W * 0.18, H * 0.78, 20, W * 0.18, H * 0.78, 520);
+  g2.addColorStop(0, "rgba(22, 163, 110, 0.20)");
+  g2.addColorStop(1, "rgba(22, 163, 110, 0)");
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, W, H);
+
+  const roundRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  // Outer golden frame
+  roundRect(48, 48, W - 96, H - 96, 48);
+  ctx.strokeStyle = "rgba(250, 176, 8, 0.35)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // 2. Top Wordmark + Exam Track Badge
+  ctx.textAlign = "left";
+  ctx.font = "800 58px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillText("CrediQ", 104, 158);
+  const wCrediQ = ctx.measureText("CrediQ").width;
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(".", 104 + wCrediQ, 158);
+
+  const badgeText = activeTrack === "JUPEB" ? "JUPEB DIRECT ENTRY" : "JAMB UTME 2027";
+  ctx.font = "800 26px Onest, system-ui, sans-serif";
+  const bw = ctx.measureText(badgeText).width + 52;
+  roundRect(W - 104 - bw, 110, bw, 58, 29);
+  ctx.fillStyle = "rgba(250, 176, 8, 0.16)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(250, 176, 8, 0.55)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#FAB008";
+  ctx.textAlign = "center";
+  ctx.fillText(badgeText, W - 104 - bw / 2, 148);
+
+  // 3. Load Q Mascot (fail-safe)
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.crossOrigin = "anonymous";
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = readinessPct >= 65 ? "/images/q/384/q-celebration.webp" : "/images/q/384/q-proud.webp";
+    });
+    ctx.drawImage(img, (W - 260) / 2, 224, 260, 260);
+  } catch (_) {}
+
+  // 4. Student Eyebrow + Giant Projected Score
+  const firstName = (studentName || "").trim().split(/\s+/)[0];
+  const eyebrow = firstName
+    ? `${firstName.toUpperCase()}'S PROJECTED ${activeTrack} SCORE`
+    : `MY PROJECTED ${activeTrack} SCORE`;
+  ctx.textAlign = "center";
+  ctx.font = "800 30px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.72)";
+  ctx.fillText(eyebrow, W / 2, 550);
+
+  ctx.font = "900 148px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(projectedLabel, W / 2, 705);
+
+  // Readiness Progress Bar
+  const barW = 760;
+  const barX = (W - barW) / 2;
+  const barY = 765;
+  roundRect(barX, barY, barW, 28, 14);
+  ctx.fillStyle = "rgba(255, 252, 243, 0.12)";
+  ctx.fill();
+  const clamped = Math.max(6, Math.min(100, Number(readinessPct) || 0));
+  roundRect(barX, barY, Math.round((barW * clamped) / 100), 28, 14);
+  const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+  fillGrad.addColorStop(0, "#16A36E");
+  fillGrad.addColorStop(1, "#FAB008");
+  ctx.fillStyle = fillGrad;
+  ctx.fill();
+
+  const metaLine =
+    streakDays > 0
+      ? `${readinessPct}% Exam Readiness  ·  ${streakDays}-Day Study Streak`
+      : `${readinessPct}% Exam Readiness`;
+  ctx.font = "700 34px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillText(metaLine, W / 2, 862);
+
+  // 5. Subject Standing Card (Cream surface)
+  const subs = (subjectBreakdown || []).slice(0, 4);
+  const cardX = 104;
+  const cardY = 940;
+  const cardW = W - 208;
+  const cardH = Math.max(360, 140 + subs.length * 98);
+  roundRect(cardX, cardY, cardW, cardH, 36);
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fill();
+
+  ctx.textAlign = "left";
+  ctx.font = "800 26px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#56645E";
+  ctx.fillText("SUBJECT STANDING", cardX + 46, cardY + 68);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#16684A";
+  ctx.fillText("TRACKED BY Q", cardX + cardW - 46, cardY + 68);
+
+  ctx.strokeStyle = "#E4E8E3";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cardX + 46, cardY + 96);
+  ctx.lineTo(cardX + cardW - 46, cardY + 96);
+  ctx.stroke();
+
+  subs.forEach((s, idx) => {
+    const rowY = cardY + 162 + idx * 96;
+    ctx.textAlign = "left";
+    ctx.font = "800 36px Onest, system-ui, sans-serif";
+    ctx.fillStyle = "#0B4644";
+    ctx.fillText(String(s.subject || "").slice(0, 22), cardX + 46, rowY);
+
+    const scoreTxt =
+      s.accuracy !== null && s.accuracy !== undefined
+        ? activeTrack === "JUPEB" && s.gradeInfo
+          ? `Grade ${s.gradeInfo.grade} (${s.gradeInfo.points} pts)`
+          : `${s.accuracy}%`
+        : "Starting";
+    ctx.textAlign = "right";
+    ctx.font = "800 36px Onest, system-ui, sans-serif";
+    ctx.fillStyle = s.accuracy >= 65 ? "#16684A" : "#B45309";
+    ctx.fillText(scoreTxt, cardX + cardW - 46, rowY);
+
+    if (idx < subs.length - 1) {
+      ctx.strokeStyle = "#EEF2EE";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cardX + 46, rowY + 32);
+      ctx.lineTo(cardX + cardW - 46, rowY + 32);
+      ctx.stroke();
+    }
+  });
+
+  // 6. Bottom Viral CTA Footer
+  const ctaY = 1580;
+  roundRect(140, ctaY, W - 280, 114, 57);
+  ctx.fillStyle = "#FAB008";
+  ctx.fill();
+
+  ctx.textAlign = "center";
+  ctx.font = "900 40px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#062E22";
+  ctx.fillText("Check your projected score free", W / 2, ctaY + 71);
+
+  ctx.font = "900 54px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillText("crediq.com.ng", W / 2, 1775);
+
+  ctx.font = "600 28px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.68)";
+  ctx.fillText("Free daily  ·  No download  ·  JAMB UTME & JUPEB", W / 2, 1828);
+
+  return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
+}
+
 function PreExamReportCardModal({
   open,
   onClose,
@@ -772,6 +972,53 @@ export default function ProgressScreen({
     () => readUnfinishedTasks().filter((t) => !t.exam || t.exam === activeTrack),
     [activeTrack]
   );
+  const [sharingCard, setSharingCard] = useState(false);
+  const [shareNote, setShareNote] = useState("");
+
+  const handleShareReadinessCard = async () => {
+    if (sharingCard) return;
+    setSharingCard(true);
+    setShareNote("");
+    try {
+      const blob = await generateReadinessStatusCard({
+        studentName: user?.name || "",
+        activeTrack,
+        projectedLabel: readinessSummary.projectedLabel,
+        readinessPct: readinessSummary.hasData ? readinessSummary.readinessPct : 0,
+        subjectBreakdown,
+        streakDays,
+      });
+      if (!blob) throw new Error("Could not build image");
+      const filename = `CrediQ-${activeTrack}-Readiness.png`;
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `My CrediQ Projected ${activeTrack} Score`,
+          text: `My projected ${activeTrack} score on CrediQ is ${readinessSummary.projectedLabel}. Check yours free (no download): https://crediq.com.ng`,
+        });
+        setShareNote("Shared!");
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        setShareNote("HD Status card saved — post it on WhatsApp or X!");
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        setShareNote("Could not generate card right now. Try again.");
+      }
+    } finally {
+      setSharingCard(false);
+      setTimeout(() => setShareNote(""), 4500);
+    }
+  };
+
   const quoteLines = (readinessSummary.qQuote || "").split("\n");
 
   return (
@@ -894,7 +1141,6 @@ export default function ProgressScreen({
               }}
             >
               <div className="cq-nbs-eyebrow" style={{ marginBottom: 0 }}>
-                <GoldStarIcon size={16} />
                 <span>{activeTrack} PROJECTION</span>
               </div>
               <span
@@ -1028,6 +1274,53 @@ export default function ProgressScreen({
                 </span>
                 <ArrowRightBoldIcon size={20} />
               </button>
+            )}
+
+            {/* 1-Click Shareable Projected Score WhatsApp / X Status Card */}
+            <button
+              type="button"
+              onClick={handleShareReadinessCard}
+              disabled={sharingCard}
+              style={{
+                width: "100%",
+                marginTop: "10px",
+                height: "46px",
+                borderRadius: "14px",
+                border: "1px solid rgba(255, 252, 243, 0.24)",
+                background: "rgba(255, 252, 243, 0.08)",
+                color: "#FFFCF3",
+                fontSize: "14px",
+                fontWeight: 700,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                cursor: sharingCard ? "wait" : "pointer",
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+              <span>
+                {sharingCard
+                  ? "Creating HD Status Card..."
+                  : "Share My Readiness Card (WhatsApp / X)"}
+              </span>
+            </button>
+            {shareNote && (
+              <div
+                style={{
+                  marginTop: "8px",
+                  textAlign: "center",
+                  fontSize: "12.5px",
+                  fontWeight: 700,
+                  color: "#FAB008",
+                }}
+              >
+                {shareNote}
+              </div>
             )}
           </div>
         </section>

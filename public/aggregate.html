@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 JAMB &amp; JUPEB Aggregate Score Calculator (UNILAG, FUNAAB, OAU, UI, UNIBEN, UNILORIN) | CrediQ Nigeria</title>
+  <meta name="description" content="Free instant 2027 JAMB UTME &amp; JUPEB aggregate score calculator for UNILAG, FUNAAB, OAU, UI, UNIBEN, and UNILORIN. Check your cut-off gap for Medicine, Computer Science, Law, Engineering, and more — no login required." />
+  <link rel="canonical" href="https://crediq.com.ng/aggregate" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://crediq.com.ng/aggregate" />
+  <meta property="og:title" content="2027 JAMB &amp; JUPEB Aggregate Score Calculator | CrediQ Nigeria" />
+  <meta property="og:description" content="Calculate your exact UNILAG, FUNAAB, OAU, UI, UNIBEN, or UNILORIN aggregate score and JUPEB 16-point Direct Entry score in 10 seconds — free, no login." />
+  <meta property="og:image" content="https://crediq.com.ng/og-image.jpg?v=3" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="2027 JAMB &amp; JUPEB Aggregate Score Calculator | CrediQ" />
+  <meta name="twitter:description" content="Free instant UNILAG, FUNAAB, OAU, UI, UNIBEN, UNILORIN aggregate &amp; JUPEB points calculator." />
+  <meta name="twitter:image" content="https://crediq.com.ng/og-image.jpg?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800;900&display=swap" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "CrediQ 2027 JAMB & JUPEB Aggregate Calculator",
+        "url": "https://crediq.com.ng/aggregate",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "NGN" },
+        "description": "Free Nigerian university aggregate score calculator for UNILAG, FUNAAB, OAU, UI, UNIBEN, UNILORIN, and JUPEB Direct Entry 16-point scoring."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does UNILAG calculate aggregate score?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "UNILAG uses 50% JAMB UTME (JAMB score divided by 8), 20% O'Level (5 relevant subjects: A1=4.0, B2=3.6, B3=3.2, C4=2.8, C5=2.4, C6=2.0), and 30% Post-UTME score."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does FUNAAB calculate aggregate score?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "FUNAAB combines 60% JAMB UTME ((JAMB / 400) × 60) and 40% O'Level across 5 relevant subjects (A1=8, B2=7, B3=6, C4=5, C5=4, C6=3)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are JUPEB points calculated out of 16?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Each of your 3 JUPEB subjects carries up to 5 points (A=5, B=4, C=3, D=2, E=1, F=0), plus 1 bonus point if you have no F grade — giving a maximum of 16 points."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Onest', system-ui, -apple-system, sans-serif;
+      background: #FFFCF3;
+      color: #0B4644;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 20px 18px 72px; }
+    nav {
+      display: flex; justify-content: space-between; align-items: center; gap: 14px;
+      padding: 6px 0 26px; flex-wrap: wrap;
+    }
+    .brand { font-size: 26px; font-weight: 900; color: #0B4644; text-decoration: none; letter-spacing: -0.03em; }
+    .brand span { color: #FAB008; }
+    .nav-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .nav-links a { text-decoration: none; color: #0B4644; font-weight: 700; font-size: 14.5px; }
+    .nav-cta {
+      background: #0B4644; color: #FFFCF3 !important; padding: 10px 18px;
+      border-radius: 999px; font-weight: 800 !important;
+    }
+    .hero {
+      background: linear-gradient(155deg, #0B4644 0%, #062624 100%);
+      color: #FFFCF3; border-radius: 28px; padding: 34px 28px;
+      border: 1.5px solid rgba(250, 176, 8, 0.28);
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: #FAB008;
+      text-transform: uppercase; margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(28px, 4.8vw, 44px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 900; }
+    .gold { color: #FAB008; }
+    .hero p { font-size: 16px; color: rgba(255, 252, 243, 0.84); max-width: 640px; margin-top: 10px; }
+
+    .layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; align-items: start; }
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #FFFFFF; border: 1.5px solid #E4E8E3; border-radius: 24px;
+      padding: 24px; box-shadow: 0 6px 20px rgba(11, 70, 68, 0.05);
+    }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+    }
+    .tab-btn {
+      border: 1.5px solid #DCE4DE; background: #F7F9F7; color: #0B4644;
+      border-radius: 999px; padding: 8px 15px; font-size: 13.5px; font-weight: 800;
+      cursor: pointer; font-family: inherit; transition: all 140ms ease;
+    }
+    .tab-btn.active {
+      background: #0B4644; color: #FFFCF3; border-color: #0B4644;
+    }
+    .tab-btn.jupeb.active {
+      background: #FAB008; color: #062E22; border-color: #FAB008;
+    }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 800;
+      color: #0B4644; margin-bottom: 6px;
+    }
+    .field label span { color: #56645E; font-weight: 600; font-size: 12.5px; }
+    input[type="number"], select {
+      width: 100%; height: 48px; border-radius: 14px; border: 1.5px solid #D5E0D7;
+      background: #FFFCF3; padding: 0 14px; font-size: 16px; font-weight: 700;
+      color: #0B4644; font-family: inherit; outline: none;
+    }
+    input[type="number"]:focus, select:focus { border-color: #0B4644; background: #FFFFFF; }
+    .olevel-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    @media (max-width: 500px) { .olevel-grid { grid-template-columns: repeat(3, 1fr); } }
+    .jupeb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .formula-box {
+      background: #F4F7F4; border: 1px solid #E2EAE4; border-radius: 14px;
+      padding: 12px 14px; font-size: 12.5px; color: #4A645B; font-weight: 600; margin-top: 8px;
+    }
+
+    .result-card {
+      background: linear-gradient(160deg, #0B4644 0%, #062624 100%);
+      color: #FFFCF3; border-radius: 24px; padding: 26px 24px;
+      border: 1.5px solid rgba(250, 176, 8, 0.4);
+      box-shadow: 0 20px 44px rgba(11, 70, 68, 0.22);
+    }
+    .res-eyebrow {
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.09em; color: #FAB008;
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .res-score {
+      font-size: 56px; font-weight: 900; color: #FAB008; line-height: 1;
+      letter-spacing: -0.03em; margin-bottom: 6px;
+    }
+    .res-sub { font-size: 14px; color: rgba(255, 252, 243, 0.8); margin-bottom: 16px; }
+    .status-pill {
+      display: inline-block; padding: 7px 14px; border-radius: 12px;
+      font-size: 13px; font-weight: 800; margin-bottom: 18px;
+    }
+    .status-ok { background: rgba(22, 163, 110, 0.22); color: #6EE7B7; border: 1px solid rgba(110, 231, 183, 0.35); }
+    .status-warn { background: rgba(250, 176, 8, 0.18); color: #FDE68A; border: 1px solid rgba(250, 176, 8, 0.4); }
+    .breakdown {
+      background: rgba(255, 252, 243, 0.07); border: 1px solid rgba(255, 252, 243, 0.14);
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 18px; font-size: 13.5px;
+    }
+    .bd-row { display: flex; justify-content: space-between; padding: 5px 0; }
+    .bd-row strong { color: #FAB008; }
+    .bridge {
+      background: #FFFCF3; color: #0B4644; border-radius: 18px; padding: 16px;
+      margin-bottom: 12px;
+    }
+    .bridge h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; line-height: 1.25; }
+    .bridge p { font-size: 13.5px; color: #56645E; margin-bottom: 14px; }
+    .cta-btn {
+      display: block; width: 100%; text-align: center; text-decoration: none;
+      background: #FAB008; color: #062E22; font-weight: 900; font-size: 15px;
+      padding: 14px 18px; border-radius: 14px;
+    }
+    .wa-btn {
+      display: block; width: 100%; text-align: center; text-decoration: none;
+      background: rgba(255, 252, 243, 0.1); border: 1px solid rgba(255, 252, 243, 0.24);
+      color: #FFFCF3; font-weight: 700; font-size: 13.5px; padding: 12px 16px;
+      border-radius: 14px; cursor: pointer; font-family: inherit;
+    }
+    .faq { margin-top: 40px; }
+    .faq h2 { font-size: 24px; font-weight: 800; margin-bottom: 14px; }
+    .faq-item {
+      background: #FFFFFF; border: 1px solid #E4E8E3; border-radius: 18px;
+      padding: 18px 20px; margin-bottom: 12px;
+    }
+    .faq-item h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .faq-item p { font-size: 14px; color: #56645E; }
+    footer {
+      margin-top: 40px; padding-top: 22px; border-top: 1px solid #E4E8E3;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 13.5px; color: #56645E;
+    }
+    footer a { color: #0B4644; font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/">CrediQ<span>.</span></a>
+      <div class="nav-links">
+        <a href="/about">About</a>
+        <a href="/jamb">JAMB</a>
+        <a href="/jupeb">JUPEB</a>
+        <a class="nav-cta" href="/">Check Projected Score →</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div class="eyebrow">FREE 2027 ADMISSION TOOL · NO LOGIN NEEDED</div>
+      <h1>JAMB &amp; JUPEB Aggregate Score Calculator<span class="gold">.</span></h1>
+      <p>Pick your university, enter your JAMB, O’Level, Post-UTME, or JUPEB grades, and instantly see where you stand against competitive course cut-offs.</p>
+    </section>
+
+    <div class="layout">
+      <div class="card">
+        <div class="tabs" id="uniTabs" role="tablist">
+          <button type="button" class="tab-btn active" data-uni="UNILAG">UNILAG</button>
+          <button type="button" class="tab-btn" data-uni="FUNAAB">FUNAAB</button>
+          <button type="button" class="tab-btn" data-uni="OAU">OAU</button>
+          <button type="button" class="tab-btn" data-uni="UI">UI</button>
+          <button type="button" class="tab-btn" data-uni="UNIBEN">UNIBEN</button>
+          <button type="button" class="tab-btn" data-uni="UNILORIN">UNILORIN</button>
+          <button type="button" class="tab-btn jupeb" data-uni="JUPEB">JUPEB (/16 pts)</button>
+        </div>
+
+        <div class="field">
+          <label for="courseSelect">Target Course <span>Used to estimate cut-off gap</span></label>
+          <select id="courseSelect">
+            <option value="Medicine & Surgery">Medicine &amp; Surgery</option>
+            <option value="Computer Science" selected>Computer Science</option>
+            <option value="Law">Law</option>
+            <option value="Nursing">Nursing</option>
+            <option value="Engineering">Engineering (Civil / Electrical / Mechanical)</option>
+            <option value="Pharmacy">Pharmacy</option>
+            <option value="Accounting">Accounting</option>
+            <option value="Economics">Economics</option>
+            <option value="Mass Communication">Mass Communication</option>
+            <option value="Biochemistry">Biochemistry / Microbiology</option>
+          </select>
+        </div>
+
+        <div id="utmeFields">
+          <div class="field">
+            <label for="jambInput">JAMB UTME Score <span>Out of 400</span></label>
+            <input id="jambInput" type="number" min="100" max="400" value="275" />
+          </div>
+
+          <div class="field" id="putmeField">
+            <label for="putmeInput" id="putmeLabel">Post-UTME Score <span id="putmeMaxLabel">Out of 30</span></label>
+            <input id="putmeInput" type="number" min="0" max="30" value="22" />
+          </div>
+
+          <div class="field" id="olevelField">
+            <label>5 Relevant O’Level Subjects <span>WAEC / NECO grades</span></label>
+            <div class="olevel-grid">
+              <select class="ol-grade"><option>A1</option><option selected>B2</option><option>B3</option><option>C4</option><option>C5</option><option>C6</option></select>
+              <select class="ol-grade"><option>A1</option><option>B2</option><option selected>B3</option><option>C4</option><option>C5</option><option>C6</option></select>
+              <select class="ol-grade"><option selected>A1</option><option>B2</option><option>B3</option><option>C4</option><option>C5</option><option>C6</option></select>
+              <select class="ol-grade"><option>A1</option><option selected>B2</option><option>B3</option><option>C4</option><option>C5</option><option>C6</option></select>
+              <select class="ol-grade"><option>A1</option><option>B2</option><option selected>B3</option><option>C4</option><option>C5</option><option>C6</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div id="jupebFields" style="display:none;">
+          <div class="field">
+            <label>Your 3 JUPEB Subjects <span>A=5, B=4, C=3, D=2, E=1, F=0 (+1 bonus if no F)</span></label>
+            <div class="jupeb-grid">
+              <select class="jp-grade"><option value="5">A (5 pts)</option><option value="4" selected>B (4 pts)</option><option value="3">C (3 pts)</option><option value="2">D (2 pts)</option><option value="1">E (1 pt)</option><option value="0">F (0 pts)</option></select>
+              <select class="jp-grade"><option value="5" selected>A (5 pts)</option><option value="4">B (4 pts)</option><option value="3">C (3 pts)</option><option value="2">D (2 pts)</option><option value="1">E (1 pt)</option><option value="0">F (0 pts)</option></select>
+              <select class="jp-grade"><option value="5">A (5 pts)</option><option value="4">B (4 pts)</option><option value="3" selected>C (3 pts)</option><option value="2">D (2 pts)</option><option value="1">E (1 pt)</option><option value="0">F (0 pts)</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="formula-box" id="formulaNote">
+          UNILAG Formula: JAMB ÷ 8 (50%) + 5 O’Level grades (20%) + Post-UTME score (30%).
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="res-eyebrow" id="resEyebrow">UNILAG AGGREGATE SCORE</div>
+        <div class="res-score" id="resScore">73.58%</div>
+        <div class="res-sub" id="resSub">Estimated benchmark for Computer Science: ~75%</div>
+        <div class="status-pill status-warn" id="resStatus">1.42 pts below typical merit benchmark</div>
+
+        <div class="breakdown" id="resBreakdown"></div>
+
+        <div class="bridge">
+          <h3 id="bridgeTitle">See what you would actually score in JAMB today.</h3>
+          <p id="bridgeBody">Don’t guess your 2027 score. Q spots your weak topics, breaks down every wrong answer step-by-step, and projects your live score out of 400 — free daily, no download.</p>
+          <a class="cta-btn" href="/">Check My Projected Score Free →</a>
+        </div>
+
+        <button type="button" class="wa-btn" id="waShareBtn">Share This Calculator on WhatsApp</button>
+      </div>
+    </div>
+
+    <section class="faq">
+      <h2>How Nigerian University Aggregate Formulas Work</h2>
+      <div class="faq-item">
+        <h3>UNILAG (50% JAMB · 20% O’Level · 30% Post-UTME)</h3>
+        <p>Divide your JAMB score by 8 (max 50), add your 5 relevant O’Level grades (A1=4.0, B2=3.6, B3=3.2, C4=2.8, C5=2.4, C6=2.0 — max 20), and add your Post-UTME score out of 30.</p>
+      </div>
+      <div class="faq-item">
+        <h3>FUNAAB (60% JAMB · 40% O’Level — No Post-UTME Exam)</h3>
+        <p>FUNAAB weights JAMB at 60% ((JAMB ÷ 400) × 60) and your 5 relevant O’Level grades at 40% (A1=8, B2=7, B3=6, C4=5, C5=4, C6=3). A strong JAMB score moves your FUNAAB aggregate dramatically.</p>
+      </div>
+      <div class="faq-item">
+        <h3>OAU, UI, UNIBEN &amp; UNILORIN</h3>
+        <p>OAU uses 50% JAMB + 10% O’Level + 40% Post-UTME. UI and UNIBEN use 50% JAMB + 50% Post-UTME. UNILORIN uses 50% JAMB + 20% O’Level + 30% Post-UTME. Departmental cut-offs vary slightly each admission cycle.</p>
+      </div>
+    </section>
+
+    <footer>
+      <div>© 2026 <strong>CrediQ</strong> · Learning doesn’t stop at the classroom.</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        <a href="/">Open CrediQ App</a>
+        <a href="/about">About</a>
+        <a href="/jamb">JAMB</a>
+        <a href="/jupeb">JUPEB</a>
+        <a href="/founder">Founder</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var UNI = {
+        UNILAG: {
+          name: "UNILAG",
+          putmeMax: 30,
+          defaultPutme: 22,
+          hasOlevel: true,
+          olMap: { A1: 4.0, B2: 3.6, B3: 3.2, C4: 2.8, C5: 2.4, C6: 2.0 },
+          formula: "UNILAG Formula: JAMB ÷ 8 (50%) + 5 O’Level grades (20%) + Post-UTME score out of 30 (30%).",
+          calc: function (j, p, ol) {
+            var jPts = j / 8;
+            return { total: jPts + ol + p, parts: [["JAMB (50%)", jPts], ["O’Level (20%)", ol], ["Post-UTME (30%)", p]] };
+          },
+          cutoffs: { "Medicine & Surgery": 84, "Computer Science": 76, "Law": 75, "Nursing": 76, "Engineering": 74, "Pharmacy": 77, "Accounting": 72, "Economics": 72, "Mass Communication": 71, "Biochemistry": 66 }
+        },
+        FUNAAB: {
+          name: "FUNAAB",
+          putmeMax: 0,
+          defaultPutme: 0,
+          hasOlevel: true,
+          olMap: { A1: 8, B2: 7, B3: 6, C4: 5, C5: 4, C6: 3 },
+          formula: "FUNAAB Formula: (JAMB ÷ 400 × 60) (60%) + 5 O’Level grades (A1=8 ... C6=3, max 40%). No Post-UTME exam.",
+          calc: function (j, p, ol) {
+            var jPts = (j / 400) * 60;
+            return { total: jPts + ol, parts: [["JAMB (60%)", jPts], ["O’Level (40%)", ol]] };
+          },
+          cutoffs: { "Medicine & Surgery": 75, "Computer Science": 68, "Law": 70, "Nursing": 70, "Engineering": 64, "Pharmacy": 68, "Accounting": 62, "Economics": 62, "Mass Communication": 62, "Biochemistry": 60 }
+        },
+        OAU: {
+          name: "OAU",
+          putmeMax: 40,
+          defaultPutme: 28,
+          hasOlevel: true,
+          olMap: { A1: 2.0, B2: 1.8, B3: 1.6, C4: 1.4, C5: 1.2, C6: 1.0 },
+          formula: "OAU Formula: JAMB ÷ 8 (50%) + 5 O’Level grades (10%) + Post-UTME score out of 40 (40%).",
+          calc: function (j, p, ol) {
+            var jPts = j / 8;
+            return { total: jPts + ol + p, parts: [["JAMB (50%)", jPts], ["O’Level (10%)", ol], ["Post-UTME (40%)", p]] };
+          },
+          cutoffs: { "Medicine & Surgery": 82, "Computer Science": 72, "Law": 74, "Nursing": 74, "Engineering": 70, "Pharmacy": 74, "Accounting": 69, "Economics": 68, "Mass Communication": 67, "Biochemistry": 64 }
+        },
+        UI: {
+          name: "UI",
+          putmeMax: 100,
+          defaultPutme: 68,
+          hasOlevel: false,
+          olMap: {},
+          formula: "UI Formula: JAMB ÷ 8 (50%) + Post-UTME ÷ 2 (50%).",
+          calc: function (j, p) {
+            var jPts = j / 8;
+            var pPts = p / 2;
+            return { total: jPts + pPts, parts: [["JAMB (50%)", jPts], ["Post-UTME (50%)", pPts]] };
+          },
+          cutoffs: { "Medicine & Surgery": 80, "Computer Science": 70, "Law": 72, "Nursing": 72, "Engineering": 68, "Pharmacy": 72, "Accounting": 66, "Economics": 66, "Mass Communication": 65, "Biochemistry": 62 }
+        },
+        UNIBEN: {
+          name: "UNIBEN",
+          putmeMax: 100,
+          defaultPutme: 66,
+          hasOlevel: false,
+          olMap: {},
+          formula: "UNIBEN Formula: JAMB ÷ 8 (50%) + Post-UTME ÷ 2 (50%).",
+          calc: function (j, p) {
+            var jPts = j / 8;
+            var pPts = p / 2;
+            return { total: jPts + pPts, parts: [["JAMB (50%)", jPts], ["Post-UTME (50%)", pPts]] };
+          },
+          cutoffs: { "Medicine & Surgery": 78, "Computer Science": 66, "Law": 70, "Nursing": 70, "Engineering": 65, "Pharmacy": 70, "Accounting": 63, "Economics": 63, "Mass Communication": 62, "Biochemistry": 60 }
+        },
+        UNILORIN: {
+          name: "UNILORIN",
+          putmeMax: 100,
+          defaultPutme: 68,
+          hasOlevel: true,
+          olMap: { A1: 4.0, B2: 3.6, B3: 3.2, C4: 2.8, C5: 2.4, C6: 2.0 },
+          formula: "UNILORIN Formula: JAMB ÷ 8 (50%) + 5 O’Level grades (20%) + (Post-UTME ÷ 100 × 30) (30%).",
+          calc: function (j, p, ol) {
+            var jPts = j / 8;
+            var pPts = (p / 100) * 30;
+            return { total: jPts + ol + pPts, parts: [["JAMB (50%)", jPts], ["O’Level (20%)", ol], ["Post-UTME (30%)", pPts]] };
+          },
+          cutoffs: { "Medicine & Surgery": 80, "Computer Science": 70, "Law": 72, "Nursing": 72, "Engineering": 68, "Pharmacy": 72, "Accounting": 66, "Economics": 65, "Mass Communication": 65, "Biochemistry": 62 }
+        }
+      };
+
+      var JUPEB_CUTOFFS = {
+        "Medicine & Surgery": 15, "Computer Science": 12, "Law": 13, "Nursing": 13,
+        "Engineering": 12, "Pharmacy": 13, "Accounting": 11, "Economics": 11,
+        "Mass Communication": 10, "Biochemistry": 10
+      };
+
+      var currentUni = "UNILAG";
+      var jambEl = document.getElementById("jambInput");
+      var putmeEl = document.getElementById("putmeInput");
+      var putmeField = document.getElementById("putmeField");
+      var putmeMaxLabel = document.getElementById("putmeMaxLabel");
+      var olevelField = document.getElementById("olevelField");
+      var utmeFields = document.getElementById("utmeFields");
+      var jupebFields = document.getElementById("jupebFields");
+      var courseEl = document.getElementById("courseSelect");
+      var formulaNote = document.getElementById("formulaNote");
+      var resEyebrow = document.getElementById("resEyebrow");
+      var resScore = document.getElementById("resScore");
+      var resSub = document.getElementById("resSub");
+      var resStatus = document.getElementById("resStatus");
+      var resBreakdown = document.getElementById("resBreakdown");
+      var bridgeTitle = document.getElementById("bridgeTitle");
+      var waShareBtn = document.getElementById("waShareBtn");
+
+      function update() {
+        var course = courseEl.value;
+        if (currentUni === "JUPEB") {
+          utmeFields.style.display = "none";
+          jupebFields.style.display = "block";
+          formulaNote.textContent = "JUPEB Direct Entry Formula: Sum of 3 subjects (A=5, B=4, C=3, D=2, E=1, F=0) + 1 bonus point if no F (max 16 pts).";
+          var grades = Array.prototype.slice.call(document.querySelectorAll(".jp-grade")).map(function (s) { return Number(s.value); });
+          var sum = grades[0] + grades[1] + grades[2];
+          var bonus = grades.indexOf(0) === -1 ? 1 : 0;
+          var total = sum + bonus;
+          var cut = JUPEB_CUTOFFS[course] || 11;
+          resEyebrow.textContent = "JUPEB DIRECT ENTRY POINTS";
+          resScore.textContent = total + " / 16 pts";
+          resSub.textContent = "Typical competitive benchmark for " + course + ": ~" + cut + " pts";
+          var diff = total - cut;
+          if (diff >= 0) {
+            resStatus.className = "status-pill status-ok";
+            resStatus.textContent = diff === 0 ? "Right on the typical merit benchmark" : "+" + diff + " pt" + (diff === 1 ? "" : "s") + " above typical benchmark";
+          } else {
+            resStatus.className = "status-pill status-warn";
+            resStatus.textContent = Math.abs(diff) + " pt" + (Math.abs(diff) === 1 ? "" : "s") + " below typical benchmark";
+          }
+          resBreakdown.innerHTML =
+            '<div class="bd-row"><span>3 JUPEB Subjects</span><strong>' + sum + ' / 15 pts</strong></div>' +
+            '<div class="bd-row"><span>No-F Bonus Point</span><strong>+' + bonus + ' pt</strong></div>';
+          bridgeTitle.textContent = "Need " + cut + "+ JUPEB points for " + course + "?";
+          return;
+        }
+
+        utmeFields.style.display = "block";
+        jupebFields.style.display = "none";
+        var cfg = UNI[currentUni];
+        formulaNote.textContent = cfg.formula;
+        putmeField.style.display = cfg.putmeMax > 0 ? "block" : "none";
+        olevelField.style.display = cfg.hasOlevel ? "block" : "none";
+        if (cfg.putmeMax > 0) {
+          putmeEl.max = String(cfg.putmeMax);
+          putmeMaxLabel.textContent = "Out of " + cfg.putmeMax;
+        }
+
+        var jamb = Math.max(0, Math.min(400, Number(jambEl.value) || 0));
+        var putme = cfg.putmeMax > 0 ? Math.max(0, Math.min(cfg.putmeMax, Number(putmeEl.value) || 0)) : 0;
+        var olSum = 0;
+        if (cfg.hasOlevel) {
+          Array.prototype.slice.call(document.querySelectorAll(".ol-grade")).forEach(function (s) {
+            olSum += cfg.olMap[s.value] || 0;
+          });
+        }
+        var out = cfg.calc(jamb, putme, olSum);
+        var cut = cfg.cutoffs[course] || 65;
+        resEyebrow.textContent = cfg.name + " AGGREGATE SCORE";
+        resScore.textContent = out.total.toFixed(2) + "%";
+        resSub.textContent = "Typical competitive benchmark for " + course + ": ~" + cut + "%";
+        var delta = out.total - cut;
+        if (delta >= 0) {
+          resStatus.className = "status-pill status-ok";
+          resStatus.textContent = "+" + delta.toFixed(2) + " pts above typical merit benchmark";
+        } else {
+          resStatus.className = "status-pill status-warn";
+          resStatus.textContent = Math.abs(delta).toFixed(2) + " pts below typical merit benchmark";
+        }
+        resBreakdown.innerHTML = out.parts.map(function (p) {
+          return '<div class="bd-row"><span>' + p[0] + '</span><strong>' + p[1].toFixed(2) + '</strong></div>';
+        }).join("");
+        bridgeTitle.textContent = "Aiming for " + course + " at " + cfg.name + "? Check your real JAMB projection.";
+      }
+
+      document.getElementById("uniTabs").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-uni]");
+        if (!btn) return;
+        currentUni = btn.getAttribute("data-uni");
+        Array.prototype.slice.call(document.querySelectorAll("#uniTabs .tab-btn")).forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+        if (UNI[currentUni] && UNI[currentUni].putmeMax > 0) {
+          putmeEl.value = String(UNI[currentUni].defaultPutme);
+        }
+        update();
+      });
+
+      [jambEl, putmeEl, courseEl].forEach(function (el) { el.addEventListener("input", update); el.addEventListener("change", update); });
+      Array.prototype.slice.call(document.querySelectorAll(".ol-grade, .jp-grade")).forEach(function (el) { el.addEventListener("change", update); });
+
+      waShareBtn.addEventListener("click", function () {
+        var txt = "Calculate your 2027 UNILAG, FUNAAB, OAU, UI, UNIBEN, UNILORIN or JUPEB aggregate score free here (no login): https://crediq.com.ng/aggregate";
+        window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+      });
+
+      update();
+    })();
+  </script>
+</body>
+</html>

@@ -39,6 +39,7 @@ export const UI_SUBJECT_TO_CANONICAL_CODE = {
   Government: "GOVERNMENT",
   Accounting: "ACCOUNTING",
   "Financial Accounting": "ACCOUNTING",
+  "Principles of Accounts": "ACCOUNTING",
   "Business Studies": "BUSINESS_STUDIES",
   Commerce: "COMMERCE",
   CRS: "CHRISTIAN_RELIGIOUS_STUDIES",
@@ -140,6 +141,12 @@ export function toCanonicalSubjectCode(subjectNameOrCode) {
   return null;
 }
 
+export function isSubjectSupportedForExam(subjectNameOrCode, examTrack = "JUPEB") {
+  const track = String(examTrack || "JUPEB").toUpperCase() === "JAMB" ? "JAMB" : "JUPEB";
+  const canonicalCode = toCanonicalSubjectCode(subjectNameOrCode);
+  return Boolean(canonicalCode && SUPABASE_SUBJECT_IDS[track]?.[canonicalCode]);
+}
+
 export function toUiSubjectName(canonicalOrIdOrName) {
   if (!canonicalOrIdOrName) return "";
   if (SUBJECT_ID_LOOKUP[canonicalOrIdOrName]) return SUBJECT_ID_LOOKUP[canonicalOrIdOrName].uiName;
@@ -152,18 +159,27 @@ export function subjectNamesToSupabaseIds(examCode, subjectNames = []) {
   const map = SUPABASE_SUBJECT_IDS[track] || {};
   return subjectNames
     .map((name) => {
-      if (SUBJECT_ID_LOOKUP[name]) return name;
+      if (SUBJECT_ID_LOOKUP[name]) {
+        return SUBJECT_ID_LOOKUP[name].examCode === track ? name : null;
+      }
       const code = toCanonicalSubjectCode(name);
       return code ? map[code] : null;
     })
     .filter(Boolean);
 }
 
-export function supabaseIdsToSubjectNames(subjectIds = []) {
+export function supabaseIdsToSubjectNames(subjectIds = [], examCode = null) {
   if (!Array.isArray(subjectIds)) return [];
+  const track = examCode
+    ? (String(examCode).toUpperCase() === "JAMB" ? "JAMB" : "JUPEB")
+    : null;
   return subjectIds
     .map((id) => {
-      if (SUBJECT_ID_LOOKUP[id]) return SUBJECT_ID_LOOKUP[id].uiName;
+      if (SUBJECT_ID_LOOKUP[id]) {
+        const entry = SUBJECT_ID_LOOKUP[id];
+        if (track && entry.examCode !== track) return null;
+        return entry.uiName;
+      }
       return toUiSubjectName(id);
     })
     .filter(Boolean);
@@ -256,6 +272,7 @@ export const EXAM_CONFIG = {
       "Government",
       "CRS",
       "Literature in English",
+      "Principles of Accounts",
     ],
     supportsTheory: false,
     supportsCourseUnits: false,

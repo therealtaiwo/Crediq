@@ -18,6 +18,7 @@ import {
   SUPABASE_EXAM_IDS,
   EXAM_ID_TO_CODE,
   toCanonicalSubjectCode,
+  isSubjectSupportedForExam,
   subjectNamesToSupabaseIds,
   supabaseIdsToSubjectNames,
   getExamConfig,
@@ -240,6 +241,9 @@ export function normalizeSupabaseQuestion(row, fallbackUiSubject = "") {
 
 // In-memory question cache per `${examTrack}:${subjectName}` for instant switching
 const memoryQuestionCache = new Map();
+// Share one pending RPC per exam + subject so overlapping screen loads do not
+// fan out duplicate full-question-bank queries against Supabase.
+const inFlightQuestionFetches = new Map();
 
 /**
  * Submits a learner-reported question issue to the canonical Supabase content review queue.
@@ -270,12 +274,24 @@ export async function fetchQuestionsFromSupabase(uiSubject, examTrack = "JUPEB")
   const track = examTrack === "JAMB" ? "JAMB" : "JUPEB";
   const canonicalCode = toCanonicalSubjectCode(uiSubject);
   if (!canonicalCode) return [];
+  if (!isSubjectSupportedForExam(uiSubject, track)) {
+    const unsupportedError = new Error(String(uiSubject) + " is not currently supported for " + track);
+    unsupportedError.name = "UnsupportedExamSubjectError";
+    unsupportedError.code = "UNSUPPORTED_EXAM_SUBJECT";
+    unsupportedError.examTrack = track;
+    unsupportedError.subjectCode = canonicalCode;
+    throw unsupportedError;
+  }
 
   const cacheKey = `${track}:${uiSubject}`;
   if (memoryQuestionCache.has(cacheKey)) {
     return memoryQuestionCache.get(cacheKey);
   }
+  if (inFlightQuestionFetches.has(cacheKey)) {
+    return inFlightQuestionFetches.get(cacheKey);
+  }
 
+  const fetchPromise = (async () => {
   let rpcRes = await supabase.rpc("get_published_questions_for_subject_v1", {
     p_exam_code: track,
     p_subject_code: canonicalCode,
@@ -348,6 +364,16 @@ export async function fetchQuestionsFromSupabase(uiSubject, examTrack = "JUPEB")
     memoryQuestionCache.set(cacheKey, normalized);
   }
   return normalized;
+  })();
+
+  inFlightQuestionFetches.set(cacheKey, fetchPromise);
+  try {
+    return await fetchPromise;
+  } finally {
+    if (inFlightQuestionFetches.get(cacheKey) === fetchPromise) {
+      inFlightQuestionFetches.delete(cacheKey);
+    }
+  }
 }
 
 /**
@@ -394,7 +420,7 @@ export async function loadLearnerFullState(authUser) {
     if (code === "JUPEB" || code === "JAMB") {
       if (!trackOrder.includes(code)) trackOrder.push(code);
       learningPathIds[code] = lp.id;
-      const mappedNames = supabaseIdsToSubjectNames(lp.subject_ids || []);
+      const mappedNames = supabaseIdsToSubjectNames(lp.subject_ids || [], code);
       if (mappedNames.length > 0) {
         subjectsByTrack[code] = mappedNames;
       }

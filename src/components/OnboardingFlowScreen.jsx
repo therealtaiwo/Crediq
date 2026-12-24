@@ -18,8 +18,6 @@ const JAMB_SUBJECT_LIST = [
   "Mathematics",
   "Physics",
   "Principles of Accounts",
-  "Geography",
-  "Agricultural Science",
 ];
 
 const JUPEB_SUBJECT_LIST = [

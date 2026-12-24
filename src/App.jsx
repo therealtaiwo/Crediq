@@ -88,6 +88,8 @@ import { reportAppEvent } from "./services/monitoring";
 import {
   EXAM_CONFIG,
   getExamConfig,
+  isSubjectSupportedForExam,
+  toCanonicalSubjectCode,
   getExamTargetDate,
   getDaysUntilExam,
   isWithinExamWindow,
@@ -14831,9 +14833,27 @@ export default function App() {
   const loadQuestions=async (subjects,trackOverride=null)=>{
     if(!subjects?.length)return;
     const activeTrack=trackOverride||user?.examTrack||getStoredActiveTrack()||"JUPEB";
+    const requestedSubjects=[...new Set(subjects.filter(Boolean))];
+    const supportedSubjects=requestedSubjects.filter(subject=>isSubjectSupportedForExam(subject,activeTrack));
+    const unsupportedSubjects=requestedSubjects.filter(subject=>!isSubjectSupportedForExam(subject,activeTrack));
+    unsupportedSubjects.forEach(subject=>{
+      reportAppEvent({
+        eventName:"question_subject_skipped",
+        severity:"warning",
+        feature:"question_bank",
+        examTrack:activeTrack,
+        subjectCode:subject,
+        errorCode:"UNSUPPORTED_EXAM_SUBJECT",
+        errorMessage:String(subject)+" is not currently available for "+activeTrack
+      });
+    });
+    if(!supportedSubjects.length){
+      show("Your selected subjects don't have question banks available yet. Please update your subject selection.","error");
+      return;
+    }
     try{
       const qb={};
-      await Promise.all(subjects.map(async subject=>{
+      await Promise.all(supportedSubjects.map(async subject=>{
         const cacheKey=`questions_v3_${activeTrack}_${subject}`;
         const CACHE_TTL_MS=24*60*60*1000; // 24h TTL so question bank updates always propagate
         let stalePayload=null;
@@ -14886,7 +14906,7 @@ export default function App() {
             subjectCode:subject,
             errorCode:"EMPTY_QUESTION_RESULT",
             errorMessage:"Question RPC returned no objective questions",
-            metadata:{duration_ms:Date.now()-startedAt,normalized_count:0,canonical_subject_code:null}
+            metadata:{duration_ms:Date.now()-startedAt,normalized_count:0,canonical_subject_code:toCanonicalSubjectCode(subject)}
           });
           return;
         }

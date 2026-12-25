@@ -80,6 +80,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), vercelApiDevPlugin(), crediqSwVersionPlugin()],
     build: {
+      sourcemap: false,
       rollupOptions: {
         output: {
           manualChunks(id) {

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { QMascotImage } from "./CrediQIcons";
+import { QMascotImage, SubjectIconBadge } from "./CrediQIcons";
 import { PlanRevealCinema } from "./MotionPrimitives";
 import { getDaysUntilExam } from "../config/examConfig";
 import { saveLearnerOnboardingAndPaths } from "../services/supabaseBridge";
@@ -295,23 +295,25 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
   );
 }
 
-// ─── STEPPER HEADER ("Preparation" — "Subjects" — "Ready") ──────────────────
-function OnboardingStepperHeader({ activeStep = 1, onBack }) {
-  // activeStep: 1 = Preparation, 2 = Subjects, 3 = Ready
-  const steps = [
-    { num: 1, label: "Preparation", shortLabel: "Preparati..." },
-    { num: 2, label: "Subjects", shortLabel: "Subjects" },
-    { num: 3, label: "Ready", shortLabel: "Ready" },
-  ];
+// ─── GAMIFIED LIVE SETUP PROGRESS BAR (Replaces stiff truncated stepper dots!) ─
+function OnboardingStepperHeader({ activeStep = 1, bonusPct = 0, onBack }) {
+  const basePct = activeStep === 1 ? 34 : activeStep === 2 ? 64 : 100;
+  const pct = Math.min(100, Math.round(basePct + bonusPct));
+  const stepLabel =
+    activeStep === 1
+      ? "Step 1 of 3 · Target exam"
+      : activeStep === 2
+      ? "Step 2 of 3 · Your squad"
+      : "Step 3 of 3 · Ready";
 
   return (
     <div
       style={{
         display: "flex",
         alignItems: "center",
-        position: "relative",
+        gap: "12px",
         paddingTop: "6px",
-        marginBottom: "28px",
+        marginBottom: "22px",
       }}
     >
       {onBack && activeStep <= 3 && (
@@ -320,26 +322,26 @@ function OnboardingStepperHeader({ activeStep = 1, onBack }) {
           onClick={onBack}
           aria-label="Go back"
           style={{
-            position: "absolute",
-            left: 0,
-            top: "6px",
-            width: "36px",
-            height: "36px",
-            background: "none",
-            border: "none",
-            display: "flex",
+            width: "38px",
+            height: "38px",
+            borderRadius: "50%",
+            background: "#FFFFFF",
+            border: "1px solid rgba(0, 0, 0, 0.05)",
+            boxShadow: "2px 4px 12px rgba(0, 0, 0, 0.08)",
+            display: "inline-flex",
             alignItems: "center",
-            justifyContent: "flex-start",
+            justifyContent: "center",
             color: "#0B4644",
             cursor: "pointer",
+            flexShrink: 0,
             padding: 0,
           }}
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path
               d="M15 6L9 12L15 18"
               stroke="#0B4644"
-              strokeWidth="2.8"
+              strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -347,144 +349,71 @@ function OnboardingStepperHeader({ activeStep = 1, onBack }) {
         </button>
       )}
 
-      <div
-        style={{
-          flex: 1,
-          maxWidth: "280px",
-          margin: "0 auto",
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          position: "relative",
-        }}
-      >
-        {/* Connecting horizontal lines */}
+      <div style={{ flex: 1 }}>
         <div
           style={{
-            position: "absolute",
-            top: "10px",
-            left: "34px",
-            right: "34px",
-            height: "2px",
-            background: "#D8DDD9",
-            zIndex: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: "6px",
+            fontSize: "12px",
+            fontWeight: 800,
           }}
-        />
-        {activeStep >= 2 && (
+        >
+          <span style={{ color: "#56645E", letterSpacing: "0.01em" }}>{stepLabel}</span>
+          <span style={{ color: pct >= 95 ? "#16684A" : "#0B4644" }}>{pct}%</span>
+        </div>
+
+        <div
+          style={{
+            width: "100%",
+            height: "8px",
+            borderRadius: "999px",
+            background: "#E6ECE8",
+            overflow: "hidden",
+          }}
+        >
           <div
             style={{
-              position: "absolute",
-              top: "10px",
-              left: "34px",
-              width: activeStep === 2 ? "calc(50% - 34px)" : "calc(100% - 68px)",
-              height: "2px",
-              background: "#16684A",
-              zIndex: 1,
-              transition: "width 220ms ease",
+              width: `${pct}%`,
+              height: "100%",
+              borderRadius: "999px",
+              background:
+                pct >= 95
+                  ? "linear-gradient(90deg, #16684A 0%, #FAB008 100%)"
+                  : "linear-gradient(90deg, #0B4644 0%, #16684A 65%, #FAB008 100%)",
+              transition: "width 280ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           />
-        )}
-
-        {steps.map((s) => {
-          const isCompleted = s.num < activeStep;
-          const isActive = s.num === activeStep;
-          return (
-            <div
-              key={s.num}
-              style={{
-                position: "relative",
-                zIndex: 2,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "8px",
-                width: "82px",
-              }}
-            >
-              {/* Circle Node */}
-              {isCompleted ? (
-                <div
-                  style={{
-                    width: "22px",
-                    height: "22px",
-                    borderRadius: "50%",
-                    background: "#16684A",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M5 12.5L9.5 17L19 7.5"
-                      stroke="#FFFFFF"
-                      strokeWidth="2.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-              ) : isActive ? (
-                <div
-                  style={{
-                    width: "22px",
-                    height: "22px",
-                    borderRadius: "50%",
-                    background: "#FAB008",
-                    border: "2.2px solid #0B4644",
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: "22px",
-                    height: "22px",
-                    borderRadius: "50%",
-                    background: "#D8DDD9",
-                  }}
-                />
-              )}
-
-              {/* Step Label */}
-              <span
-                style={{
-                  fontSize: "14px",
-                  fontWeight: isActive ? 700 : isCompleted ? 600 : 500,
-                  color: isActive ? "#0B4644" : isCompleted ? "#16684A" : "#9BA5A0",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {s.shortLabel}
-              </span>
-            </div>
-          );
-        })}
+        </div>
       </div>
     </div>
   );
 }
 
-// ─── CIRCULAR CHECKBOX (32x32px matching screenshots) ───────────────────────
-function CircleCheck({ checked }) {
+// ─── SPRING-POPPING CIRCULAR CHECKBOX (Micro-interaction polish) ─────────────
+function CircleCheck({ checked, size = 28 }) {
   if (checked) {
     return (
       <span
+        className="cq-check-pop"
         style={{
-          width: "32px",
-          height: "32px",
+          width: `${size}px`,
+          height: `${size}px`,
           borderRadius: "50%",
           background: "#16684A",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
+          boxShadow: "0 4px 10px rgba(22, 104, 74, 0.25)",
         }}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <svg width={Math.round(size * 0.56)} height={Math.round(size * 0.56)} viewBox="0 0 24 24" fill="none">
           <path
             d="M5 12.5L10 17.5L19.5 7.5"
             stroke="#FFFFFF"
-            strokeWidth="2.6"
+            strokeWidth="2.8"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -495,12 +424,14 @@ function CircleCheck({ checked }) {
   return (
     <span
       style={{
-        width: "32px",
-        height: "32px",
+        width: `${size}px`,
+        height: `${size}px`,
         borderRadius: "50%",
-        border: "1.8px solid #56645E",
+        border: "1.6px solid #CFD8D3",
+        background: "#FAFBF9",
         display: "inline-flex",
         flexShrink: 0,
+        transition: "border-color 150ms ease",
       }}
     />
   );
@@ -915,49 +846,92 @@ export default function OnboardingFlowScreen({
     );
   }
 
-  // ── STAGE 1: "What are you preparing for?" ────────────────────────────────
+  // ── STAGE 1: "What are you preparing for?" (Gamified Score Tracker Cards + Live Q Reaction) ──
   if (stage === "step1_prep") {
+    const qExamLine = isBoth
+      ? "Dual JAMB + JUPEB\npower move!"
+      : hasJamb
+      ? "JAMB /400 score\ntracker unlocked!"
+      : hasJupeb
+      ? "JUPEB /16 score\ntracker unlocked!"
+      : "Pick your target\nexam below.";
+
     return (
       <div className="cq-page-shell" style={{ paddingBottom: "40px" }}>
         <div className="cq-container">
           <OnboardingStepperHeader
             activeStep={1}
+            bonusPct={selectedExams.length > 0 ? 18 : 0}
             onBack={() => setStage("ask_name")}
           />
 
-          <h1
-            style={{
-              fontSize: "clamp(32px, 8.5vw, 38px)",
-              fontWeight: 800,
-              color: "#0B4644",
-              lineHeight: 1.12,
-              letterSpacing: "-0.025em",
-              marginBottom: "12px",
-            }}
-          >
-            What are you
-            <br />
-            preparing for<span className="cq-gold-dot">?</span>
-          </h1>
+          {/* Live Reacting Q + Speech Bubble */}
+          <div className="cq-mascot-perch" style={{ justifyContent: "space-between", alignItems: "flex-end", marginBottom: "14px", paddingRight: 0 }}>
+            <div>
+              <h1
+                style={{
+                  fontSize: "clamp(30px, 8vw, 36px)",
+                  fontWeight: 800,
+                  color: "#0B4644",
+                  lineHeight: 1.1,
+                  letterSpacing: "-0.025em",
+                  marginBottom: "6px",
+                }}
+              >
+                Pick your
+                <br />
+                arena<span className="cq-gold-dot">.</span>
+              </h1>
+              <p
+                style={{
+                  fontSize: "15.5px",
+                  fontWeight: 400,
+                  color: "#56645E",
+                  lineHeight: 1.4,
+                  margin: 0,
+                }}
+              >
+                Select one or both exams.
+              </p>
+            </div>
 
-          <p
-            style={{
-              fontSize: "17px",
-              fontWeight: 400,
-              color: "#56645E",
-              lineHeight: 1.45,
-              marginBottom: "28px",
-            }}
-          >
-            Select everything you’re
-            <br />
-            preparing for.
-          </p>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+              <div className="cq-speech-bubble" style={{ marginBottom: "6px", maxWidth: "148px", fontSize: "13px", padding: "8px 12px" }}>
+                {qExamLine.split("\n").map((ln, idx) => (
+                  <div key={idx} style={{ fontWeight: idx === 1 ? 800 : 600 }}>
+                    {ln}
+                  </div>
+                ))}
+              </div>
+              <div style={{ width: "86px", height: "86px", flexShrink: 0 }}>
+                <QMascotImage
+                  pose={selectedExams.length > 0 ? "celebration" : "helpful"}
+                  size={256}
+                  alt="Q coaching your exam selection"
+                  style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                />
+              </div>
+            </div>
+          </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginBottom: "28px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginBottom: "28px" }}>
             {[
-              { id: "JAMB", title: "JAMB (UTME)", subtitle: "Undergraduate\nentrance" },
-              { id: "JUPEB", title: "JUPEB", subtitle: "Advanced level" },
+              {
+                id: "JAMB",
+                title: "JAMB (UTME)",
+                badge: "Score / 400",
+                badgeBg: "#FDF3D7",
+                badgeFg: "#9A6700",
+                subtitle: "4 subjects · Watch your projected UTME score out of 400 climb.",
+              },
+              {
+                id: "JUPEB",
+                title: "JUPEB Direct Entry",
+                badge: "Score / 16 pts",
+                badgeBg: "#E6F4EC",
+                badgeFg: "#16684A",
+                subtitle: "3 subjects · Objective + Theory · Track your 200-Level points out of 16.",
+              },
             ].map((item) => {
               const isSelected = selectedExams.includes(item.id);
               return (
@@ -968,9 +942,9 @@ export default function OnboardingFlowScreen({
                   style={{
                     width: "100%",
                     background: "#FFFFFF",
-                    border: isSelected ? "2px solid #16684A" : "1px solid rgba(11, 70, 68, 0.08)",
+                    border: isSelected ? "2px solid #16684A" : "1px solid rgba(0, 0, 0, 0.04)",
                     borderRadius: "24px",
-                    padding: "22px 22px",
+                    padding: "20px 20px",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -978,36 +952,48 @@ export default function OnboardingFlowScreen({
                     cursor: "pointer",
                     textAlign: "left",
                     boxShadow: isSelected
-                      ? "0 14px 30px rgba(22, 104, 74, 0.09)"
+                      ? "0 14px 30px rgba(22, 104, 74, 0.12)"
                       : "var(--cq-shadow-card)",
-                    transition: "border-color 150ms ease, transform 120ms ease, box-shadow 150ms ease",
+                    transition: "border-color 150ms ease, transform 120ms ease, box-shadow 180ms ease",
                   }}
                 >
                   <div>
-                    <div
-                      style={{
-                        fontSize: "21px",
-                        fontWeight: 800,
-                        color: "#0B4644",
-                        letterSpacing: "-0.015em",
-                        marginBottom: "6px",
-                      }}
-                    >
-                      {item.title}
+                    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "6px" }}>
+                      <span
+                        style={{
+                          fontSize: "20px",
+                          fontWeight: 800,
+                          color: "#0B4644",
+                          letterSpacing: "-0.015em",
+                        }}
+                      >
+                        {item.title}
+                      </span>
+                      <span
+                        style={{
+                          background: item.badgeBg,
+                          color: item.badgeFg,
+                          borderRadius: "999px",
+                          padding: "3px 10px",
+                          fontSize: "11.5px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        {item.badge}
+                      </span>
                     </div>
                     <div
                       style={{
-                        fontSize: "16px",
+                        fontSize: "14.5px",
                         fontWeight: 400,
                         color: "#56645E",
-                        lineHeight: 1.38,
-                        whiteSpace: "pre-line",
+                        lineHeight: 1.42,
                       }}
                     >
                       {item.subtitle}
                     </div>
                   </div>
-                  <CircleCheck checked={isSelected} />
+                  <CircleCheck checked={isSelected} size={30} />
                 </button>
               );
             })}
@@ -1030,95 +1016,107 @@ export default function OnboardingFlowScreen({
     );
   }
 
-  // ── STAGE 2: Subject Selection (Single Exam or Dual Exam) ─────────────────
+  // ── STAGE 2: Gamified Subject Bento Squad Selection ───────────────────────
   if (stage === "step2_subjects") {
     const jambRemaining = Math.max(0, 4 - jambSubjects.length);
     const jupebRemaining = Math.max(0, 3 - jupebSubjects.length);
+    const totalNeeded = (hasJamb ? 4 : 0) + (hasJupeb ? 3 : 0);
+    const totalPicked = (hasJamb ? jambSubjects.length : 0) + (hasJupeb ? jupebSubjects.length : 0);
+    const subjectBonusPct = totalNeeded > 0 ? Math.round((totalPicked / totalNeeded) * 32) : 0;
+
+    const qSquadQuote = isStep2Valid
+      ? "Squad locked!\nReady to launch."
+      : hasJamb && jambRemaining > 0
+      ? `Pick ${jambRemaining} more\nfor JAMB!`
+      : `Pick ${jupebRemaining} more\nfor JUPEB!`;
 
     return (
       <div className="cq-page-shell" style={{ paddingBottom: "44px" }}>
         <div className="cq-container">
-          <OnboardingStepperHeader activeStep={2} onBack={() => setStage("step1_prep")} />
+          <OnboardingStepperHeader
+            activeStep={2}
+            bonusPct={subjectBonusPct}
+            onBack={() => setStage("step1_prep")}
+          />
 
-          {isBoth ? (
-            <>
+          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "10px", marginBottom: "20px" }}>
+            <div>
               <h1
                 style={{
-                  fontSize: "clamp(32px, 8.5vw, 38px)",
+                  fontSize: "clamp(28px, 7.8vw, 35px)",
                   fontWeight: 800,
                   color: "#0B4644",
-                  lineHeight: 1.12,
+                  lineHeight: 1.1,
                   letterSpacing: "-0.025em",
-                  marginBottom: "12px",
+                  marginBottom: "6px",
                 }}
               >
-                Choose your
+                Build your
                 <br />
-                subjects
+                subject squad<span className="cq-gold-dot">.</span>
               </h1>
               <p
                 style={{
-                  fontSize: "17px",
-                  fontWeight: 400,
+                  fontSize: "15px",
+                  fontWeight: 500,
                   color: "#56645E",
-                  lineHeight: 1.45,
-                  marginBottom: "26px",
+                  margin: 0,
                 }}
               >
-                Choose subjects for each
-                <br />
-                preparation.
+                {isBoth
+                  ? "Pick 4 JAMB & 3 JUPEB subjects."
+                  : hasJamb
+                  ? `${jambSubjects.length} of 4 JAMB subjects locked`
+                  : `${jupebSubjects.length} of 3 JUPEB subjects locked`}
               </p>
-            </>
-          ) : (
-            <>
-              <h1
-                style={{
-                  fontSize: "clamp(32px, 8.5vw, 38px)",
-                  fontWeight: 800,
-                  color: "#0B4644",
-                  lineHeight: 1.12,
-                  letterSpacing: "-0.025em",
-                  marginBottom: "12px",
-                }}
-              >
-                Which subjects
-                <br />
-                are you taking<span className="cq-gold-dot">?</span>
-              </h1>
-              <p
-                style={{
-                  fontSize: "17px",
-                  fontWeight: 400,
-                  color: "#56645E",
-                  marginBottom: "24px",
-                }}
-              >
-                {hasJamb
-                  ? `${jambSubjects.length} of 4 selected`
-                  : `${jupebSubjects.length} of 3 selected`}
-              </p>
-            </>
-          )}
+            </div>
 
-          {/* JAMB (UTME) Subject List — Searchable Compact Grid */}
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+              <div className="cq-speech-bubble" style={{ marginBottom: "6px", maxWidth: "140px", fontSize: "12.5px", padding: "8px 12px" }}>
+                {qSquadQuote.split("\n").map((ln, idx) => (
+                  <div key={idx} style={{ fontWeight: idx === 1 ? 800 : 600 }}>
+                    {ln}
+                  </div>
+                ))}
+              </div>
+              <div style={{ width: "80px", height: "80px", flexShrink: 0 }}>
+                <QMascotImage
+                  pose={isStep2Valid ? "celebration" : "proud"}
+                  size={256}
+                  alt="Q cheering your subjects"
+                  style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* JAMB (UTME) Subject List — Gamified Bento Grid with Subject Icons */}
           {hasJamb && (
             <div style={{ marginBottom: isBoth ? "30px" : "24px" }}>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "10px", gap: "10px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px", gap: "10px" }}>
                 <h2
                   style={{
-                    fontSize: "20px",
+                    fontSize: "18px",
                     fontWeight: 800,
-                    color: "#083A38",
+                    color: "#0B4644",
                     letterSpacing: "-0.015em",
                     margin: 0,
                   }}
                 >
-                  {isBoth ? "JAMB (UTME)" : "Subjects"}
+                  {isBoth ? "JAMB (UTME)" : "JAMB Subjects"}
                 </h2>
-                <div style={{ fontSize: "13.5px", fontWeight: 700, color: jambRemaining === 0 ? "#145C43" : "#5C5A54" }}>
-                  {jambRemaining > 0 ? `Pick ${jambRemaining} more` : "4 of 4 selected ✓"}
-                </div>
+                <span
+                  style={{
+                    fontSize: "12.5px",
+                    fontWeight: 800,
+                    color: jambRemaining === 0 ? "#16684A" : "#0B4644",
+                    background: jambRemaining === 0 ? "#E6F4EC" : "#FDF3D7",
+                    padding: "4px 11px",
+                    borderRadius: "999px",
+                  }}
+                >
+                  {jambRemaining > 0 ? `Pick ${jambRemaining} more` : "4 / 4 Locked ✓"}
+                </span>
               </div>
 
               <input
@@ -1128,14 +1126,15 @@ export default function OnboardingFlowScreen({
                 placeholder="Search JAMB subjects (e.g. Physics, Economics)…"
                 style={{
                   width: "100%",
-                  height: "44px",
-                  borderRadius: "14px",
-                  border: "1px solid #ECE7DB",
+                  height: "46px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(0, 0, 0, 0.05)",
                   background: "#FFFFFF",
-                  padding: "0 14px",
+                  boxShadow: "var(--cq-shadow-card)",
+                  padding: "0 18px",
                   fontSize: "14px",
                   fontWeight: 600,
-                  color: "#083A38",
+                  color: "#0B4644",
                   marginBottom: "12px",
                   outline: "none",
                   boxSizing: "border-box",
@@ -1143,7 +1142,7 @@ export default function OnboardingFlowScreen({
                 }}
               />
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "9px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 {JAMB_SUBJECT_LIST.filter((sub) =>
                   sub.toLowerCase().includes(jambSearch.trim().toLowerCase())
                 ).map((sub) => {
@@ -1156,37 +1155,48 @@ export default function OnboardingFlowScreen({
                       onClick={() => toggleJambSubject(sub)}
                       style={{
                         width: "100%",
-                        background: isSelected ? "#FFFFFF" : "#FAF7F0",
-                        border: isSelected ? "2px solid #083A38" : "1px solid #ECE7DB",
-                        borderRadius: "15px",
-                        padding: "13px 12px",
+                        background: "#FFFFFF",
+                        border: isSelected ? "2px solid #16684A" : "1px solid rgba(0, 0, 0, 0.04)",
+                        borderRadius: "20px",
+                        padding: "13px 13px",
                         display: "flex",
-                        alignItems: "center",
+                        flexDirection: "column",
+                        alignItems: "stretch",
                         justifyContent: "space-between",
-                        gap: "8px",
+                        gap: "10px",
+                        minHeight: "98px",
                         cursor: isRequired ? "default" : "pointer",
                         textAlign: "left",
+                        boxShadow: isSelected
+                          ? "0 10px 24px rgba(22, 104, 74, 0.12)"
+                          : "var(--cq-shadow-card)",
+                        transition: "transform 120ms ease, box-shadow 160ms ease, border-color 150ms ease",
                       }}
                     >
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                        <div style={{ transform: "scale(0.88)", transformOrigin: "left top" }}>
+                          <SubjectIconBadge subject={sub} />
+                        </div>
+                        <CircleCheck checked={isSelected} size={24} />
+                      </div>
                       <div style={{ minWidth: 0 }}>
                         <div
                           style={{
                             fontSize: "14px",
-                            fontWeight: isSelected ? 800 : 600,
-                            color: "#083A38",
-                            lineHeight: 1.25,
+                            fontWeight: 800,
+                            color: "#0B4644",
+                            lineHeight: 1.22,
                             wordBreak: "keep-all",
                           }}
                         >
                           {sub}
                         </div>
                         {isRequired && (
-                          <div style={{ fontSize: "11px", fontWeight: 700, color: "#145C43", marginTop: "2px" }}>
-                            Required
+                          <div style={{ fontSize: "11px", fontWeight: 700, color: "#16684A", marginTop: "2px" }}>
+                            Compulsory
                           </div>
                         )}
                       </div>
-                      <CircleCheck checked={isSelected} />
                     </button>
                   );
                 })}
@@ -1194,24 +1204,33 @@ export default function OnboardingFlowScreen({
             </div>
           )}
 
-          {/* JUPEB Subject List — Searchable Compact Grid */}
+          {/* JUPEB Subject List — Gamified Bento Grid with Subject Icons */}
           {hasJupeb && (
             <div style={{ marginBottom: "28px" }}>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "10px", gap: "10px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px", gap: "10px" }}>
                 <h2
                   style={{
-                    fontSize: "20px",
+                    fontSize: "18px",
                     fontWeight: 800,
-                    color: "#083A38",
+                    color: "#0B4644",
                     letterSpacing: "-0.015em",
                     margin: 0,
                   }}
                 >
-                  {isBoth ? "JUPEB" : "Subjects"}
+                  {isBoth ? "JUPEB Direct Entry" : "JUPEB Subjects"}
                 </h2>
-                <div style={{ fontSize: "13.5px", fontWeight: 700, color: jupebRemaining === 0 ? "#145C43" : "#5C5A54" }}>
-                  {jupebRemaining > 0 ? `Pick ${jupebRemaining} more` : "3 of 3 selected ✓"}
-                </div>
+                <span
+                  style={{
+                    fontSize: "12.5px",
+                    fontWeight: 800,
+                    color: jupebRemaining === 0 ? "#16684A" : "#0B4644",
+                    background: jupebRemaining === 0 ? "#E6F4EC" : "#FDF3D7",
+                    padding: "4px 11px",
+                    borderRadius: "999px",
+                  }}
+                >
+                  {jupebRemaining > 0 ? `Pick ${jupebRemaining} more` : "3 / 3 Locked ✓"}
+                </span>
               </div>
 
               <input
@@ -1221,14 +1240,15 @@ export default function OnboardingFlowScreen({
                 placeholder="Search JUPEB subjects (e.g. Biology, Accounting)…"
                 style={{
                   width: "100%",
-                  height: "44px",
-                  borderRadius: "14px",
-                  border: "1px solid #ECE7DB",
+                  height: "46px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(0, 0, 0, 0.05)",
                   background: "#FFFFFF",
-                  padding: "0 14px",
+                  boxShadow: "var(--cq-shadow-card)",
+                  padding: "0 18px",
                   fontSize: "14px",
                   fontWeight: 600,
-                  color: "#083A38",
+                  color: "#0B4644",
                   marginBottom: "12px",
                   outline: "none",
                   boxSizing: "border-box",
@@ -1236,7 +1256,7 @@ export default function OnboardingFlowScreen({
                 }}
               />
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "9px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 {JUPEB_SUBJECT_LIST.filter((sub) =>
                   sub.toLowerCase().includes(jupebSearch.trim().toLowerCase())
                 ).map((sub) => {
@@ -1248,30 +1268,41 @@ export default function OnboardingFlowScreen({
                       onClick={() => toggleJupebSubject(sub)}
                       style={{
                         width: "100%",
-                        background: isSelected ? "#FFFFFF" : "#FAF7F0",
-                        border: isSelected ? "2px solid #083A38" : "1px solid #ECE7DB",
-                        borderRadius: "15px",
-                        padding: "13px 12px",
+                        background: "#FFFFFF",
+                        border: isSelected ? "2px solid #16684A" : "1px solid rgba(0, 0, 0, 0.04)",
+                        borderRadius: "20px",
+                        padding: "13px 13px",
                         display: "flex",
-                        alignItems: "center",
+                        flexDirection: "column",
+                        alignItems: "stretch",
                         justifyContent: "space-between",
-                        gap: "8px",
+                        gap: "10px",
+                        minHeight: "96px",
                         cursor: "pointer",
                         textAlign: "left",
+                        boxShadow: isSelected
+                          ? "0 10px 24px rgba(22, 104, 74, 0.12)"
+                          : "var(--cq-shadow-card)",
+                        transition: "transform 120ms ease, box-shadow 160ms ease, border-color 150ms ease",
                       }}
                     >
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                        <div style={{ transform: "scale(0.88)", transformOrigin: "left top" }}>
+                          <SubjectIconBadge subject={sub} />
+                        </div>
+                        <CircleCheck checked={isSelected} size={24} />
+                      </div>
                       <div
                         style={{
                           fontSize: "14px",
-                          fontWeight: isSelected ? 800 : 600,
-                          color: "#083A38",
-                          lineHeight: 1.25,
+                          fontWeight: 800,
+                          color: "#0B4644",
+                          lineHeight: 1.22,
                           wordBreak: "keep-all",
                         }}
                       >
                         {sub}
                       </div>
-                      <CircleCheck checked={isSelected} />
                     </button>
                   );
                 })}

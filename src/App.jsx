@@ -1994,38 +1994,47 @@ function CrediQShareCard({
     ? `THEORY PRACTICE COMPLETE${subject ? ` · ${String(subject).toUpperCase()}` : ""}`
     : `SESSION COMPLETE · ${String(subject || "STUDY").toUpperCase()}`;
 
+  const speechShort =
+    acc >= 75
+      ? "Exam-ready\nmomentum!"
+      : acc >= 50
+      ? "Solid climb,\nkeep going!"
+      : "Every session\nbuilds marks.";
+
   return (
-    <div
-      style={{
-        width: "100%",
-        position: "relative",
-        overflow: "hidden",
-        borderRadius: 24,
-        fontFamily: "'Onest',sans-serif",
-        background:
-          "radial-gradient(circle at 86% 18%, rgba(250,176,8,0.18) 0%, rgba(11,70,68,0) 54%), linear-gradient(155deg, #07312F 0%, #0B4644 58%, #0E5651 100%)",
-        border: "1.5px solid rgba(250,176,8,0.34)",
-        boxShadow: "0 20px 44px rgba(6,41,40,0.36)",
-        padding: "22px 20px 18px",
-        color: "#FFFCF3",
-      }}
-    >
-      {/* Top 2-column layout matching the exact Session Complete hero card (zero overlap!) */}
+    <div style={{ width: "100%", fontFamily: "'Onest',sans-serif" }}>
+      {/* Signature CrediQ Perched Q + Speech Bubble Above Share Card */}
+      <div className="cq-mascot-perch" style={{ paddingRight: 8, marginBottom: -14 }}>
+        <div className="cq-speech-bubble" style={{ maxWidth: 175, fontSize: 13.5, padding: "9px 15px" }}>
+          {speechShort.split("\n").map((ln, idx) => (
+            <div key={idx} style={{ fontWeight: idx === 1 ? 800 : 600 }}>
+              {ln}
+            </div>
+          ))}
+        </div>
+        <div className="cq-mascot-crop" style={{ width: 118, height: 110 }}>
+          <img
+            src={`/images/q/384/${qPose}.webp`}
+            alt="Q Study Coach"
+            style={{ width: 130, height: 130, objectFit: "contain" }}
+          />
+        </div>
+      </div>
+
       <div
+        className="cq-nbs-card"
         style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          marginBottom: 14,
+          width: "100%",
+          padding: "22px 20px 18px",
+          color: "#FFFCF3",
         }}
       >
-        <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ marginBottom: 14 }}>
           <div
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 5,
+              gap: 6,
               fontSize: 10.5,
               fontWeight: 800,
               letterSpacing: "0.08em",
@@ -2035,46 +2044,46 @@ function CrediQShareCard({
               lineHeight: 1.3,
             }}
           >
-            <span>★</span>
             <span>{eyebrow}</span>
           </div>
 
-          <div
-            style={{
-              fontSize: isTheory ? 56 : 54,
-              fontWeight: 900,
-              color: "#FAB008",
-              lineHeight: 0.96,
-              letterSpacing: "-0.035em",
-            }}
-          >
-            {isTheory ? grade : `${acc}%`}
-          </div>
-
-          {!isTheory && (
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
             <div
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                marginTop: 10,
-                padding: "4px 12px",
-                borderRadius: 999,
-                background: "#FAB008",
-                color: "#0B4644",
-                fontSize: 11.5,
-                fontWeight: 900,
-                letterSpacing: "0.05em",
+                fontSize: isTheory ? 56 : 54,
+                fontWeight: 800,
+                color: "#FAB008",
+                lineHeight: 0.96,
+                letterSpacing: "-0.035em",
               }}
             >
-              GRADE {grade}
+              {isTheory ? grade : `${acc}%`}
             </div>
-          )}
+
+            {!isTheory && (
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "4px 12px",
+                  borderRadius: 999,
+                  background: "#FAB008",
+                  color: "#0B4644",
+                  fontSize: 11.5,
+                  fontWeight: 900,
+                  letterSpacing: "0.05em",
+                }}
+              >
+                GRADE {grade}
+              </div>
+            )}
+          </div>
 
           <div
             style={{
               marginTop: 8,
               fontSize: 14.5,
-              fontWeight: 800,
+              fontWeight: 700,
               color: "#FFFCF3",
             }}
           >
@@ -2094,31 +2103,6 @@ function CrediQShareCard({
             </div>
           )}
         </div>
-
-        {/* Full uncropped 3D Q mascot floating cleanly on the right (bold hero scale, zero overlap!) */}
-        <div
-          style={{
-            width: 138,
-            height: 152,
-            marginRight: -6,
-            flexShrink: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <img
-            src={`/images/q/384/${qPose}.webp`}
-            alt="Q Study Coach"
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "contain",
-              filter: "drop-shadow(0 10px 18px rgba(0,0,0,0.28))",
-            }}
-          />
-        </div>
-      </div>
 
       {/* Readiness Jump Pill (when > 0) */}
       {readinessDelta > 0 && (
@@ -2187,11 +2171,12 @@ function CrediQShareCard({
           </div>
         </div>
       </div>
+      </div>
     </div>
   );
 }
 
-// High-Resolution 1080x1080 Canvas Exporter matching the exact Session Complete Report Card + 3D Q
+// High-Resolution 1080x1350 Canvas Exporter matching the exact Perched-Q Session Complete Card!
 async function exportCrediQReportCardPng({
   grade = "A",
   score = 38,
@@ -2207,6 +2192,12 @@ async function exportCrediQReportCardPng({
 }) {
   const acc = Math.round((score / Math.max(1, total)) * 100);
   const qPose = acc >= 70 ? "q-celebration" : acc >= 50 ? "q-proud" : "q-supportive";
+  const speechLines =
+    acc >= 75
+      ? ["Exam-ready", "momentum!"]
+      : acc >= 50
+      ? ["Solid climb,", "keep going!"]
+      : ["Every session", "builds marks."];
   const noteText =
     coachNote ||
     (acc >= 75
@@ -2215,154 +2206,186 @@ async function exportCrediQReportCardPng({
       ? "Solid climb — tighten weak topics next."
       : "Good effort showing up — every rep builds your score.");
   const eyebrow = isTheory
-    ? `★  THEORY PRACTICE COMPLETE${subject ? ` · ${String(subject).toUpperCase()}` : ""}`
-    : `★  SESSION COMPLETE · ${String(subject || "STUDY").toUpperCase()}`;
+    ? `THEORY PRACTICE COMPLETE${subject ? ` · ${String(subject).toUpperCase()}` : ""}`
+    : `SESSION COMPLETE · ${String(subject || "STUDY").toUpperCase()}`;
 
   const W = 1080;
-  const H = 1080;
+  const H = 1350;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
 
-  // 1. Deep Forest Gradient Background + Warm Top-Right Glow
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, "#07312F");
-  grad.addColorStop(0.58, "#0B4644");
-  grad.addColorStop(1, "#0E5651");
-  ctx.fillStyle = grad;
+  // 1. Signature CrediQ Warm Cream Canvas (#FFFCF3) + Subtle Sage Clouds
+  ctx.fillStyle = "#FFFCF3";
   ctx.fillRect(0, 0, W, H);
 
-  const glow = ctx.createRadialGradient(W * 0.84, H * 0.22, 20, W * 0.84, H * 0.22, 460);
-  glow.addColorStop(0, "rgba(250, 176, 8, 0.22)");
-  glow.addColorStop(1, "rgba(11, 70, 68, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(22, 104, 74, 0.045)";
+  ctx.beginPath();
+  ctx.arc(W - 40, 290, 280, 0, Math.PI * 2);
+  ctx.fill();
 
-  // Subtle gold inner border frame
-  ctx.strokeStyle = "rgba(250, 176, 8, 0.35)";
-  ctx.lineWidth = 4;
-  roundRect(ctx, 28, 28, W - 56, H - 56, 44);
+  ctx.fillStyle = "rgba(22, 104, 74, 0.038)";
+  ctx.beginPath();
+  ctx.arc(50, 960, 260, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Top Official CrediQ. Wordmark
+  ctx.textAlign = "left";
+  ctx.font = "800 50px 'Onest', sans-serif";
+  ctx.fillStyle = "#0B4644";
+  ctx.fillText("CrediQ", 84, 134);
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(".", 84 + ctx.measureText("CrediQ").width, 134);
+
+  // 2. Perched Q + Speech Bubble Above Deep-Forest Card
+  const cardX = 72;
+  const cardY = 390;
+  const cardW = W - 144;
+  const cardH = 770;
+
+  const bx = 258;
+  const by = 206;
+  const bwBox = 390;
+  const bhBox = 128;
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.08)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 8;
+  roundRect(ctx, bx, by, bwBox, bhBox, 32);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#DCE3DD";
   ctx.stroke();
 
-  // 2. Eyebrow
-  ctx.font = "800 28px 'Onest', sans-serif";
-  ctx.fillStyle = "#FAB008";
-  ctx.fillText(eyebrow.slice(0, 42), 78, 128);
+  ctx.beginPath();
+  ctx.moveTo(bx + bwBox - 82, by + bhBox - 2);
+  ctx.lineTo(bx + bwBox - 44, by + bhBox + 26);
+  ctx.lineTo(bx + bwBox - 38, by + bhBox - 2);
+  ctx.closePath();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
 
-  // 3. Hero Score
-  ctx.font = "900 176px 'Onest', sans-serif";
-  ctx.fillStyle = "#FAB008";
-  ctx.fillText(isTheory ? String(grade) : `${acc}%`, 74, 310);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#0B4644";
+  ctx.font = "600 28px 'Onest', sans-serif";
+  ctx.fillText(speechLines[0], bx + bwBox / 2, by + 54);
+  ctx.font = "800 30px 'Onest', sans-serif";
+  ctx.fillText(speechLines[1], bx + bwBox / 2, by + 94);
 
-  // 4. Grade Pill (Objective)
-  let nextY = 345;
-  if (!isTheory) {
-    const pillText = `GRADE ${grade}`;
-    ctx.font = "900 30px 'Onest', sans-serif";
-    const pw = ctx.measureText(pillText).width + 58;
-    ctx.fillStyle = "#FAB008";
-    roundRect(ctx, 78, nextY, pw, 56, 28);
-    ctx.fill();
-    ctx.fillStyle = "#0B4644";
-    ctx.fillText(pillText, 107, nextY + 39);
-    nextY += 98;
-  } else {
-    nextY += 20;
-  }
-
-  // 5. Score ratio + subtitle
-  ctx.font = "800 40px 'Onest', sans-serif";
-  ctx.fillStyle = "#FFFCF3";
-  ctx.fillText(
-    isTheory ? `${score} / ${total} marks · ${acc}%` : `${score} of ${total} correct`,
-    78,
-    nextY
-  );
-  if (metaSubtitle) {
-    ctx.font = "600 28px 'Onest', sans-serif";
-    ctx.fillStyle = "rgba(255, 252, 243, 0.74)";
-    ctx.fillText(metaSubtitle, 78, nextY + 46);
-    nextY += 56;
-  }
-
-  // 6. Readiness Jump Pill
-  if (readinessDelta > 0) {
-    const jumpText = `★  +${readinessDelta}% Readiness Jump (${preReadiness}% → ${postReadiness}%)`;
-    ctx.font = "800 28px 'Onest', sans-serif";
-    const jw = Math.min(W - 156, ctx.measureText(jumpText).width + 56);
-    const jy = nextY + 34;
-    ctx.fillStyle = "rgba(250, 176, 8, 0.14)";
-    ctx.strokeStyle = "rgba(250, 176, 8, 0.48)";
-    ctx.lineWidth = 2.5;
-    roundRect(ctx, 78, jy, jw, 60, 30);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#FAB008";
-    ctx.fillText(jumpText, 106, jy + 40);
-  }
-
-  // 7. Load & Draw Real 3D Q Mascot cleanly on the right (zero circle!)
   try {
     const qImg = await new Promise((resolve, reject) => {
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = `/images/q/384/${qPose}.webp`;
+      img.src = `/images/q/512/${qPose}.webp`;
     });
-    const maxW = 430;
-    const maxH = 470;
-    const scale = Math.min(maxW / qImg.width, maxH / qImg.height);
-    const dw = qImg.width * scale;
-    const dh = qImg.height * scale;
-    ctx.drawImage(qImg, W - 50 - dw, 118 + (maxH - dh) / 2, dw, dh);
+    const qSize = 296;
+    ctx.drawImage(qImg, cardX + cardW - qSize - 12, cardY - qSize + 48, qSize, qSize);
   } catch {}
 
-  // 8. Frosted Coach Note Box (word-wrapped)
-  const boxY = 676;
-  const boxH = 200;
-  ctx.fillStyle = "rgba(255, 252, 243, 0.09)";
-  ctx.strokeStyle = "rgba(255, 252, 243, 0.18)";
-  ctx.lineWidth = 2;
-  roundRect(ctx, 78, boxY, W - 156, boxH, 30);
+  // 3. Deep-Forest Hero Card
+  ctx.save();
+  ctx.shadowColor = "rgba(11, 70, 68, 0.24)";
+  ctx.shadowBlur = 54;
+  ctx.shadowOffsetY = 22;
+  roundRect(ctx, cardX, cardY, cardW, cardH, 52);
+  const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+  grad.addColorStop(0, "#0D4F4C");
+  grad.addColorStop(1, "#073331");
+  ctx.fillStyle = grad;
   ctx.fill();
-  ctx.stroke();
+  ctx.restore();
 
-  ctx.font = "500 32px 'Onest', sans-serif";
+  ctx.textAlign = "left";
+  const padX = cardX + 56;
+  ctx.font = "800 25px 'Onest', sans-serif";
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(eyebrow.slice(0, 44), padX, cardY + 86);
+
+  ctx.font = "800 144px 'Onest', sans-serif";
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(isTheory ? String(grade) : `${acc}%`, padX, cardY + 236);
+
+  if (!isTheory) {
+    const pillText = `GRADE ${grade}`;
+    ctx.font = "900 28px 'Onest', sans-serif";
+    const pw = ctx.measureText(pillText).width + 54;
+    ctx.fillStyle = "#FAB008";
+    roundRect(ctx, cardX + cardW - 56 - pw, cardY + 174, pw, 54, 27);
+    ctx.fill();
+    ctx.fillStyle = "#0B4644";
+    ctx.textAlign = "center";
+    ctx.fillText(pillText, cardX + cardW - 56 - pw / 2, cardY + 211);
+  }
+
+  ctx.textAlign = "left";
+  ctx.font = "700 36px 'Onest', sans-serif";
+  ctx.fillStyle = "#FFFCF3";
+  ctx.fillText(
+    isTheory ? `${score} / ${total} marks · ${acc}%` : `${score} of ${total} correct`,
+    padX,
+    cardY + 306
+  );
+
+  let nextY = cardY + 340;
+  if (metaSubtitle) {
+    ctx.font = "600 26px 'Onest', sans-serif";
+    ctx.fillStyle = "rgba(255, 252, 243, 0.74)";
+    ctx.fillText(metaSubtitle, padX, nextY + 20);
+    nextY += 42;
+  }
+
+  if (readinessDelta > 0) {
+    const jumpText = `+${readinessDelta}% Readiness Jump (${preReadiness}% → ${postReadiness}%)`;
+    ctx.font = "800 26px 'Onest', sans-serif";
+    const jw = Math.min(cardW - 112, ctx.measureText(jumpText).width + 52);
+    ctx.fillStyle = "rgba(250, 176, 8, 0.16)";
+    roundRect(ctx, padX, nextY + 18, jw, 54, 27);
+    ctx.fill();
+    ctx.fillStyle = "#FAB008";
+    ctx.fillText(jumpText, padX + 26, nextY + 54);
+    nextY += 86;
+  }
+
+  // Frosted Coach Note Box inside Hero Card
+  const boxY = Math.max(nextY + 26, cardY + 455);
+  const boxH = 176;
+  ctx.fillStyle = "rgba(255, 252, 243, 0.09)";
+  roundRect(ctx, padX, boxY, cardW - 112, boxH, 28);
+  ctx.fill();
+
+  ctx.font = "500 29px 'Onest', sans-serif";
   ctx.fillStyle = "rgba(255, 252, 243, 0.94)";
   const words = String(noteText).split(" ");
   let lineBuf = "";
-  let ly = boxY + 62;
+  let ly = boxY + 56;
   for (const w of words) {
     const test = lineBuf ? `${lineBuf} ${w}` : w;
-    if (ctx.measureText(test).width > W - 230 && lineBuf) {
-      ctx.fillText(lineBuf, 114, ly);
+    if (ctx.measureText(test).width > cardW - 176 && lineBuf) {
+      ctx.fillText(lineBuf, padX + 32, ly);
       lineBuf = w;
-      ly += 46;
-      if (ly > boxY + boxH - 28) break;
+      ly += 42;
+      if (ly > boxY + boxH - 24) break;
     } else {
       lineBuf = test;
     }
   }
-  if (lineBuf && ly <= boxY + boxH - 22) ctx.fillText(lineBuf, 114, ly);
-
-  // 9. Footer Brand Signature (CrediQ. + Name + crediq.com.ng)
-  ctx.font = "900 50px 'Onest', sans-serif";
-  ctx.fillStyle = "#FFFCF3";
-  ctx.fillText("CrediQ", 78, 986);
-  ctx.fillStyle = "#FAB008";
-  ctx.fillText(".", 78 + ctx.measureText("CrediQ").width, 986);
+  if (lineBuf && ly <= boxY + boxH - 20) ctx.fillText(lineBuf, padX + 32, ly);
 
   const safeName = String(username || "Scholar");
-  ctx.font = "700 32px 'Onest', sans-serif";
-  ctx.fillStyle = "#FFFCF3";
-  ctx.fillText(safeName, W - 78 - ctx.measureText(safeName).width, 954);
-
-  const domain = "crediq.com.ng";
   ctx.font = "700 28px 'Onest', sans-serif";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.85)";
+  ctx.fillText(safeName, padX, cardY + cardH - 46);
+
+  ctx.textAlign = "right";
+  ctx.font = "800 28px 'Onest', sans-serif";
   ctx.fillStyle = "#FAB008";
-  ctx.fillText(domain, W - 78 - ctx.measureText(domain).width, 992);
+  ctx.fillText("crediq.com.ng", cardX + cardW - 56, cardY + cardH - 46);
 
   canvas.toBlob(async (blob) => {
     if (!blob) return;
@@ -2937,62 +2960,67 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
   ];
 
   return (
-    <div className="modal-overlay" style={{position:"fixed",inset:0,zIndex:220,display:"flex",alignItems:"flex-end",background:"rgba(11,70,68,0.48)",backdropFilter:"blur(4px)"}}>
-      <div className="slide-up spring-in" style={{width:"100%",maxWidth:460,margin:"0 auto",background:"#FFFCF3",borderRadius:"26px 26px 0 0",padding:"24px 20px 30px",border:"2px solid #0B4644",borderBottom:"none",boxShadow:"0 -16px 44px rgba(11,70,68,0.28)",position:"relative",maxHeight:"92dvh",overflowY:"auto"}}>
-        <button onClick={onClose} style={{position:"absolute",top:16,right:16,width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid #E4E8E3",cursor:"pointer",color:"#0B4644",fontWeight:800}}>✕</button>
+    <div className="modal-overlay" style={{position:"fixed",inset:0,zIndex:220,display:"flex",alignItems:"flex-end",background:"rgba(6,24,22,0.56)",backdropFilter:"blur(6px)"}}>
+      <div className="slide-up spring-in" style={{width:"100%",maxWidth:460,margin:"0 auto",background:"#FFFCF3",borderRadius:"28px 28px 0 0",padding:"20px 20px 30px",border:"1px solid rgba(0,0,0,0.06)",borderBottom:"none",boxShadow:"0 -16px 44px rgba(0,0,0,0.22)",position:"relative",maxHeight:"92dvh",overflowY:"auto"}}>
+        <button onClick={onClose} style={{position:"absolute",top:16,right:16,width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid rgba(0,0,0,0.06)",boxShadow:"2px 4px 12px rgba(0,0,0,0.08)",cursor:"pointer",color:"#0B4644",fontWeight:800,zIndex:4}}>✕</button>
 
-        <div style={{textAlign:"center",marginBottom:14}}>
-          <div style={{fontSize:11.5,fontWeight:800,color:"#D99B00",letterSpacing:"0.07em",textTransform:"uppercase",marginBottom:4}}>
+        {/* Signature Perched Q + Speech Bubble Above CrediQ Pass Hero Card */}
+        <div className="cq-mascot-perch" style={{paddingRight:14,marginBottom:-14,marginTop:4}}>
+          <div className="cq-speech-bubble" style={{maxWidth:190,fontSize:13.5,padding:"9px 14px"}}>
+            <div>{isStuck ? "Keep your momentum" : "Full 30-day access,"}</div>
+            <div style={{fontWeight:800}}>{isStuck ? "going strong!" : "zero auto-debit."}</div>
+          </div>
+          <div className="cq-mascot-crop" style={{width:116,height:108}}>
+            <QMascotImage pose="proud" size={256} alt="Q presenting CrediQ Pass" />
+          </div>
+        </div>
+
+        {/* Deep-Forest CrediQ Pass Hero Card */}
+        <div className="cq-nbs-card" style={{padding:"20px 20px 18px",marginBottom:14}}>
+          <div style={{fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.07em",textTransform:"uppercase",marginBottom:6}}>
             {isStuck ? "DAILY FREE LIMIT REACHED" : "CREDIQ PASS"}
           </div>
-          <div style={{fontFamily:"'Onest',sans-serif",fontSize:25,fontWeight:800,color:"#0B4644",lineHeight:1.12}}>
+          <div style={{fontFamily:"'Onest',sans-serif",fontSize:23,fontWeight:800,color:"#FFFFFF",lineHeight:1.14,letterSpacing:"-0.02em",marginBottom:12}}>
             {isStuck ? "Keep your study momentum." : "Unlock everything on CrediQ."}
           </div>
-          <div style={{fontSize:13.5,color:"#56645E",marginTop:4,lineHeight:1.4}}>
-            Pay once for 30 days via Paystack — no auto-debit.
+
+          {/* Clean Exam Scope Toggle Inside Hero Card */}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",background:"rgba(255,252,243,0.1)",borderRadius:999,padding:4,marginBottom:14}}>
+            {[
+              { id: "single", label: "1 Exam · ₦790", sub: "JAMB or JUPEB" },
+              { id: "combo", label: "Dual · ₦890", sub: "JAMB + JUPEB" },
+            ].map((s)=>{
+              const on = scope === s.id;
+              return (
+                <button key={s.id} type="button" onClick={()=>setScope(s.id)}
+                  style={{
+                    border:"none",borderRadius:999,padding:"7px 10px",cursor:"pointer",
+                    background:on?"#FAB008":"transparent",
+                    color:on?"#0B4644":"#FFFCF3",
+                    fontFamily:"'Onest',sans-serif",
+                    transition:"all 150ms ease",
+                  }}>
+                  <div style={{fontSize:13,fontWeight:800}}>{s.label}</div>
+                  <div style={{fontSize:10.5,opacity:on?0.85:0.72}}>{s.sub}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8}}>
+            <div style={{display:"flex",alignItems:"baseline",gap:5}}>
+              <span style={{fontSize:38,fontWeight:800,color:"#FAB008",letterSpacing:"-0.03em",lineHeight:1}}>₦{priceNaira}</span>
+              <span style={{fontSize:13.5,fontWeight:600,color:"rgba(255,252,243,0.72)"}}>/ 30 days</span>
+            </div>
+            <span style={{fontSize:12,fontWeight:700,color:"#6EE7B7"}}>
+              ~₦{Math.round(priceNaira / 30)}/day · No auto-debit
+            </span>
           </div>
         </div>
 
-        {/* Clean Exam Scope Toggle: Single Exam (₦790) vs Dual (₦890) */}
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",background:"#E8EFEA",borderRadius:14,padding:4,marginBottom:14}}>
-          {[
-            { id: "single", label: "1 Exam · ₦790", sub: "JAMB or JUPEB" },
-            { id: "combo", label: "Dual · ₦890", sub: "JAMB + JUPEB" },
-          ].map((s)=>{
-            const on = scope === s.id;
-            return (
-              <button key={s.id} type="button" onClick={()=>setScope(s.id)}
-                style={{
-                  border:"none",borderRadius:11,padding:"8px 10px",cursor:"pointer",
-                  background:on?"#FFFFFF":"transparent",
-                  color:on?"#0B4644":"#56645E",
-                  boxShadow:on?"0 2px 8px rgba(11,70,68,0.08)":"none",
-                  fontFamily:"'Onest',sans-serif",
-                }}>
-                <div style={{fontSize:13.5,fontWeight:800}}>{s.label}</div>
-                <div style={{fontSize:11,opacity:0.8}}>{s.sub}</div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Single Unified Plan Card */}
-        <div style={{background:"#FFFDF6",border:"2.5px solid #FAB008",borderRadius:20,padding:"16px 18px 14px",marginBottom:14,textAlign:"center"}}>
-          <div style={{fontSize:11,fontWeight:800,color:"#B88100",letterSpacing:"0.06em",textTransform:"uppercase"}}>
-            CREDIQ PASS · {scope === "combo" ? "JAMB + JUPEB" : "SINGLE EXAM"}
-          </div>
-          <div style={{display:"flex",alignItems:"baseline",justifyContent:"center",gap:4,marginTop:4}}>
-            <span style={{fontSize:38,fontWeight:900,color:"#0B4644",letterSpacing:"-0.03em"}}>₦{priceNaira}</span>
-            <span style={{fontSize:14,fontWeight:700,color:"#56645E"}}>/ month</span>
-          </div>
-          <div style={{fontSize:12.5,fontWeight:700,color:"#16684A",marginTop:2}}>
-            Only ₦{Math.round(priceNaira / 30)}/day · 30 days full access
-          </div>
-        </div>
-
-        <div style={{background:"#FFFFFF",border:"1px solid #E4E8E3",borderRadius:16,padding:"14px 16px",marginBottom:14}}>
+        <div style={{background:"#FFFFFF",border:"1px solid rgba(0,0,0,0.04)",borderRadius:22,padding:"15px 17px",marginBottom:14,boxShadow:"2px 4px 12px rgba(0,0,0,0.08)"}}>
           {features.map((f,i,arr)=>(
-            <div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:i<arr.length-1?9:0}}>
+            <div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:i<arr.length-1?10:0}}>
               <CheckCircle size={15} color="#16684A" strokeWidth={2.4}/>
               <span style={{fontSize:13.5,fontWeight:600,color:"#0B4644",lineHeight:1.35}}>{f}</span>
             </div>
@@ -3001,27 +3029,15 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
 
         <button
           type="button"
-          className="btn-press"
+          className="cq-nbs-cta"
           onClick={()=>{
             track("payment_started",{uid:user?.uid,reason:reason||"generic",scope,priceNaira});
             onUpgrade&&onUpgrade({amountKobo,purpose});
           }}
-          style={{
-            width:"100%",
-            height:54,
-            border:"2px solid #0B4644",
-            borderRadius:16,
-            background:"#FAB008",
-            color:"#0B4644",
-            fontFamily:"'Onest',sans-serif",
-            fontSize:16.5,
-            fontWeight:800,
-            cursor:"pointer",
-            boxShadow:"0 8px 22px rgba(250,176,8,0.28)",
-            marginBottom:8,
-          }}
+          style={{marginBottom:8}}
         >
-          Pay ₦{priceNaira} via Paystack →
+          <span>Pay ₦{priceNaira} via Paystack</span>
+          <span>→</span>
         </button>
 
         <div style={{textAlign:"center",fontSize:11.5,color:"#64748B",marginBottom:8}}>
@@ -3092,7 +3108,7 @@ function ThemeBtn() {
 }
 function BtnPrimary({onClick,children,disabled,loading,style={}}) {
   return (
-    <button className="btn-press" onClick={onClick} disabled={disabled||loading} style={{width:"100%",height:54,padding:"0 20px",border:"none",borderRadius:16,background:(disabled||loading)?"#B8C4BE":"#0B4644",color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:16,fontWeight:800,cursor:(disabled||loading)?"not-allowed":"pointer",boxShadow:(disabled||loading)?"none":"0 6px 20px rgba(11,70,68,0.18)",...style}}>
+    <button className="btn-press" onClick={onClick} disabled={disabled||loading} style={{width:"100%",height:56,padding:"0 22px",border:"none",borderRadius:999,background:(disabled||loading)?"#B8C4BE":"#0B4644",color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:16,fontWeight:800,cursor:(disabled||loading)?"not-allowed":"pointer",boxShadow:(disabled||loading)?"none":"0 10px 24px rgba(11,70,68,0.16)",...style}}>
       {loading?"Please wait...":children}
     </button>
   );
@@ -9189,8 +9205,8 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
     <>
       {reportingQuestion&&<ReportModal question={reportingQuestion} user={user} onClose={()=>setReportingQuestion(null)}/>}
       {showShareModal&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(6,22,21,0.72)",backdropFilter:"blur(6px)",zIndex:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"20px",fontFamily:"'Onest',sans-serif"}} onClick={()=>setShowShareModal(false)}>
-          <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:400,background:"#FFFCF3",borderRadius:26,padding:16,border:"2px solid #0B4644",boxShadow:"0 24px 60px rgba(0,0,0,0.42)"}}>
+        <div style={{position:"fixed",inset:0,background:"rgba(6,22,21,0.68)",backdropFilter:"blur(7px)",zIndex:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"20px",fontFamily:"'Onest',sans-serif"}} onClick={()=>setShowShareModal(false)}>
+          <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:406,background:"#FFFCF3",borderRadius:28,padding:"18px 18px 16px",border:"1px solid rgba(0,0,0,0.06)",boxShadow:"0 24px 60px rgba(0,0,0,0.34)"}}>
             <div style={{width:"100%",marginBottom:14}}>
               <CrediQShareCard
                 grade={g}
@@ -9216,10 +9232,10 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
                 postReadiness,
                 coachNote:sortedWrongTopics[0]?.[0]?`Good effort showing up. Tightening ${sortedWrongTopics[0][0]} is your fastest jump from here.`:(isCelebration?copy.win:copy.push),
               });
-            }} style={{width:"100%",height:50,border:"1.5px solid #0B4644",borderRadius:14,background:"#FAB008",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:15,fontWeight:800,cursor:"pointer",marginBottom:8,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-              <MessageCircle size={16}/> Share Report Card
+            }} className="cq-nbs-cta" style={{height:52,marginBottom:8}}>
+              <MessageCircle size={16}/> <span>Share report card</span>
             </button>
-            <button onClick={()=>setShowShareModal(false)} style={{width:"100%",height:44,border:"1px solid #E4E8E3",borderRadius:12,background:"#FFFFFF",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,cursor:"pointer"}}>Close</button>
+            <button onClick={()=>setShowShareModal(false)} style={{width:"100%",height:44,border:"none",borderRadius:999,background:"transparent",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,cursor:"pointer"}}>Close</button>
           </div>
         </div>
       )}
@@ -9227,23 +9243,46 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
       <div className="screen-enter" style={{minHeight:"100dvh",background:"#FFFCF3",color:"#0B4644",padding:"20px 18px 48px",fontFamily:"'Onest',sans-serif"}}>
         <div style={{maxWidth:720,margin:"0 auto",width:"100%"}}>
           {/* Top bar */}
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
             <Logo size={21} onDark={false}/>
-            <button type="button" onClick={onHome} style={{background:"#FFFFFF",border:"1px solid #E4E8E3",borderRadius:999,padding:"7px 14px",fontSize:13,fontWeight:700,color:"#0B4644",cursor:"pointer"}}>
+            <button type="button" onClick={onHome} style={{background:"#FFFFFF",border:"1px solid rgba(0,0,0,0.05)",boxShadow:"2px 4px 12px rgba(0,0,0,0.08)",borderRadius:999,padding:"8px 16px",fontSize:13,fontWeight:700,color:"#0B4644",cursor:"pointer"}}>
               Done
             </button>
           </div>
 
-          {/* 3-Beat Duolingo-Choreographed Hero Score Card */}
+          {/* Signature CrediQ Perched Q + Speech Bubble Above Session Complete Hero Card */}
+          <div className="cq-mascot-perch" style={{paddingRight:10,marginBottom:-14}}>
+            <motion.div
+              initial={{opacity:0,scale:0.86,y:8}}
+              animate={{opacity:1,scale:1,y:0}}
+              transition={{delay:0.45,type:"spring",stiffness:380,damping:24}}
+              className="cq-speech-bubble"
+              style={{maxWidth:185,fontSize:14}}
+            >
+              <div>{pct>=70?"Exam-ready":pct>=50?"Solid climb,":"Good effort,"}</div>
+              <div style={{fontWeight:800}}>{pct>=70?"momentum!":pct>=50?"keep pushing!":"let's review."}</div>
+            </motion.div>
+            <motion.div
+              initial={{opacity:0,scale:0.72,y:16}}
+              animate={{opacity:1,scale:1,y:0}}
+              transition={{delay:0.25,type:"spring",stiffness:360,damping:20}}
+              className="cq-mascot-crop"
+            >
+              <QMascotImage pose={qPose} size={384} alt="Q reacting to your session"/>
+            </motion.div>
+          </div>
+
+          {/* 3-Beat Hero Score Card (.cq-nbs-card Signature DNA) */}
           <motion.div
             initial={{opacity:0,y:16,scale:0.98}}
             animate={{opacity:1,y:0,scale:1}}
             transition={{duration:0.42,ease:EASE}}
-            style={{background:"radial-gradient(circle at 85% 20%, rgba(250,176,8,0.16) 0%, rgba(11,70,68,0) 52%), linear-gradient(155deg, #07312F 0%, #0B4644 58%, #0E5651 100%)",borderRadius:28,padding:"24px 22px 22px",color:"#FFFFFF",marginBottom:16,boxShadow:"0 16px 38px rgba(11,70,68,0.22)"}}
+            className="cq-nbs-card"
+            style={{padding:"24px 23px 22px",color:"#FFFFFF",marginBottom:16}}
           >
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:14,marginBottom:16}}>
+            <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",gap:14,marginBottom:16}}>
               <div>
-                <div style={{fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.08em",marginBottom:8}}>
+                <div style={{fontSize:11.5,fontWeight:800,color:"#FAB008",letterSpacing:"0.08em",marginBottom:8}}>
                   <span>SESSION COMPLETE · {(subject==="Mixed"?"EXAM MOCK":subject).toUpperCase()}</span>
                 </div>
 
@@ -9251,31 +9290,21 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
                 <div style={{fontSize:58,fontWeight:800,color:"#FAB008",lineHeight:0.98,letterSpacing:"-0.035em"}}>
                   <AnimatedNumber value={pct} suffix="%" duration={1550} hapticTicks={true}/>
                 </div>
-
-                {/* BEAT 2 (1.45s): Grade Stamp + Correct Ratio Spring In */}
-                <motion.div
-                  initial={{opacity:0,y:8,scale:0.92}}
-                  animate={{opacity:1,y:0,scale:1}}
-                  transition={{delay:1.42,type:"spring",stiffness:420,damping:22}}
-                  style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:10}}
-                >
-                  <span style={{background:"#FAB008",color:"#0B4644",fontSize:12,fontWeight:900,padding:"3px 10px",borderRadius:999,letterSpacing:"0.04em"}}>
-                    GRADE {g}
-                  </span>
-                  <span style={{fontSize:14.5,fontWeight:700,color:"#FFFCF3"}}>
-                    {correct} of {total} correct
-                  </span>
-                </motion.div>
               </div>
 
-              {/* BEAT 2 (1.45s): Q Celebration / Reaction Mascot */}
+              {/* BEAT 2 (1.45s): Grade Stamp + Correct Ratio Spring In */}
               <motion.div
-                initial={{opacity:0,scale:0.68,rotate:-8}}
-                animate={{opacity:1,scale:1,rotate:0}}
-                transition={{delay:1.42,type:"spring",stiffness:380,damping:18}}
-                style={{width:104,height:104,flexShrink:0}}
+                initial={{opacity:0,y:8,scale:0.92}}
+                animate={{opacity:1,y:0,scale:1}}
+                transition={{delay:1.42,type:"spring",stiffness:420,damping:22}}
+                style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}
               >
-                <QMascotImage pose={qPose} size={256} alt="Q reacting to your session" style={{width:"100%",height:"100%",objectFit:"contain"}}/>
+                <span style={{background:"#FAB008",color:"#0B4644",fontSize:12,fontWeight:900,padding:"4px 12px",borderRadius:999,letterSpacing:"0.04em"}}>
+                  GRADE {g}
+                </span>
+                <span style={{fontSize:14.5,fontWeight:700,color:"#FFFCF3"}}>
+                  {correct} of {total} correct
+                </span>
               </motion.div>
             </div>
 
@@ -14054,23 +14083,16 @@ function StudyReminderPromptModal({ user, onClose, onEnabled, dark }) {
           type="button"
           disabled={busy}
           onClick={handleEnable}
-          className="btn-press"
+          className="cq-nbs-cta"
           style={{
-            width: "100%",
-            height: 48,
-            borderRadius: 14,
-            background: "#FAB008",
-            border: "1.5px solid #0B4644",
-            color: "#0B4644",
-            fontFamily: "'Onest',sans-serif",
-            fontSize: 14.5,
-            fontWeight: 800,
+            height: 50,
+            fontSize: 15,
             cursor: busy ? "wait" : "pointer",
             marginBottom: 8,
             opacity: busy ? 0.75 : 1,
           }}
         >
-          {busy ? "Activating Q Reminders..." : `Turn On ${formatWatHour(selectedHour)} Reminders`}
+          {busy ? "Activating Q reminders..." : `Turn on ${formatWatHour(selectedHour)} reminders`}
         </button>
 
         <button
@@ -14158,23 +14180,16 @@ function SubjectChangeFeeModal({ onPay, onClose, busy, dark }) {
           type="button"
           disabled={busy}
           onClick={onPay}
-          className="btn-press"
+          className="cq-nbs-cta"
           style={{
-            width: "100%",
-            height: 48,
-            borderRadius: 14,
-            background: "#FAB008",
-            border: "1.5px solid #0B4644",
-            color: "#0B4644",
-            fontFamily: "'Onest',sans-serif",
-            fontSize: 14.5,
-            fontWeight: 800,
+            height: 50,
+            fontSize: 15,
             cursor: busy ? "wait" : "pointer",
             marginBottom: 8,
             opacity: busy ? 0.75 : 1,
           }}
         >
-          {busy ? "Opening Paystack..." : "Pay ₦450 & Change Subjects"}
+          {busy ? "Opening Paystack..." : "Pay ₦450 & change subjects"}
         </button>
         <button
           type="button"
@@ -15849,6 +15864,7 @@ export default function App() {
           {screen==="setup"&&user&&(
             <TestsScreen
               user={user}
+              history={history}
               QB={QB}
               onStartExam={handleStartExam}
               onStartGuidedPractice={({subject:gSub})=>{

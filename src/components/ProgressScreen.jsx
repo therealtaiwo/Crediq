@@ -42,11 +42,14 @@ function getSessionWeight(sess) {
   return 0.55;
 }
 
-// Generates a crisp 1080x1920 vertical PNG readiness card for WhatsApp Status & X
+// Generates a crisp 1080x1920 vertical PNG readiness card matching the exact ProgressScreen UI (Q perched on top!)
 async function generateReadinessStatusCard({
   studentName = "",
   activeTrack = "JAMB",
   projectedLabel = "0 / 400",
+  targetLabel = "280+ Target",
+  nextStepLine = "Every fix lifts your projected score",
+  qQuote = "Every fix lifts\nyour score.",
   readinessPct = 0,
   subjectBreakdown = [],
   streakDays = 0,
@@ -58,27 +61,6 @@ async function generateReadinessStatusCard({
   canvas.height = H;
   const ctx = canvas.getContext("2d");
 
-  // 1. Midnight Forest gradient background
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#0B4644");
-  bg.addColorStop(0.55, "#062624");
-  bg.addColorStop(1, "#041918");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle ambient gold & emerald glows
-  const g1 = ctx.createRadialGradient(W * 0.82, H * 0.14, 20, W * 0.82, H * 0.14, 480);
-  g1.addColorStop(0, "rgba(250, 176, 8, 0.22)");
-  g1.addColorStop(1, "rgba(250, 176, 8, 0)");
-  ctx.fillStyle = g1;
-  ctx.fillRect(0, 0, W, H);
-
-  const g2 = ctx.createRadialGradient(W * 0.18, H * 0.78, 20, W * 0.18, H * 0.78, 520);
-  g2.addColorStop(0, "rgba(22, 163, 110, 0.20)");
-  g2.addColorStop(1, "rgba(22, 163, 110, 0)");
-  ctx.fillStyle = g2;
-  ctx.fillRect(0, 0, W, H);
-
   const roundRect = (x, y, w, h, r) => {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -89,155 +71,297 @@ async function generateReadinessStatusCard({
     ctx.closePath();
   };
 
-  // Outer golden frame
-  roundRect(48, 48, W - 96, H - 96, 48);
-  ctx.strokeStyle = "rgba(250, 176, 8, 0.35)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  // 2. Top Wordmark + Exam Track Badge
-  ctx.textAlign = "left";
-  ctx.font = "800 58px Onest, system-ui, sans-serif";
+  // 1. Signature CrediQ Warm Cream Canvas (#FFFCF3) + Subtle Sage Ambient Clouds
   ctx.fillStyle = "#FFFCF3";
-  ctx.fillText("CrediQ", 104, 158);
-  const wCrediQ = ctx.measureText("CrediQ").width;
-  ctx.fillStyle = "#FAB008";
-  ctx.fillText(".", 104 + wCrediQ, 158);
+  ctx.fillRect(0, 0, W, H);
 
-  const badgeText = activeTrack === "JUPEB" ? "JUPEB DIRECT ENTRY" : "JAMB UTME 2027";
-  ctx.font = "800 26px Onest, system-ui, sans-serif";
-  const bw = ctx.measureText(badgeText).width + 52;
-  roundRect(W - 104 - bw, 110, bw, 58, 29);
-  ctx.fillStyle = "rgba(250, 176, 8, 0.16)";
+  ctx.fillStyle = "rgba(22, 104, 74, 0.045)";
+  ctx.beginPath();
+  ctx.arc(W - 40, 380, 320, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "rgba(250, 176, 8, 0.55)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#FAB008";
-  ctx.textAlign = "center";
-  ctx.fillText(badgeText, W - 104 - bw / 2, 148);
 
-  // 3. Load Q Mascot (fail-safe)
+  ctx.fillStyle = "rgba(22, 104, 74, 0.038)";
+  ctx.beginPath();
+  ctx.arc(40, 1060, 300, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Top Header: Official CrediQ. Wordmark + Student Exam Context Pill
+  ctx.textAlign = "left";
+  ctx.font = "800 54px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#0B4644";
+  ctx.fillText("CrediQ", 84, 146);
+  const wBrand = ctx.measureText("CrediQ").width;
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(".", 84 + wBrand, 146);
+
+  const firstName = (studentName || "").trim().split(/\s+/)[0];
+  const headerPill =
+    streakDays > 0
+      ? `${activeTrack} · ${streakDays}d Streak`
+      : activeTrack === "JUPEB"
+      ? "JUPEB Direct Entry"
+      : "JAMB UTME";
+  ctx.font = "700 26px Onest, system-ui, sans-serif";
+  const hpW = ctx.measureText(headerPill).width + 54;
+  roundRect(W - 84 - hpW, 100, hpW, 58, 29);
+  ctx.fillStyle = "#E9EFEA";
+  ctx.fill();
+  ctx.fillStyle = "#0B4644";
+  ctx.textAlign = "center";
+  ctx.fillText(headerPill, W - 84 - hpW / 2, 138);
+
+  // 3. Q Mascot Perched on Top-Right + Crisp White Speech Bubble (Exact ProgressScreen Perch!)
+  const cardX = 72;
+  const cardY = 440;
+  const cardW = W - 144;
+  const cardH = 540;
+
+  // Speech bubble (Apple 8% black shadow!)
+  const speechLines = String(qQuote || "Every fix lifts\nyour score.").split("\n").slice(0, 2);
+  const bx = 250;
+  const by = 248;
+  const bwBox = 410;
+  const bhBox = 136;
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.08)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 8;
+  roundRect(bx, by, bwBox, bhBox, 34);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#DCE3DD";
+  ctx.stroke();
+
+  // Speech tail pointing toward Q
+  ctx.beginPath();
+  ctx.moveTo(bx + bwBox - 86, by + bhBox - 2);
+  ctx.lineTo(bx + bwBox - 46, by + bhBox + 28);
+  ctx.lineTo(bx + bwBox - 40, by + bhBox - 2);
+  ctx.closePath();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#0B4644";
+  ctx.font = "700 30px Onest, system-ui, sans-serif";
+  if (speechLines.length === 1) {
+    ctx.fillText(speechLines[0], bx + bwBox / 2, by + 78);
+  } else {
+    ctx.fillText(speechLines[0], bx + bwBox / 2, by + 58);
+    ctx.font = "800 31px Onest, system-ui, sans-serif";
+    ctx.fillText(speechLines[1], bx + bwBox / 2, by + 99);
+  }
+
+  // Perched Q Mascot on top-right edge of the Deep-Forest Hero Card
   try {
-    const img = await new Promise((resolve, reject) => {
+    const qImg = await new Promise((resolve, reject) => {
       const i = new Image();
       i.crossOrigin = "anonymous";
       i.onload = () => resolve(i);
       i.onerror = reject;
-      i.src = readinessPct >= 65 ? "/images/q/384/q-celebration.webp" : "/images/q/384/q-proud.webp";
+      i.src =
+        readinessPct >= 65
+          ? "/images/q/512/q-celebration.webp"
+          : "/images/q/512/q-proud.webp";
     });
-    ctx.drawImage(img, (W - 260) / 2, 224, 260, 260);
+    const qSize = 310;
+    ctx.drawImage(qImg, cardX + cardW - qSize - 14, cardY - qSize + 52, qSize, qSize);
   } catch (_) {}
 
-  // 4. Student Eyebrow + Giant Projected Score
-  const firstName = (studentName || "").trim().split(/\s+/)[0];
-  const eyebrow = firstName
-    ? `${firstName.toUpperCase()}'S PROJECTED ${activeTrack} SCORE`
-    : `MY PROJECTED ${activeTrack} SCORE`;
-  ctx.textAlign = "center";
-  ctx.font = "800 30px Onest, system-ui, sans-serif";
-  ctx.fillStyle = "rgba(255, 252, 243, 0.72)";
-  ctx.fillText(eyebrow, W / 2, 550);
-
-  ctx.font = "900 148px Onest, system-ui, sans-serif";
-  ctx.fillStyle = "#FAB008";
-  ctx.fillText(projectedLabel, W / 2, 705);
-
-  // Readiness Progress Bar
-  const barW = 760;
-  const barX = (W - barW) / 2;
-  const barY = 765;
-  roundRect(barX, barY, barW, 28, 14);
-  ctx.fillStyle = "rgba(255, 252, 243, 0.12)";
+  // 4. Exact Deep-Forest Projection Hero Card (#0D4F4C -> #073331)
+  ctx.save();
+  ctx.shadowColor = "rgba(11, 70, 68, 0.22)";
+  ctx.shadowBlur = 54;
+  ctx.shadowOffsetY = 22;
+  roundRect(cardX, cardY, cardW, cardH, 54);
+  const heroGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+  heroGrad.addColorStop(0, "#0D4F4C");
+  heroGrad.addColorStop(1, "#073331");
+  ctx.fillStyle = heroGrad;
   ctx.fill();
-  const clamped = Math.max(6, Math.min(100, Number(readinessPct) || 0));
-  roundRect(barX, barY, Math.round((barW * clamped) / 100), 28, 14);
-  const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-  fillGrad.addColorStop(0, "#16A36E");
-  fillGrad.addColorStop(1, "#FAB008");
-  ctx.fillStyle = fillGrad;
-  ctx.fill();
+  ctx.restore();
 
-  const metaLine =
-    streakDays > 0
-      ? `${readinessPct}% Exam Readiness  ·  ${streakDays}-Day Study Streak`
-      : `${readinessPct}% Exam Readiness`;
-  ctx.font = "700 34px Onest, system-ui, sans-serif";
-  ctx.fillStyle = "#FFFCF3";
-  ctx.fillText(metaLine, W / 2, 862);
+  // Subtle warm gold corner radiance inside hero card
+  ctx.save();
+  roundRect(cardX, cardY, cardW, cardH, 54);
+  ctx.clip();
+  const hGlow = ctx.createRadialGradient(
+    cardX + cardW - 70,
+    cardY + 60,
+    10,
+    cardX + cardW - 70,
+    cardY + 60,
+    380
+  );
+  hGlow.addColorStop(0, "rgba(250, 176, 8, 0.2)");
+  hGlow.addColorStop(1, "rgba(250, 176, 8, 0)");
+  ctx.fillStyle = hGlow;
+  ctx.fillRect(cardX, cardY, cardW, cardH);
+  ctx.restore();
 
-  // 5. Subject Standing Card (Cream surface)
-  const subs = (subjectBreakdown || []).slice(0, 4);
-  const cardX = 104;
-  const cardY = 940;
-  const cardW = W - 208;
-  const cardH = Math.max(360, 140 + subs.length * 98);
-  roundRect(cardX, cardY, cardW, cardH, 36);
-  ctx.fillStyle = "#FFFCF3";
-  ctx.fill();
-
+  // Eyebrow + Target Pill inside Hero Card
+  const padX = cardX + 54;
   ctx.textAlign = "left";
   ctx.font = "800 26px Onest, system-ui, sans-serif";
-  ctx.fillStyle = "#56645E";
-  ctx.fillText("SUBJECT STANDING", cardX + 46, cardY + 68);
+  ctx.fillStyle = "#FAB008";
+  const heroEyebrow = firstName
+    ? `${firstName.toUpperCase()} · ${activeTrack} PROJECTION`
+    : `${activeTrack} PROJECTION`;
+  ctx.fillText(heroEyebrow, padX, cardY + 82);
+
+  if (targetLabel) {
+    ctx.font = "800 24px Onest, system-ui, sans-serif";
+    const tw = ctx.measureText(targetLabel).width + 46;
+    const tx = cardX + cardW - 54 - tw;
+    roundRect(tx, cardY + 46, tw, 50, 25);
+    ctx.fillStyle = "rgba(250, 176, 8, 0.16)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(250, 176, 8, 0.42)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#FAB008";
+    ctx.textAlign = "center";
+    ctx.fillText(targetLabel, tx + tw / 2, cardY + 79);
+  }
+
+  // Split-Weight Sculptural Projected Score (Left) + Readiness % (Right)
+  ctx.textAlign = "left";
+  ctx.font = "500 27px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.72)";
+  ctx.fillText(activeTrack === "JAMB" ? "Projected UTME" : "Projected JUPEB", padX, cardY + 158);
+
+  const parts = String(projectedLabel || "— / 400").split("/");
+  const mainScore = (parts[0] || "—").trim();
+  const denom = parts[1] ? `/ ${parts[1].trim()}` : "";
+
+  ctx.font = "800 116px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(mainScore, padX, cardY + 272);
+  const mainW = ctx.measureText(mainScore).width;
+
+  if (denom) {
+    ctx.font = "700 46px Onest, system-ui, sans-serif";
+    ctx.fillStyle = "rgba(255, 252, 243, 0.56)";
+    ctx.fillText(denom, padX + mainW + 16, cardY + 272);
+  }
+
+  // Right: Readiness %
+  ctx.textAlign = "right";
+  ctx.font = "500 27px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "rgba(255, 252, 243, 0.72)";
+  ctx.fillText("Readiness", cardX + cardW - 54, cardY + 158);
+
+  ctx.font = "800 76px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(`${Math.max(0, Number(readinessPct) || 0)}%`, cardX + cardW - 54, cardY + 266);
+
+  // Sculptural Gold Score Meter inside Hero Card
+  const barX = padX;
+  const barY = cardY + 328;
+  const barW = cardW - 108;
+  roundRect(barX, barY, barW, 20, 10);
+  ctx.fillStyle = "rgba(255, 252, 243, 0.14)";
+  ctx.fill();
+
+  const numericMain = parseFloat(mainScore);
+  const maxScale = activeTrack === "JAMB" ? 400 : 16;
+  const meterPct = Number.isFinite(numericMain)
+    ? Math.max(8, Math.min(100, Math.round((numericMain / maxScale) * 100)))
+    : Math.max(8, Math.min(100, Number(readinessPct) || 8));
+
+  roundRect(barX, barY, Math.round((barW * meterPct) / 100), 20, 10);
+  const mGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+  mGrad.addColorStop(0, "#FAB008");
+  mGrad.addColorStop(1, "#FFE082");
+  ctx.fillStyle = mGrad;
+  ctx.fill();
+
+  // Milestone Glass Pill inside Hero Card
+  roundRect(padX, cardY + 388, barW, 92, 28);
+  ctx.fillStyle = "rgba(255, 252, 243, 0.09)";
+  ctx.fill();
+  ctx.textAlign = "left";
+  ctx.font = "700 29px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(String(nextStepLine || "Building exam readiness daily").slice(0, 48), padX + 32, cardY + 445);
+
+  // 5. Floating White Bento Card: Subject Breakdown (Apple 8% Black Shadow!)
+  const subs = (subjectBreakdown || []).slice(0, 4);
+  const subCardY = cardY + cardH + 46;
+  const subCardH = Math.max(380, 130 + subs.length * 116);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.08)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 8;
+  roundRect(cardX, subCardY, cardW, subCardH, 48);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.restore();
+
+  ctx.textAlign = "left";
+  ctx.font = "800 34px Onest, system-ui, sans-serif";
+  ctx.fillStyle = "#0B4644";
+  ctx.fillText("Subject breakdown", padX, subCardY + 76);
 
   ctx.textAlign = "right";
+  ctx.font = "700 24px Onest, system-ui, sans-serif";
   ctx.fillStyle = "#16684A";
-  ctx.fillText("TRACKED BY Q", cardX + cardW - 46, cardY + 68);
-
-  ctx.strokeStyle = "#E4E8E3";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cardX + 46, cardY + 96);
-  ctx.lineTo(cardX + cardW - 46, cardY + 96);
-  ctx.stroke();
+  ctx.fillText("Tracked by Q", cardX + cardW - 54, subCardY + 76);
 
   subs.forEach((s, idx) => {
-    const rowY = cardY + 162 + idx * 96;
+    const ry = subCardY + 132 + idx * 112;
+    roundRect(cardX + 38, ry - 36, cardW - 76, 94, 26);
+    ctx.fillStyle = "#F7F9F7";
+    ctx.fill();
+
     ctx.textAlign = "left";
-    ctx.font = "800 36px Onest, system-ui, sans-serif";
+    ctx.font = "800 31px Onest, system-ui, sans-serif";
     ctx.fillStyle = "#0B4644";
-    ctx.fillText(String(s.subject || "").slice(0, 22), cardX + 46, rowY);
+    ctx.fillText(String(s.subject || "").slice(0, 22), cardX + 68, ry + 6);
 
-    const scoreTxt =
-      s.accuracy !== null && s.accuracy !== undefined
-        ? activeTrack === "JUPEB" && s.gradeInfo
-          ? `Grade ${s.gradeInfo.grade} (${s.gradeInfo.points} pts)`
-          : `${s.accuracy}%`
-        : "Starting";
+    const hasSubAcc = s.accuracy !== null && s.accuracy !== undefined;
+    const scoreTxt = hasSubAcc
+      ? activeTrack === "JUPEB" && s.gradeInfo
+        ? `Grade ${s.gradeInfo.grade} · ${s.gradeInfo.points} pts`
+        : `${s.accuracy}%`
+      : "Starting";
+
     ctx.textAlign = "right";
-    ctx.font = "800 36px Onest, system-ui, sans-serif";
-    ctx.fillStyle = s.accuracy >= 65 ? "#16684A" : "#B45309";
-    ctx.fillText(scoreTxt, cardX + cardW - 46, rowY);
+    ctx.font = "800 31px Onest, system-ui, sans-serif";
+    ctx.fillStyle = hasSubAcc && s.accuracy >= 65 ? "#16684A" : "#0B4644";
+    ctx.fillText(scoreTxt, cardX + cardW - 68, ry + 6);
 
-    if (idx < subs.length - 1) {
-      ctx.strokeStyle = "#EEF2EE";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cardX + 46, rowY + 32);
-      ctx.lineTo(cardX + cardW - 46, rowY + 32);
-      ctx.stroke();
+    // Slim Subject Progress Bar inside row
+    const sBarX = cardX + 68;
+    const sBarY = ry + 26;
+    const sBarW = cardW - 136;
+    roundRect(sBarX, sBarY, sBarW, 10, 5);
+    ctx.fillStyle = "#E4EBE6";
+    ctx.fill();
+
+    if (hasSubAcc) {
+      const sp = Math.max(8, Math.min(100, Number(s.accuracy) || 0));
+      roundRect(sBarX, sBarY, Math.round((sBarW * sp) / 100), 10, 5);
+      ctx.fillStyle = s.subject === "Use of English" ? "#FAB008" : "#16684A";
+      ctx.fill();
     }
   });
 
-  // 6. Bottom Viral CTA Footer
-  const ctaY = 1580;
-  roundRect(140, ctaY, W - 280, 114, 57);
-  ctx.fillStyle = "#FAB008";
+  // 6. Clean Confident Bottom Pill Signature
+  const footerY = Math.min(1730, subCardY + subCardH + 64);
+  roundRect(150, footerY, W - 300, 96, 48);
+  ctx.fillStyle = "#0B4644";
   ctx.fill();
 
   ctx.textAlign = "center";
-  ctx.font = "900 40px Onest, system-ui, sans-serif";
-  ctx.fillStyle = "#062E22";
-  ctx.fillText("Check your projected score free", W / 2, ctaY + 71);
-
-  ctx.font = "900 54px Onest, system-ui, sans-serif";
+  ctx.font = "800 34px Onest, system-ui, sans-serif";
   ctx.fillStyle = "#FFFCF3";
-  ctx.fillText("crediq.com.ng", W / 2, 1775);
-
-  ctx.font = "600 28px Onest, system-ui, sans-serif";
-  ctx.fillStyle = "rgba(255, 252, 243, 0.68)";
-  ctx.fillText("Free daily  ·  No download  ·  JAMB UTME & JUPEB", W / 2, 1828);
+  ctx.fillText("crediq.com.ng  ·  JAMB & JUPEB", W / 2, footerY + 60);
 
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
 }
@@ -263,7 +387,7 @@ function PreExamReportCardModal({
       : "Scholar";
 
   const targetSchool = user?.targetUniversity || "Top University";
-  const shareText = `My ${activeTrack} 2026 Pre-Exam Report Card on CrediQ:\n• Projected Score: ${readinessSummary.projectedLabel}\n• Readiness: ${readinessSummary.readinessPct}%\n• Questions Conquered: ${microSignals.totalQuestions}\n• Topics Turned Green: ${microSignals.totalMastered}\nCheck yours on crediq.org`;
+  const shareText = `My ${activeTrack} Pre-Exam Report Card on CrediQ:\n• Projected Score: ${readinessSummary.projectedLabel}\n• Readiness: ${readinessSummary.readinessPct}%\n• Questions Practised: ${microSignals.totalQuestions}\n• Topics Mastered: ${microSignals.totalMastered}\nCheck yours on https://crediq.com.ng`;
 
   const handleShare = async () => {
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -355,15 +479,28 @@ function PreExamReportCardModal({
           style={{
             width: "100%",
             maxWidth: "420px",
-            background: "linear-gradient(165deg, #0B4644 0%, #07312F 100%)",
-            border: "2px solid #FAB008",
-            borderRadius: "28px",
-            padding: "24px 22px 22px",
-            color: "#FFFFFF",
-            boxShadow: "0 28px 64px rgba(0, 0, 0, 0.48)",
             position: "relative",
           }}
         >
+          {/* Perched Q + Speech Bubble Above Report Card (Unified CrediQ Signature!) */}
+          <div className="cq-mascot-perch" style={{ paddingRight: "8px", marginBottom: "-14px" }}>
+            <div className="cq-speech-bubble" style={{ maxWidth: "185px", fontSize: "14px" }}>
+              <div>Exam week</div>
+              <div style={{ fontWeight: 800 }}>ready, {studentName}.</div>
+            </div>
+            <div className="cq-mascot-crop">
+              <QMascotImage pose="celebration" size={384} alt="Q presenting your report card" />
+            </div>
+          </div>
+
+          <div
+            className="cq-nbs-card"
+            style={{
+              padding: "24px 22px 22px",
+              color: "#FFFFFF",
+              position: "relative",
+            }}
+          >
           {/* Top Story Bars + Close */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "18px" }}>
             {slides.map((_, idx) => (
@@ -537,11 +674,11 @@ function PreExamReportCardModal({
                 type="button"
                 onClick={() => setSlideIdx((i) => i - 1)}
                 style={{
-                  height: "50px",
-                  padding: "0 18px",
-                  borderRadius: "14px",
-                  border: "1.5px solid rgba(255,252,243,0.28)",
-                  background: "transparent",
+                  height: "52px",
+                  padding: "0 20px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(255,252,243,0.24)",
+                  background: "rgba(255,252,243,0.08)",
                   color: "#FFFFFF",
                   fontSize: "14px",
                   fontWeight: 800,
@@ -555,21 +692,8 @@ function PreExamReportCardModal({
               <button
                 type="button"
                 onClick={() => setSlideIdx((i) => i + 1)}
-                style={{
-                  flex: 1,
-                  height: "50px",
-                  borderRadius: "14px",
-                  border: "none",
-                  background: "#FAB008",
-                  color: "#0B4644",
-                  fontSize: "15px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
-                }}
+                className="cq-nbs-cta"
+                style={{ flex: 1, height: "52px" }}
               >
                 <span>Next</span>
                 <ArrowRightBoldIcon size={17} />
@@ -578,21 +702,13 @@ function PreExamReportCardModal({
               <button
                 type="button"
                 onClick={handleShare}
-                style={{
-                  flex: 1,
-                  height: "50px",
-                  borderRadius: "14px",
-                  border: "none",
-                  background: "#FAB008",
-                  color: "#0B4644",
-                  fontSize: "15px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
+                className="cq-nbs-cta"
+                style={{ flex: 1, height: "52px" }}
               >
-                {copied ? "Copied Report Card ✓" : "Share My Report Card →"}
+                {copied ? "Copied report card ✓" : "Share report card →"}
               </button>
             )}
+          </div>
           </div>
         </motion.div>
       </motion.div>
@@ -1002,6 +1118,9 @@ export default function ProgressScreen({
         studentName: user?.name || "",
         activeTrack,
         projectedLabel: readinessSummary.projectedLabel,
+        targetLabel: readinessSummary.targetLabel,
+        nextStepLine: readinessSummary.nextStepLine,
+        qQuote: readinessSummary.qQuote,
         readinessPct: readinessSummary.hasData ? readinessSummary.readinessPct : 0,
         subjectBreakdown,
         streakDays,

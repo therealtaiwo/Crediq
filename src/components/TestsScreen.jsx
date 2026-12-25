@@ -10,14 +10,16 @@ import {
 import { getCurriculumForSubject } from "../data/studyCurriculum";
 import { getFreshPracticeQuestions } from "../data/freshPracticeBank";
 import { getDaysUntilExam } from "../config/examConfig";
+import { filterHistoryForTrack } from "../services/supabaseBridge";
 import { ExamDeskBriefLoader } from "./MotionPrimitives";
 
-// ─── FOUR STUDENT-FACING MODES (Natural Student Copy, Custom Brand SVG Icons) ─
+// ─── FOUR STUDENT-FACING MODES (Natural Student Copy, Gamified Score Impact) ─
 const TEST_MODES = [
   {
     id: "guided",
     title: "Guided Practice",
     badge: "Learn as you go",
+    impact: "Topic Mastery",
     desc: "Practise questions with step-by-step hints and clear explanations whenever you need help.",
     defaultCount: 15,
     defaultTimed: false,
@@ -26,6 +28,7 @@ const TEST_MODES = [
     id: "test",
     title: "Standard Test",
     badge: "30 Questions",
+    impact: "+Score Boost",
     desc: "Check what you know on your own in a focused 30-question timed test.",
     defaultCount: 30,
     defaultTimed: true,
@@ -35,7 +38,8 @@ const TEST_MODES = [
     id: "mock",
     title: "Exam Mock",
     badge: "Full Exam Timing",
-    desc: "Experience real exam-day timing and structure, then review your full score breakdown.",
+    impact: "Max Score Weight",
+    desc: "Experience real exam-day timing and structure, then watch your projected score update live.",
     defaultCount: 50,
     defaultTimed: true,
   },
@@ -43,6 +47,7 @@ const TEST_MODES = [
     id: "custom",
     title: "Custom Practice",
     badge: "Your Rules",
+    impact: "Targeted Fix",
     desc: "Pick a specific topic, choose how many questions you want, and set your own timer.",
     defaultCount: 20,
     defaultTimed: true,
@@ -58,6 +63,7 @@ function extractQuestionsForSubject(QB, subject) {
 
 export default function TestsScreen({
   user,
+  history = [],
   QB = {},
   onStartExam,
   onStartGuidedPractice,
@@ -117,6 +123,25 @@ export default function TestsScreen({
     () => getCurriculumForSubject(activeTrack, selectedSubject),
     [activeTrack, selectedSubject]
   );
+
+  // Per-subject live mastery % for Gamified Subject Bento Tiles inside Tests
+  const testSubjectAccMap = useMemo(() => {
+    const trackHist = filterHistoryForTrack(history, activeTrack).filter(
+      (h) => h.subject && h.mode !== "Theory"
+    );
+    const map = {};
+    for (const sub of trackSubjects) {
+      const subSess = trackHist.filter((h) => h.subject === sub);
+      if (subSess.length > 0) {
+        const recent = subSess.slice(-6);
+        const avg = Math.round(
+          recent.reduce((sum, s) => sum + (Number(s.pct) || 0), 0) / recent.length
+        );
+        map[sub] = { accuracy: avg, sessions: subSess.length };
+      }
+    }
+    return map;
+  }, [history, activeTrack, trackSubjects]);
 
   const qbHasData = Object.keys(QB).length > 0;
 
@@ -504,26 +529,40 @@ export default function TestsScreen({
           </div>
         )}
 
-        {/* 4. Mode Cards (Objective) or Clean Theory Card (Theory) */}
+        {/* 4. Signature Perched Q + Gamified Mode Cards (Objective) or Theory Card */}
         {paperFormat === "objective" ? (
           <section data-tour="tests-modes" style={{ marginBottom: "22px" }}>
-            <h2
-              className="cq-section-title"
-              style={{ fontSize: "20px", marginBottom: "4px" }}
-            >
-              Choose how to practise
-            </h2>
-            <p
-              style={{
-                fontSize: "13.5px",
-                color: "#56645E",
-                marginBottom: "14px",
-                lineHeight: 1.4,
-              }}
-            >
-              Every test updates your projected{" "}
-              {activeTrack === "JUPEB" ? "JUPEB score out of 16" : "JAMB score out of 400"} and spots weak topics.
-            </p>
+            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "10px", marginBottom: "14px" }}>
+              <div>
+                <h2
+                  className="cq-section-title"
+                  style={{ fontSize: "21px", marginBottom: "4px" }}
+                >
+                  Choose your arena
+                </h2>
+                <p
+                  style={{
+                    fontSize: "13.5px",
+                    color: "#56645E",
+                    margin: 0,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Every session updates your projected{" "}
+                  {activeTrack === "JUPEB" ? "/16 score." : "/400 score."}
+                </p>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                <div className="cq-speech-bubble" style={{ marginBottom: "4px", maxWidth: "142px", fontSize: "12.5px", padding: "8px 12px" }}>
+                  <div>Ready to lift</div>
+                  <div style={{ fontWeight: 800 }}>your score?</div>
+                </div>
+                <div style={{ width: "76px", height: "76px", flexShrink: 0 }}>
+                  <QMascotImage pose="proud" size={256} alt="Q coaching your test" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                </div>
+              </div>
+            </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               {TEST_MODES.map((m) => {
@@ -533,11 +572,11 @@ export default function TestsScreen({
                     key={m.id}
                     type="button"
                     onClick={() => setSelectedMode(m.id)}
-                    className="btn-press"
+                    className="btn-press cq-apple-card-interactive"
                     style={{
                       width: "100%",
                       background: "#FFFFFF",
-                      border: isSelected ? "1.5px solid #083A38" : "1px solid rgba(11, 70, 68, 0.07)",
+                      border: isSelected ? "2px solid #0B4644" : "1px solid rgba(0, 0, 0, 0.04)",
                       borderRadius: "24px",
                       padding: "17px 18px",
                       textAlign: "left",
@@ -547,7 +586,7 @@ export default function TestsScreen({
                       justifyContent: "space-between",
                       gap: "14px",
                       boxShadow: isSelected
-                        ? "0 14px 30px rgba(8, 58, 56, 0.09)"
+                        ? "0 14px 30px rgba(8, 58, 56, 0.11)"
                         : "var(--cq-shadow-card)",
                       transition: "all 150ms ease",
                     }}
@@ -560,8 +599,8 @@ export default function TestsScreen({
                           display: "flex",
                           alignItems: "center",
                           flexWrap: "wrap",
-                          gap: "8px",
-                          marginBottom: "4px",
+                          gap: "7px",
+                          marginBottom: "5px",
                         }}
                       >
                         <span
@@ -576,17 +615,30 @@ export default function TestsScreen({
                         </span>
                         <span
                           style={{
-                            background: isSelected ? "#083A38" : "#FAF7F0",
-                            color: isSelected ? "#FAB008" : "#5C5A54",
-                            border: isSelected ? "none" : "1px solid #ECE7DB",
+                            background: isSelected ? "#083A38" : "#F3F5F2",
+                            color: isSelected ? "#FAB008" : "#56645E",
                             borderRadius: "999px",
                             padding: "2px 10px",
                             fontSize: "11px",
-                            fontWeight: 700,
+                            fontWeight: 800,
                           }}
                         >
                           {m.badge}
                         </span>
+                        {m.impact && (
+                          <span
+                            style={{
+                              background: "#E6F4EC",
+                              color: "#16684A",
+                              borderRadius: "999px",
+                              padding: "2px 9px",
+                              fontSize: "11px",
+                              fontWeight: 800,
+                            }}
+                          >
+                            {m.impact}
+                          </span>
+                        )}
                       </div>
                       <p
                         style={{
@@ -600,14 +652,15 @@ export default function TestsScreen({
                       </p>
                     </div>
 
-                    {/* Minimalist Editorial Selection Dot */}
+                    {/* Spring-Popping Selection Check */}
                     <span
+                      className={isSelected ? "cq-check-pop" : ""}
                       style={{
-                        width: "24px",
-                        height: "24px",
+                        width: "25px",
+                        height: "25px",
                         borderRadius: "50%",
-                        background: isSelected ? "#083A38" : "transparent",
-                        border: isSelected ? "none" : "1.5px solid #D6D0C2",
+                        background: isSelected ? "#16684A" : "transparent",
+                        border: isSelected ? "none" : "1.5px solid #CFD8D3",
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -619,7 +672,7 @@ export default function TestsScreen({
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                           <path
                             d="M5 12.5L10 17.5L19.5 7.5"
-                            stroke="#FAB008"
+                            stroke="#FFFFFF"
                             strokeWidth="2.8"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -633,66 +686,27 @@ export default function TestsScreen({
             </div>
           </section>
         ) : (
-          <section
-            style={{
-              background: "#062B29",
-              borderRadius: "22px",
-              padding: "20px",
-              color: "#FAF7F0",
-              marginBottom: "20px",
-              boxShadow: "0 16px 32px rgba(6, 43, 41, 0.16)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-                marginBottom: "8px",
-              }}
-            >
-              <div style={{ width: "56px", height: "56px", flexShrink: 0 }}>
-                <QMascotImage
-                  pose="attentive"
-                  size={256}
-                  alt="Q theory guide"
-                  style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                />
+          <section className="cq-nbs-stage" style={{ marginBottom: "20px" }}>
+            <div className="cq-mascot-perch" style={{ paddingRight: "8px", marginBottom: "-14px" }}>
+              <div className="cq-speech-bubble" style={{ maxWidth: "185px", fontSize: "13.5px" }}>
+                <div>Let’s sharpen your</div>
+                <div style={{ fontWeight: 800 }}>written theory.</div>
               </div>
-              <div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 800,
-                    color: "#FAB008",
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  WRITTEN PRACTICE
-                </div>
-                <h3
-                  style={{
-                    fontSize: "21px",
-                    fontWeight: 800,
-                    color: "#FAF7F0",
-                    lineHeight: 1.15,
-                  }}
-                >
-                  Theory Questions
-                </h3>
+              <div className="cq-mascot-crop" style={{ width: "112px", height: "104px" }}>
+                <QMascotImage pose="attentive" size={256} alt="Q theory guide" />
               </div>
             </div>
-            <p
-              style={{
-                fontSize: "13.5px",
-                color: "rgba(250, 247, 240, 0.84)",
-                lineHeight: 1.46,
-                margin: 0,
-              }}
-            >
-              Practise real JUPEB essay and structured questions, see where you earn or lose marks, and get step-by-step feedback from Q.
-            </p>
+            <div className="cq-nbs-card" style={{ padding: "22px 20px" }}>
+              <div className="cq-nbs-eyebrow" style={{ marginBottom: "6px" }}>
+                <span>WRITTEN PRACTICE · PAPER II</span>
+              </div>
+              <h3 className="cq-nbs-title" style={{ fontSize: "24px", marginBottom: "8px" }}>
+                Theory Questions
+              </h3>
+              <p className="cq-nbs-desc" style={{ marginBottom: 0, fontSize: "14px" }}>
+                Practise real JUPEB essay and structured questions, see where you earn or lose marks, and get step-by-step rubric feedback from Q.
+              </p>
+            </div>
           </section>
         )}
 
@@ -798,6 +812,9 @@ export default function TestsScreen({
               <div className="cq-subjects-grid" style={{ gap: "10px" }}>
                 {trackSubjects.map((sub) => {
                   const isSel = selectedSubject === sub;
+                  const subStat = testSubjectAccMap[sub];
+                  const hasAcc = Boolean(subStat && typeof subStat.accuracy === "number");
+                  const barPct = hasAcc ? Math.max(10, Math.min(100, subStat.accuracy)) : 0;
                   return (
                     <button
                       key={sub}
@@ -806,34 +823,50 @@ export default function TestsScreen({
                         setSelectedSubject(sub);
                         setSelectedTopic("all");
                       }}
-                      className="cq-subject-card"
+                      className="cq-subject-card cq-subject-bento"
                       style={{
-                        background: isSel ? "#FFFFFF" : "#FAF7F0",
-                        border: isSel ? "1.5px solid #083A38" : "1px solid #ECE7DB",
-                        boxShadow: isSel ? "0 6px 16px rgba(8, 58, 56, 0.08)" : "none",
-                        padding: "12px 10px",
-                        gap: "8px",
-                        minHeight: "66px",
+                        background: isSel ? "#FFFFFF" : "#FAF9F4",
+                        border: isSel ? "2px solid #16684A" : "1px solid rgba(0, 0, 0, 0.04)",
+                        boxShadow: isSel
+                          ? "0 10px 24px rgba(22, 104, 74, 0.12)"
+                          : "var(--cq-shadow-card)",
+                        padding: "13px 13px 12px",
+                        gap: "10px",
+                        minHeight: "104px",
                         overflow: "hidden",
                         minWidth: 0,
                       }}
                     >
-                      <div style={{ transform: "scale(0.84)", transformOrigin: "left center", marginRight: "-6px", flexShrink: 0 }}>
-                        <SubjectIconBadge subject={sub} />
+                      <div className="cq-subject-bento-top">
+                        <div style={{ transform: "scale(0.88)", transformOrigin: "left top", flexShrink: 0 }}>
+                          <SubjectIconBadge subject={sub} />
+                        </div>
+                        <span className={`cq-subject-bento-stat${hasAcc ? "" : " is-new"}`}>
+                          {hasAcc ? `${subStat.accuracy}%` : isSel ? "Active" : "New"}
+                        </span>
                       </div>
-                      <span
-                        className="cq-subject-name"
-                        style={{
-                          color: "#083A38",
-                          fontSize: "clamp(11.5px, 3.1vw, 14px)",
-                          lineHeight: 1.2,
-                          minWidth: 0,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                        }}
-                      >
-                        {sub}
-                      </span>
+
+                      <div style={{ width: "100%", minWidth: 0 }}>
+                        <div
+                          className="cq-subject-name"
+                          style={{
+                            color: "#083A38",
+                            fontSize: "clamp(12.5px, 3.2vw, 14.5px)",
+                            fontWeight: 800,
+                            lineHeight: 1.2,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {sub}
+                        </div>
+                        <div className="cq-subject-bento-track" aria-hidden="true">
+                          <div
+                            className="cq-subject-bento-fill"
+                            style={{ width: `${barPct}%` }}
+                          />
+                        </div>
+                      </div>
                     </button>
                   );
                 })}

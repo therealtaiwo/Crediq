@@ -1,42 +1,42 @@
 import React, { useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { QMascotImage } from "./CrediQIcons";
+import { QMascotImage, GoldStarIcon, ArrowRightBoldIcon } from "./CrediQIcons";
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
-const CONFETTI_COLORS = ["#FAB008", "#18A974", "#FFFDF6", "#F59E0B", "#34D399"];
+const CONFETTI_COLORS = ["#FAB008", "#16A36E", "#FFFDF6", "#FFE082", "#34D399"];
 
 const CELEBRATION_COPY = {
   pro_upgrade: {
     eyebrow: "CREDIQ PASS UNLOCKED",
-    title: "You're on CrediQ Pass.",
-    body: "Unlimited Q explanations, full study chapters, timed mocks, and theory marking are all open for the next 30 days.",
+    speech: "Welcome to\nCrediQ Pass!",
+    title: "Full access unlocked.",
+    body: "Unlimited Q explanations, study chapters, timed mocks, and theory marking are all open for the next 30 days.",
     cta: "Start studying",
     pose: "celebration",
-    accent: "#FAB008",
   },
   pro_renewal: {
     eyebrow: "PASS RENEWED",
-    title: "Another 30 days locked in.",
-    body: "Glad you're staying consistent. Your CrediQ Pass has been extended and Q is ready for your next stretch.",
+    speech: "30 more days\nlocked in!",
+    title: "Consistency wins.",
+    body: "Your CrediQ Pass has been extended for another 30 days. Let's keep watching your projected score climb.",
     cta: "Keep going",
     pose: "proud",
-    accent: "#18A974",
   },
   streak_milestone: {
-    eyebrow: "CONSISTENCY MILESTONE",
+    eyebrow: "STREAK MILESTONE",
+    speech: "Momentum looks\ngood on you!",
     title: "You kept the streak alive.",
-    body: "Showing up day after day is how strong JAMB and JUPEB scores are built. Q is right here with you.",
+    body: "Showing up day after day is how top JAMB and JUPEB scores are built. Q is right here with you.",
     cta: "Keep the momentum",
     pose: "celebration",
-    accent: "#FAB008",
   },
   first_win: {
-    eyebrow: "FIRST SESSION DONE",
-    title: "First session in the bag.",
-    body: "Now Q can see how you performed and point you to the exact topic that will lift your score next.",
+    eyebrow: "FIRST SESSION COMPLETE",
+    speech: "Session one\nin the bag!",
+    title: "Your score tracker is live.",
+    body: "Now Q can spot weak topics early and point you to the single move that lifts your projected score fastest.",
     cta: "See my next move",
     pose: "proud",
-    accent: "#18A974",
   },
 };
 
@@ -56,28 +56,31 @@ function fmtExpiry(iso) {
 export default function QCelebrationModal({ celebration, onClose }) {
   const particles = useMemo(
     () =>
-      Array.from({ length: 24 }).map((_, i) => {
-        const angle = (Math.PI * 2 * i) / 24 + (i % 3) * 0.14;
-        const dist = 95 + (i % 4) * 32;
+      Array.from({ length: 22 }).map((_, i) => {
+        const angle = (Math.PI * 2 * i) / 22 + (i % 3) * 0.14;
+        const dist = 85 + (i % 4) * 30;
         return {
           id: i,
           x: Math.cos(angle) * dist,
-          y: Math.sin(angle) * dist - 28,
-          rotate: (i % 2 === 0 ? 1 : -1) * (120 + (i % 5) * 45),
+          y: Math.sin(angle) * dist - 22,
+          rotate: (i % 2 === 0 ? 1 : -1) * (110 + (i % 5) * 40),
           color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-          w: i % 3 === 0 ? 10 : 7,
-          h: i % 3 === 0 ? 5 : 7,
+          w: i % 3 === 0 ? 9 : 6,
+          h: i % 3 === 0 ? 5 : 6,
           delay: (i % 6) * 0.03,
         };
       }),
     []
   );
 
-  const preset = celebration ? CELEBRATION_COPY[celebration.type] || CELEBRATION_COPY.pro_upgrade : null;
+  const preset = celebration
+    ? CELEBRATION_COPY[celebration.type] || CELEBRATION_COPY.pro_upgrade
+    : null;
   const title = celebration?.title || preset?.title;
   const body = celebration?.body || preset?.body;
   const eyebrow = celebration?.eyebrow || preset?.eyebrow;
   const cta = celebration?.cta || preset?.cta || "Continue";
+  const speechLines = String(celebration?.speech || preset?.speech || "Nice work!").split("\n");
   const expiryText = fmtExpiry(celebration?.expiryIso);
 
   return (
@@ -96,62 +99,38 @@ export default function QCelebrationModal({ celebration, onClose }) {
             position: "fixed",
             inset: 0,
             zIndex: 9995,
-            background: "rgba(6, 33, 27, 0.72)",
-            backdropFilter: "blur(6px)",
+            background: "rgba(6, 26, 24, 0.64)",
+            backdropFilter: "blur(7px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: 18,
+            padding: "20px 18px",
+            fontFamily: "var(--cq-font, 'Onest', sans-serif)",
           }}
         >
           <motion.div
-            initial={{ scale: 0.86, y: 28, opacity: 0 }}
+            initial={{ scale: 0.9, y: 24, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
-            exit={{ scale: 0.92, y: 18, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 360, damping: 26 }}
+            exit={{ scale: 0.94, y: 16, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 340, damping: 26 }}
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
-              maxWidth: 400,
-              background: "linear-gradient(165deg, #062E22 0%, #0B4644 62%, #073329 100%)",
-              borderRadius: 28,
-              border: "2px solid rgba(250, 176, 8, 0.55)",
-              padding: "28px 22px 24px",
-              textAlign: "center",
-              color: "#FFFFFF",
+              maxWidth: "412px",
               position: "relative",
-              overflow: "hidden",
-              boxShadow: "0 28px 70px rgba(0, 0, 0, 0.42)",
-              fontFamily: "'Onest', system-ui, -apple-system, sans-serif",
             }}
           >
-            {/* Soft golden radial halo behind Q */}
+            {/* Subtle Confetti Burst Behind Perched Q */}
             <div
               aria-hidden="true"
               style={{
                 position: "absolute",
-                top: -36,
-                left: "50%",
-                transform: "translateX(-50%)",
-                width: 240,
-                height: 240,
-                borderRadius: "50%",
-                background:
-                  "radial-gradient(circle, rgba(250,176,8,0.34) 0%, rgba(24,169,116,0.12) 48%, transparent 72%)",
-                pointerEvents: "none",
-              }}
-            />
-
-            {/* Confetti burst */}
-            <div
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                top: 96,
-                left: "50%",
+                top: "68px",
+                right: "72px",
                 width: 0,
                 height: 0,
                 pointerEvents: "none",
+                zIndex: 1,
               }}
             >
               {particles.map((p) => (
@@ -160,8 +139,8 @@ export default function QCelebrationModal({ celebration, onClose }) {
                   initial={{ x: 0, y: 0, scale: 0.2, opacity: 1, rotate: 0 }}
                   animate={{
                     x: p.x,
-                    y: p.y + 42,
-                    scale: [0.3, 1.15, 0.9],
+                    y: p.y,
+                    scale: [0.3, 1.1, 0.85],
                     opacity: [1, 1, 0],
                     rotate: p.rotate,
                   }}
@@ -170,126 +149,103 @@ export default function QCelebrationModal({ celebration, onClose }) {
                     position: "absolute",
                     width: p.w,
                     height: p.h,
-                    borderRadius: 2.5,
+                    borderRadius: 3,
                     background: p.color,
                   }}
                 />
               ))}
             </div>
 
-            {/* Animated Q Mascot */}
-            <motion.div
-              initial={{ scale: 0.45, y: 20, rotate: -6 }}
-              animate={{ scale: 1, y: [0, -7, 0], rotate: 0 }}
-              transition={{
-                scale: { type: "spring", stiffness: 340, damping: 18 },
-                y: { repeat: Infinity, duration: 2.6, ease: "easeInOut", delay: 0.35 },
-              }}
-              style={{
-                width: 136,
-                height: 136,
-                margin: "0 auto 10px",
-                position: "relative",
-                zIndex: 2,
-              }}
-            >
-              <QMascotImage
-                pose={preset.pose}
-                size={256}
-                alt="Q celebrating"
-                style={{ width: "100%", height: "100%", objectFit: "contain" }}
-              />
-            </motion.div>
+            {/* Signature CrediQ Perched-Q + Speech Bubble Stage (Matches Home, Study & Progress!) */}
+            <div className="cq-mascot-perch" style={{ paddingRight: "10px", marginBottom: "-14px" }}>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.86, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ delay: 0.16, type: "spring", stiffness: 380, damping: 24 }}
+                className="cq-speech-bubble"
+                style={{ maxWidth: "190px", fontSize: "14.5px" }}
+              >
+                {speechLines.map((ln, idx) => (
+                  <div key={idx} style={{ fontWeight: idx === speechLines.length - 1 ? 800 : 600 }}>
+                    {ln}
+                  </div>
+                ))}
+              </motion.div>
 
-            <div
-              style={{
-                display: "inline-block",
-                padding: "4px 11px",
-                borderRadius: 99,
-                background: "rgba(250, 176, 8, 0.16)",
-                border: "1px solid rgba(250, 176, 8, 0.35)",
-                color: "#FAB008",
-                fontSize: 11,
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                marginBottom: 10,
-                position: "relative",
-                zIndex: 2,
-              }}
-            >
-              {eyebrow}
+              <motion.div
+                initial={{ scale: 0.65, y: 18 }}
+                animate={{ scale: 1, y: [0, -6, 0] }}
+                transition={{
+                  scale: { type: "spring", stiffness: 340, damping: 18 },
+                  y: { repeat: Infinity, duration: 2.8, ease: "easeInOut", delay: 0.35 },
+                }}
+                className="cq-mascot-crop"
+              >
+                <QMascotImage
+                  pose={preset.pose}
+                  size={384}
+                  alt="Q celebrating with you"
+                />
+              </motion.div>
             </div>
 
-            <h2
-              style={{
-                fontSize: 25,
-                fontWeight: 900,
-                lineHeight: 1.14,
-                margin: "0 0 8px",
-                letterSpacing: "-0.02em",
-                color: "#FFFFFF",
-                position: "relative",
-                zIndex: 2,
-              }}
-            >
-              {title}
-            </h2>
-
-            <p
-              style={{
-                fontSize: 14,
-                color: "rgba(255, 252, 243, 0.86)",
-                lineHeight: 1.5,
-                margin: "0 0 16px",
-                position: "relative",
-                zIndex: 2,
-              }}
-            >
-              {body}
-            </p>
-
-            {(expiryText || celebration?.badgeText) && (
+            {/* Signature Deep-Forest Hero Card (.cq-nbs-card DNA) */}
+            <div className="cq-nbs-card" style={{ textAlign: "left", padding: "25px 23px 23px" }}>
               <div
+                aria-hidden="true"
                 style={{
-                  background: "rgba(255, 255, 255, 0.08)",
-                  border: "1px solid rgba(255, 255, 255, 0.14)",
-                  borderRadius: 14,
-                  padding: "10px 14px",
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: "#E8F7F0",
-                  marginBottom: 18,
-                  position: "relative",
-                  zIndex: 2,
+                  position: "absolute",
+                  top: "-60px",
+                  right: "-60px",
+                  width: "210px",
+                  height: "210px",
+                  borderRadius: "50%",
+                  background: "radial-gradient(circle, rgba(250,176,8,0.2) 0%, rgba(250,176,8,0) 70%)",
+                  pointerEvents: "none",
                 }}
-              >
-                {celebration?.badgeText || `Active through ${expiryText} · No auto-debit`}
-              </div>
-            )}
+              />
+              <div className="cq-nbs-sheen" aria-hidden="true" />
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-press"
-              style={{
-                width: "100%",
-                height: 52,
-                borderRadius: 16,
-                border: "none",
-                background: "#FAB008",
-                color: "#062E22",
-                fontSize: 15.5,
-                fontWeight: 800,
-                cursor: "pointer",
-                fontFamily: "inherit",
-                boxShadow: "0 10px 24px rgba(250, 176, 8, 0.3)",
-                position: "relative",
-                zIndex: 2,
-              }}
-            >
-              {cta} →
-            </button>
+              <div className="cq-nbs-eyebrow">
+                <GoldStarIcon size={15} />
+                <span>{eyebrow}</span>
+              </div>
+
+              <h2 className="cq-nbs-title" style={{ fontSize: "28px", marginBottom: "10px" }}>
+                {title}
+              </h2>
+
+              <p className="cq-nbs-desc" style={{ marginBottom: expiryText || celebration?.badgeText ? "16px" : "22px" }}>
+                {body}
+              </p>
+
+              {(expiryText || celebration?.badgeText) && (
+                <div
+                  style={{
+                    background: "rgba(255, 252, 243, 0.09)",
+                    borderRadius: "14px",
+                    padding: "10px 14px",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                    color: "#FFFCF3",
+                    marginBottom: "20px",
+                    position: "relative",
+                    zIndex: 1,
+                  }}
+                >
+                  {celebration?.badgeText || `Active through ${expiryText} · No auto-debit`}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="cq-nbs-cta"
+              >
+                <span>{cta}</span>
+                <ArrowRightBoldIcon size={19} />
+              </button>
+            </div>
           </motion.div>
         </motion.div>
       )}

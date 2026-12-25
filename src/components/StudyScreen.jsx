@@ -550,6 +550,23 @@ export default function StudyScreen({
     [activeTrack, selectedSubject]
   );
 
+  // Gamified Subject Topic Mastery Summary for Header Pill & Filter Badges
+  const studyMasteryStats = useMemo(() => {
+    const allTopics = curriculumCourses.flatMap((c) => c.topics || []);
+    let mastered = 0;
+    let practiced = 0;
+    for (const t of allTopics) {
+      const st = statusMap[String(t.title || "").toLowerCase()];
+      if (st && st.total > 0) {
+        practiced += 1;
+        if (Math.round((st.correct / st.total) * 100) >= 70 && st.total >= 2) {
+          mastered += 1;
+        }
+      }
+    }
+    return { total: allTopics.length, mastered, practiced };
+  }, [curriculumCourses, statusMap]);
+
   const recommendedTopic = useMemo(() => {
     for (const c of curriculumCourses) {
       const pm = c.topics.find((t) => t.title.toLowerCase().includes("projectile"));
@@ -1798,7 +1815,7 @@ export default function StudyScreen({
         {/* Cinematic Spotlight Tour Overlay (Never imprinted on screen!) */}
         <QScreenCoach screenId="study" userName={user?.name} />
 
-        {/* Exam Combination Pill */}
+        {/* Exam Combination Pill + Gamified Live Subject Mastery Pill */}
         <div
           style={{
             display: "flex",
@@ -1825,6 +1842,17 @@ export default function StudyScreen({
               {trackSubjects.length === 1 ? "" : "s"}
             </span>
           </button>
+
+          <div
+            className="cq-home-score-pill"
+            style={{ cursor: "default" }}
+            title={`${studyMasteryStats.mastered} of ${studyMasteryStats.total} topics mastered in ${selectedSubject}`}
+          >
+            <span style={{ color: "var(--cq-slate)", fontWeight: 600 }}>{selectedSubject}</span>
+            <span className="cq-home-score-pill-val">
+              {studyMasteryStats.mastered} / {studyMasteryStats.total} mastered
+            </span>
+          </div>
 
           {configuredTracks.length > 1 && (
             <div
@@ -2034,15 +2062,28 @@ export default function StudyScreen({
                     const status = getTopicStatusLabel(topic.title, statusMap);
                     const savedSlideForTopic = loadSavedSlideIdx(activeTrack, selectedSubject, topic.id);
                     const isPausedTopic = savedSlideForTopic > 0;
+                    const rawTopicStat = statusMap[String(topic.title || "").toLowerCase()];
+                    const topicAcc =
+                      rawTopicStat && rawTopicStat.total > 0
+                        ? Math.round((rawTopicStat.correct / rawTopicStat.total) * 100)
+                        : null;
+                    const topicBarPct =
+                      topicAcc !== null
+                        ? Math.max(12, Math.min(100, topicAcc))
+                        : isPausedTopic
+                        ? Math.min(85, 22 + savedSlideForTopic * 20)
+                        : 0;
+
                     return (
                       <div
                         key={topic.id}
+                        className="cq-apple-card-interactive"
                         onClick={() => openTopicFlow(topic, course.courseCode)}
                         style={{
                           background: "#FFFFFF",
                           border: isPausedTopic
                             ? "1.5px solid #F2D794"
-                            : "1px solid rgba(11, 70, 68, 0.07)",
+                            : "1px solid rgba(0, 0, 0, 0.04)",
                           borderRadius: "24px",
                           padding: "18px 18px",
                           display: "flex",
@@ -2051,7 +2092,7 @@ export default function StudyScreen({
                           gap: "14px",
                           cursor: "pointer",
                           boxShadow: "var(--cq-shadow-card)",
-                          transition: "transform 120ms ease, box-shadow 150ms ease, border-color 150ms ease",
+                          transition: "transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 150ms ease",
                         }}
                       >
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -2066,8 +2107,8 @@ export default function StudyScreen({
                           >
                             <span
                               style={{
-                                fontSize: "13.5px",
-                                fontWeight: 600,
+                                fontSize: "13px",
+                                fontWeight: 700,
                                 color: "#56645E",
                                 letterSpacing: "0.01em",
                               }}
@@ -2081,24 +2122,64 @@ export default function StudyScreen({
                                 color: isPausedTopic ? "#0B4644" : status.fg,
                                 border: `1px solid ${isPausedTopic ? "#F2D794" : status.border}`,
                                 borderRadius: "999px",
-                                padding: "2px 12px",
-                                fontSize: "12.5px",
-                                fontWeight: 700,
+                                padding: "2px 11px",
+                                fontSize: "12px",
+                                fontWeight: 800,
                               }}
                             >
                               {isPausedTopic ? `Paused · Slide ${savedSlideForTopic + 1}` : status.label}
                             </span>
+
+                            {topicAcc !== null && (
+                              <span
+                                style={{
+                                  fontSize: "12px",
+                                  fontWeight: 800,
+                                  color: topicAcc >= 70 ? "#16684A" : "#B45309",
+                                }}
+                              >
+                                {topicAcc}%
+                              </span>
+                            )}
                           </div>
 
                           <div
                             style={{
-                              fontSize: "18px",
-                              fontWeight: 700,
+                              fontSize: "17.5px",
+                              fontWeight: 800,
                               color: "#0B4644",
-                              lineHeight: 1.3,
+                              lineHeight: 1.28,
+                              letterSpacing: "-0.01em",
                             }}
                           >
                             {topic.title}
+                          </div>
+
+                          {/* Gamified Topic Mastery Micro-Bar */}
+                          <div
+                            aria-hidden="true"
+                            style={{
+                              width: "100%",
+                              maxWidth: "240px",
+                              height: "4.5px",
+                              borderRadius: "999px",
+                              background: "#ECF0EC",
+                              overflow: "hidden",
+                              marginTop: "10px",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${topicBarPct}%`,
+                                height: "100%",
+                                borderRadius: "999px",
+                                background:
+                                  topicAcc !== null && topicAcc >= 70
+                                    ? "linear-gradient(90deg, #16684A 0%, #229A6E 100%)"
+                                    : "#FAB008",
+                                transition: "width 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+                              }}
+                            />
                           </div>
                         </div>
 

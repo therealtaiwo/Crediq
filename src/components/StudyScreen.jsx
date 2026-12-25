@@ -836,19 +836,20 @@ export default function StudyScreen({
               onClick={() => openTopicFlow(topic, courseCode, slideIdx)}
               style={{
                 width: "100%",
-                height: "48px",
-                borderRadius: "14px",
+                height: "52px",
+                borderRadius: "999px",
                 background: "#FAB008",
-                border: "1.5px solid #0B4644",
+                border: "none",
                 color: "#0B4644",
                 fontFamily: "var(--cq-font, 'Onest', sans-serif)",
-                fontSize: "15px",
+                fontSize: "15.5px",
                 fontWeight: 800,
                 cursor: "pointer",
                 marginBottom: "10px",
+                boxShadow: "0 10px 24px rgba(250, 176, 8, 0.26)",
               }}
             >
-              Retry Full Lesson →
+              Retry full lesson →
             </button>
             <button
               type="button"
@@ -1132,34 +1133,24 @@ export default function StudyScreen({
 
           <button
             type="button"
+            className="cq-pill-cta"
             onClick={() => {
               setExplainSimply(false);
               setActiveTopicFlow((prev) => ({ ...prev, step: "lesson" }));
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             style={{
-              width: "100%",
               height: "56px",
-              borderRadius: "16px",
-              background: "#0B4644",
-              color: "#FFFFFF",
-              border: "none",
-              fontSize: "18px",
-              fontWeight: 700,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "12px",
-              cursor: "pointer",
+              fontSize: "17px",
               marginBottom: "16px",
             }}
           >
             <span>
               {(activeTopicFlow.slideIdx || 0) > 0 || activeTopicFlow.isResuming
-                ? "Continue Study"
-                : "Start Study"}
+                ? "Continue study"
+                : "Start study"}
             </span>
-            <ArrowRightBoldIcon size={20} />
+            <ArrowRightBoldIcon size={19} />
           </button>
 
           <div
@@ -1768,6 +1759,7 @@ export default function StudyScreen({
           {/* Continue -> Launches Guided Practice */}
           <button
             type="button"
+            className="cq-pill-cta"
             onClick={() => {
               if (onStartGuidedPractice) {
                 onStartGuidedPractice({
@@ -1780,23 +1772,12 @@ export default function StudyScreen({
               }
             }}
             style={{
-              width: "100%",
               height: "56px",
-              borderRadius: "16px",
-              background: "#0B4644",
-              color: "#FFFFFF",
-              border: "none",
-              fontSize: "18px",
-              fontWeight: 700,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "12px",
-              cursor: "pointer",
+              fontSize: "17px",
             }}
           >
-            <span>Practise Questions on This Topic</span>
-            <ArrowRightBoldIcon size={20} />
+            <span>Practise questions on this topic</span>
+            <ArrowRightBoldIcon size={19} />
           </button>
         </div>
       </div>
@@ -1965,14 +1946,15 @@ export default function StudyScreen({
             placeholder="Search topics or concepts (e.g. trajectory)..."
             style={{
               width: "100%",
-              height: "50px",
-              borderRadius: "16px",
+              height: "52px",
+              borderRadius: "999px",
               background: "#FFFFFF",
-              border: "1px solid #E4E8E3",
-              padding: "0 16px 0 44px",
+              border: "1px solid rgba(11, 70, 68, 0.08)",
+              padding: "0 18px 0 46px",
               fontSize: "15px",
               color: "#0B4644",
               outline: "none",
+              boxShadow: "0 6px 18px rgba(11, 70, 68, 0.04)",
             }}
           />
         </div>
@@ -2058,15 +2040,18 @@ export default function StudyScreen({
                         onClick={() => openTopicFlow(topic, course.courseCode)}
                         style={{
                           background: "#FFFFFF",
-                          border: "1.5px solid #F2D794",
-                          borderRadius: "20px",
+                          border: isPausedTopic
+                            ? "1.5px solid #F2D794"
+                            : "1px solid rgba(11, 70, 68, 0.07)",
+                          borderRadius: "24px",
                           padding: "18px 18px",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",
                           gap: "14px",
                           cursor: "pointer",
-                          transition: "transform 100ms ease, box-shadow 150ms ease",
+                          boxShadow: "var(--cq-shadow-card)",
+                          transition: "transform 120ms ease, box-shadow 150ms ease, border-color 150ms ease",
                         }}
                       >
                         <div style={{ flex: 1, minWidth: 0 }}>

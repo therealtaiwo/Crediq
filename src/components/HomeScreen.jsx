@@ -15,7 +15,44 @@ import {
   getUniqueConfiguredSubjects,
   buildQNotifications,
 } from "../services/nbsEngine";
+import { filterHistoryForTrack } from "../services/supabaseBridge";
+import { calcJambProjectedScore } from "../config/examConfig";
 import { enableStudyNotifications } from "../services/pushNotifications";
+
+function formatNaturalCta(raw = "") {
+  const s = String(raw || "Start studying").trim();
+  if (!s) return "Start studying";
+  if (s !== s.toUpperCase()) return s;
+  const keepUpper = new Set(["Q", "JAMB", "JUPEB", "UTME", "DE", "CRS"]);
+  return s
+    .split(/\s+/)
+    .map((word, idx) => {
+      const clean = word.replace(/[^A-Za-z]/g, "");
+      if (keepUpper.has(clean)) return word;
+      const lower = word.toLowerCase();
+      return idx === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+    })
+    .join(" ");
+}
+
+function getHomeSessionWeight(sess) {
+  const mode = String(sess?.mode || "").toLowerCase();
+  const total = Number(sess?.total || 0);
+  if (mode === "theory") return 0.9;
+  if (mode === "full" || total >= 20) return 1.0;
+  if (mode === "drill" || sess?.isDrill || total >= 10) return 0.65;
+  if (mode === "tutor" || mode === "guided") return 0.3;
+  return 0.55;
+}
+
+function getJupebPts(acc) {
+  if (acc >= 70) return { grade: "A", points: 5 };
+  if (acc >= 60) return { grade: "B", points: 4 };
+  if (acc >= 50) return { grade: "C", points: 3 };
+  if (acc >= 45) return { grade: "D", points: 2 };
+  if (acc >= 40) return { grade: "E", points: 1 };
+  return { grade: "F", points: 0 };
+}
 
 function getTimeGreetingWord() {
   const h = new Date().getHours();
@@ -72,6 +109,94 @@ export default function HomeScreen({
     () => computeNextBestSession({ user, history, resumeSession }),
     [user, history, resumeSession]
   );
+
+  const activeTrack = user?.examTrack || "JAMB";
+
+  // Exact real projected score & per-subject mastery snapshot (matches ProgressScreen 1:1)
+  const homeSnapshot = useMemo(() => {
+    const trackSubs =
+      (Array.isArray(user?.subjectsByTrack?.[activeTrack]) &&
+      user.subjectsByTrack[activeTrack].length > 0
+        ? user.subjectsByTrack[activeTrack]
+        : subjects) || [];
+
+    const allTrackHist = filterHistoryForTrack(history, activeTrack).filter((h) => h.subject);
+    const objHist = allTrackHist.filter((h) => h.mode !== "Theory");
+    const thHist = allTrackHist.filter((h) => h.mode === "Theory");
+
+    // Per-subject accuracy map across ALL unique configured subjects (for Home subject bento tiles)
+    const subjectAccMap = {};
+    for (const sub of subjects) {
+      // Check activeTrack first, fallback to all history for dual-track subjects
+      const subObj = objHist.filter((h) => h.subject === sub);
+      const fallbackAll =
+        subObj.length > 0 ? subObj : (history || []).filter((h) => h.subject === sub && h.mode !== "Theory");
+      if (fallbackAll.length > 0) {
+        const recent = fallbackAll.slice(-8);
+        const wSum = recent.reduce((s, x) => s + getHomeSessionWeight(x), 0);
+        const wAcc =
+          wSum > 0
+            ? recent.reduce((s, x) => s + (Number(x.pct) || 0) * getHomeSessionWeight(x), 0) / wSum
+            : 0;
+        const subTh = thHist.filter((t) => t.subject === sub);
+        const thAvg =
+          subTh.length > 0
+            ? subTh.reduce((s, t) => s + (Number(t.pct) || 0), 0) / subTh.length
+            : null;
+        const avg = Math.round(
+          activeTrack === "JUPEB" && thAvg !== null ? wAcc * 0.65 + thAvg * 0.35 : wAcc
+        );
+        const qCount = fallbackAll.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+        subjectAccMap[sub] = { accuracy: avg, questionsAnswered: qCount };
+      }
+    }
+
+    const withData = trackSubs
+      .map((sub) => {
+        const st = subjectAccMap[sub];
+        if (!st) return null;
+        const conf = Math.min(1, Number(st.questionsAnswered || 0) / 15);
+        const honestAcc = Math.round(st.accuracy * conf + 45 * (1 - conf));
+        return { subject: sub, honestAcc };
+      })
+      .filter(Boolean);
+
+    if (!withData.length) {
+      return {
+        hasData: false,
+        pillLabel: activeTrack === "JAMB" ? "Score / 400" : "Score / 16",
+        pillValue: "Track →",
+        subjectAccMap,
+      };
+    }
+
+    if (activeTrack === "JAMB") {
+      const jambSubStats = trackSubs.slice(0, 4).map((sub) => {
+        const found = withData.find((x) => x.subject === sub);
+        return { subject: sub, accuracy: found ? found.honestAcc : 35 };
+      });
+      const projected400 = calcJambProjectedScore(trackSubs, jambSubStats);
+      return {
+        hasData: true,
+        pillLabel: "Projected",
+        pillValue: `${projected400} / 400`,
+        subjectAccMap,
+      };
+    }
+
+    const jupebGrades = trackSubs.slice(0, 3).map((sub) => {
+      const found = withData.find((x) => x.subject === sub);
+      return getJupebPts(found ? found.honestAcc : 35);
+    });
+    const basePts = jupebGrades.reduce((sum, g) => sum + g.points, 0);
+    const noFBonus = jupebGrades.length === 3 && jupebGrades.every((g) => g.grade !== "F") ? 1 : 0;
+    return {
+      hasData: true,
+      pillLabel: "Projected",
+      pillValue: `${basePts + noFBonus} / 16 pts`,
+      subjectAccMap,
+    };
+  }, [user, history, activeTrack, subjects]);
 
   const notifications = useMemo(
     () => buildQNotifications({ user, history, nbs }),
@@ -281,7 +406,7 @@ export default function HomeScreen({
         {/* ── First-Time Q Coach Bubble ── */}
         <QScreenCoach screenId="home" userName={firstName} />
 
-        {/* ── 2. Exam Combination Pill (+ optional Save Your Progress link) ── */}
+        {/* ── 2. Exam Combination Pill + Compact Live Projected Score Pill ── */}
         <div className="cq-exam-pill-row">
           <button
             type="button"
@@ -292,6 +417,18 @@ export default function HomeScreen({
           >
             <ChecklistPillIcon size={18} />
             <span>{examPillText}</span>
+          </button>
+
+          <button
+            type="button"
+            className="cq-home-score-pill"
+            onClick={() => onNav && onNav("analytics")}
+            title="Open your projected score & readiness breakdown"
+          >
+            <span style={{ color: "var(--cq-slate)", fontWeight: 600 }}>
+              {homeSnapshot.pillLabel}
+            </span>
+            <span className="cq-home-score-pill-val">{homeSnapshot.pillValue}</span>
           </button>
         </div>
 
@@ -356,8 +493,8 @@ export default function HomeScreen({
                   className="btn-press"
                   onClick={() => (onSaveProgress ? onSaveProgress("signup") : onNav && onNav("auth"))}
                   style={{
-                    height: "44px",
-                    borderRadius: "12px",
+                    height: "46px",
+                    borderRadius: "999px",
                     border: "none",
                     background: "#0B4644",
                     color: "#FFFFFF",
@@ -373,8 +510,8 @@ export default function HomeScreen({
                   className="btn-press"
                   onClick={() => (onSaveProgress ? onSaveProgress("login") : onNav && onNav("auth"))}
                   style={{
-                    height: "44px",
-                    borderRadius: "12px",
+                    height: "46px",
+                    borderRadius: "999px",
                     border: "1.5px solid #D5E0D7",
                     background: "#FFFCF3",
                     color: "#0B4644",
@@ -468,31 +605,52 @@ export default function HomeScreen({
               className="cq-nbs-cta"
               onClick={handlePrimaryNbsAction}
             >
-              <span>{nbs.ctaLabel || "START STUDYING"}</span>
-              <ArrowRightBoldIcon size={20} />
+              <span>{formatNaturalCta(nbs.ctaLabel || "Start studying")}</span>
+              <ArrowRightBoldIcon size={19} />
             </button>
           </div>
         </section>
 
-        {/* ── 4. Your Subjects 2-Column Grid ── */}
+        {/* ── 4. Your Subjects Vertical Bento Grid ── */}
         <section aria-label="Your subjects" data-tour="home-subjects">
           <h3 className="cq-section-title">
             Your subjects
           </h3>
 
           <div className="cq-subjects-grid">
-            {subjects.map((sub, idx) => (
-              <button
-                key={sub}
-                type="button"
-                className="cq-subject-card cq-stagger-item"
-                style={{ "--i": idx }}
-                onClick={() => handleSubjectCardClick(sub)}
-              >
-                <SubjectIconBadge subject={sub} />
-                <span className="cq-subject-name">{sub}</span>
-              </button>
-            ))}
+            {subjects.map((sub, idx) => {
+              const stat = homeSnapshot.subjectAccMap[sub];
+              const hasSubData = Boolean(stat && typeof stat.accuracy === "number");
+              const pct = hasSubData ? Math.max(8, Math.min(100, stat.accuracy)) : 0;
+              return (
+                <button
+                  key={sub}
+                  type="button"
+                  className="cq-subject-card cq-subject-bento cq-stagger-item"
+                  style={{ "--i": idx }}
+                  onClick={() => handleSubjectCardClick(sub)}
+                >
+                  <div className="cq-subject-bento-top">
+                    <SubjectIconBadge subject={sub} />
+                    <span className={`cq-subject-bento-stat${hasSubData ? "" : " is-new"}`}>
+                      {hasSubData ? `${stat.accuracy}%` : "Start →"}
+                    </span>
+                  </div>
+
+                  <div style={{ width: "100%" }}>
+                    <div className="cq-subject-name" style={{ fontSize: "15.5px", fontWeight: 800 }}>
+                      {sub}
+                    </div>
+                    <div className="cq-subject-bento-track" aria-hidden="true">
+                      <div
+                        className="cq-subject-bento-fill"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
       </div>

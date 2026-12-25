@@ -48,11 +48,11 @@
   --cq-r-2xl: 24px;
   --cq-r-pill: 9999px;
 
-  /* Shadows (Restrained) */
-  --cq-shadow-card: 0 2px 10px rgba(11, 70, 68, 0.04);
-  --cq-shadow-hero: 0 12px 28px rgba(11, 70, 68, 0.16);
+  /* Shadows (Soft Ambient Tactile Elevation) */
+  --cq-shadow-card: 0 10px 28px rgba(11, 70, 68, 0.048), 0 1px 3px rgba(11, 70, 68, 0.03);
+  --cq-shadow-hero: 0 22px 46px rgba(11, 70, 68, 0.2);
   --cq-shadow-nav: 0 -4px 20px rgba(11, 70, 68, 0.06);
-  --cq-shadow-bubble: 0 4px 14px rgba(11, 70, 68, 0.07);
+  --cq-shadow-bubble: 0 6px 18px rgba(11, 70, 68, 0.075);
 }
 
 /* Global Typography & Canvas Enforcement */
@@ -351,12 +351,12 @@ button, input, select, textarea {
   position: relative;
   z-index: 3;
   overflow: hidden;
-  background: linear-gradient(155deg, var(--cq-primary) 0%, var(--cq-primary-dark) 100%);
-  border: 1px solid rgba(255, 252, 243, 0.09);
-  border-radius: var(--cq-r-2xl);
-  padding: 24px 22px 22px;
+  background: linear-gradient(155deg, #0D4F4C 0%, var(--cq-primary-dark) 100%);
+  border: 1px solid rgba(255, 252, 243, 0.11);
+  border-radius: 28px;
+  padding: 25px 23px 23px;
   color: #FFFFFF;
-  box-shadow: 0 18px 40px rgba(11, 70, 68, 0.22);
+  box-shadow: 0 22px 46px rgba(11, 70, 68, 0.22), inset 0 1px 0 rgba(255, 252, 243, 0.14);
 }
 
 .cq-nbs-guilloche {
@@ -425,35 +425,120 @@ button, input, select, textarea {
 .cq-nbs-cta {
   width: 100%;
   height: 54px;
-  border-radius: 15px;
+  border-radius: var(--cq-r-pill);
   background: var(--cq-gold);
   border: none;
   color: var(--cq-primary);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   cursor: pointer;
-  transition: transform 120ms ease, background-color 150ms ease;
+  box-shadow: 0 10px 24px rgba(250, 176, 8, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .cq-nbs-cta:hover {
   background: var(--cq-gold-hover);
+  box-shadow: 0 12px 28px rgba(250, 176, 8, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .cq-nbs-cta:active {
+  transform: scale(0.975);
+}
+
+/* Signature Full-Stadium Pill Primary CTA & Soft Tactile Inputs */
+.cq-pill-cta {
+  width: 100%;
+  height: 56px;
+  border-radius: var(--cq-r-pill);
+  background: var(--cq-primary);
+  color: #FFFFFF;
+  border: none;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 12px 26px rgba(11, 70, 68, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, opacity 150ms ease;
+}
+
+.cq-pill-cta:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-/* Your Subjects Section */
-.cq-section-title {
-  font-size: 24px;
-  font-weight: 700;
+.cq-pill-cta:disabled {
+  background: var(--cq-muted-btn);
+  color: rgba(255, 255, 255, 0.78);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.cq-soft-input {
+  width: 100%;
+  height: 54px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(11, 70, 68, 0.08);
+  background: #F4F2E9;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 500;
   color: var(--cq-primary);
+  outline: none;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cq-soft-input:focus {
+  background: #FFFFFF;
+  border-color: var(--cq-leaf);
+  box-shadow: 0 0 0 4px rgba(22, 104, 74, 0.09);
+}
+
+/* Compact Live Projected Score Pill on Home */
+.cq-home-score-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #FFFFFF;
+  border: 1px solid rgba(11, 70, 68, 0.1);
+  border-radius: var(--cq-r-pill);
+  padding: 8px 14px;
+  color: var(--cq-primary);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(11, 70, 68, 0.05);
+  transition: transform 130ms ease, border-color 150ms ease;
+}
+
+.cq-home-score-pill:hover {
+  border-color: var(--cq-gold);
+}
+
+.cq-home-score-pill:active {
+  transform: scale(0.97);
+}
+
+.cq-home-score-pill-val {
+  font-weight: 800;
+  color: var(--cq-leaf);
   letter-spacing: -0.015em;
+}
+
+/* Your Subjects Section — Vertical Bento Tiles */
+.cq-section-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--cq-primary);
+  letter-spacing: -0.02em;
   margin-bottom: 14px;
 }
 
@@ -464,26 +549,77 @@ button, input, select, textarea {
 }
 
 .cq-subject-card {
-  background: var(--cq-surface-subtle);
-  border: 1px solid var(--cq-border);
-  border-radius: 18px;
-  padding: 16px 14px;
+  background: var(--cq-surface);
+  border: 1px solid rgba(11, 70, 68, 0.07);
+  border-radius: 22px;
+  padding: 16px 15px 15px;
   display: flex;
   align-items: center;
   gap: 12px;
   cursor: pointer;
   text-align: left;
   min-height: 76px;
-  transition: transform 120ms ease, border-color 150ms ease, background-color 150ms ease;
+  box-shadow: var(--cq-shadow-card);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cq-subject-card.cq-subject-bento {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 124px;
 }
 
 .cq-subject-card:hover {
-  background: var(--cq-surface);
-  border-color: var(--cq-leaf);
+  border-color: rgba(22, 104, 74, 0.34);
+  box-shadow: 0 14px 30px rgba(11, 70, 68, 0.08);
 }
 
 .cq-subject-card:active {
-  transform: scale(0.98);
+  transform: scale(0.975);
+}
+
+.cq-subject-bento-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.cq-subject-bento-stat {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--cq-leaf);
+  background: var(--cq-leaf-bg);
+  padding: 3px 9px;
+  border-radius: var(--cq-r-pill);
+  white-space: nowrap;
+}
+
+.cq-subject-bento-stat.is-new {
+  color: var(--cq-slate);
+  background: #F3F5F2;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.cq-subject-bento-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: #ECF0EC;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.cq-subject-bento-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--cq-leaf) 0%, #229A6E 100%);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cq-subject-icon-wrap {
@@ -676,7 +812,59 @@ button, input, select, textarea {
 /* Subject Cards & Jewel-Like Dark Subject Icon Badges */
 [data-theme="dark"] .cq-subject-card {
   background: #0D2524 !important;
-  border-color: rgba(255, 252, 243, 0.1) !important;
+  border-color: rgba(255, 252, 243, 0.09) !important;
+}
+
+[data-theme="dark"] .cq-subject-bento-stat {
+  background: rgba(74, 222, 176, 0.14);
+  color: #4ADEB0;
+}
+
+[data-theme="dark"] .cq-subject-bento-stat.is-new {
+  background: rgba(255, 252, 243, 0.07);
+  color: #9BB5AD;
+}
+
+[data-theme="dark"] .cq-subject-bento-track {
+  background: rgba(255, 252, 243, 0.1);
+}
+
+[data-theme="dark"] .cq-subject-bento-fill {
+  background: linear-gradient(90deg, #34D399 0%, #FAB008 100%);
+}
+
+[data-theme="dark"] .cq-home-score-pill {
+  background: #0D2524;
+  border-color: rgba(250, 176, 8, 0.3);
+  color: #FFFCF3;
+}
+
+[data-theme="dark"] .cq-home-score-pill-val {
+  color: #FAB008;
+}
+
+[data-theme="dark"] .cq-pill-cta {
+  background: #175C57;
+  border: 1px solid rgba(250, 176, 8, 0.32);
+  color: #FFFCF3;
+}
+
+[data-theme="dark"] .cq-pill-cta:disabled {
+  background: #123230;
+  border-color: rgba(255, 252, 243, 0.08);
+  color: rgba(155, 181, 173, 0.6);
+}
+
+[data-theme="dark"] .cq-soft-input {
+  background: #123230;
+  border-color: rgba(255, 252, 243, 0.12);
+  color: #FFFCF3;
+}
+
+[data-theme="dark"] .cq-soft-input:focus {
+  background: #0F2C2A;
+  border-color: #FAB008;
+  box-shadow: 0 0 0 4px rgba(250, 176, 8, 0.14);
 }
 
 [data-theme="dark"] .cq-subject-icon-wrap {

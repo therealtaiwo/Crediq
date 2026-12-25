@@ -164,63 +164,38 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
           flex: 1,
         }}
       >
-        {/* Mascot + "Higher starts here." Callout */}
+        {/* Centered Q Mascot on Soft Warm Studio Glow (Clean, Zero Comic Lines) */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.9, y: 18 }}
+          initial={{ opacity: 0, scale: 0.92, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 220, damping: 20 }}
           style={{
             position: "relative",
-            width: "100%",
-            maxWidth: "340px",
+            width: "268px",
+            height: "268px",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
-            marginTop: "8px",
-            marginBottom: "8px",
+            marginTop: "16px",
+            marginBottom: "10px",
           }}
         >
-          {/* Left Callout ("Higher starts here." + 3 green speech lines) */}
-          <motion.div
-            initial={{ opacity: 0, x: -16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.25, duration: 0.45 }}
+          <div
+            aria-hidden="true"
             style={{
               position: "absolute",
-              left: "4px",
-              top: "31%",
-              display: "flex",
-              alignItems: "center",
-              gap: "5px",
-              zIndex: 2,
+              inset: "18px",
+              borderRadius: "50%",
+              background:
+                "radial-gradient(circle, rgba(250, 176, 8, 0.16) 0%, rgba(22, 104, 74, 0.06) 52%, rgba(255, 252, 243, 0) 74%)",
+              pointerEvents: "none",
             }}
-          >
-            <div
-              style={{
-                fontFamily: "var(--cq-font)",
-                fontSize: "15px",
-                fontWeight: 800,
-                color: "#0B4644",
-                lineHeight: 1.05,
-                textAlign: "left",
-                letterSpacing: "-0.02em",
-              }}
-            >
-              Higher
-              <br />
-              starts here
-            </div>
-            <svg width="20" height="32" viewBox="0 0 20 32" fill="none" aria-hidden="true">
-              <path d="M3 5L15 11" stroke="#23B24B" strokeWidth="3.5" strokeLinecap="round" />
-              <path d="M2 16H16" stroke="#23B24B" strokeWidth="3.5" strokeLinecap="round" />
-              <path d="M3 27L15 21" stroke="#23B24B" strokeWidth="3.5" strokeLinecap="round" />
-            </svg>
-          </motion.div>
+          />
 
           <motion.div
             animate={{ y: [0, -6, 0] }}
             transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-            style={{ width: "260px", height: "260px", marginLeft: "28px" }}
+            style={{ width: "248px", height: "248px", position: "relative", zIndex: 1 }}
           >
             <QMascotImage
               pose="neutral"
@@ -232,18 +207,18 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
           </motion.div>
         </motion.div>
 
-        {/* "Hi, I'm Q." */}
+        {/* "Hi, I'm Q" */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.12 }}
           style={{
-            fontSize: "24px",
-            fontWeight: 600,
-            color: "#0B4644",
-            letterSpacing: "-0.015em",
+            fontSize: "17px",
+            fontWeight: 700,
+            color: "#16684A",
+            letterSpacing: "-0.01em",
             marginTop: "4px",
-            marginBottom: "14px",
+            marginBottom: "10px",
           }}
         >
           Hi, I’m Q
@@ -258,14 +233,14 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
             fontSize: "clamp(32px, 8.5vw, 40px)",
             fontWeight: 800,
             color: "#0B4644",
-            lineHeight: 1.12,
-            letterSpacing: "-0.025em",
-            marginBottom: "18px",
+            lineHeight: 1.1,
+            letterSpacing: "-0.03em",
+            marginBottom: "14px",
           }}
         >
           Study, take tests,
           <br />
-          watch your score grow
+          watch your score grow<span style={{ color: "#FAB008" }}>.</span>
         </motion.h1>
 
         {/* Subheadline */}
@@ -274,36 +249,26 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
           style={{
-            fontSize: "16.5px",
+            fontSize: "16px",
             fontWeight: 400,
             color: "#56645E",
-            lineHeight: 1.48,
-            maxWidth: "330px",
-            marginBottom: "32px",
+            lineHeight: 1.5,
+            maxWidth: "320px",
+            marginBottom: "34px",
           }}
         >
           Build your projected JAMB (/400) or JUPEB (/16) score as you fix weak topics.
         </motion.p>
 
-        {/* Primary Continue CTA */}
+        {/* Primary Continue Stadium Pill CTA */}
         <div style={{ width: "100%", marginTop: "auto" }}>
           <button
             type="button"
+            className="cq-pill-cta"
             onClick={onContinue}
-            style={{
-              width: "100%",
-              height: "58px",
-              borderRadius: "16px",
-              background: "#0B4644",
-              color: "#FFFFFF",
-              border: "none",
-              fontSize: "18px",
-              fontWeight: 700,
-              cursor: "pointer",
-              transition: "transform 120ms ease, background 150ms ease",
-            }}
+            style={{ height: "58px", fontSize: "17.5px" }}
           >
-            Continue
+            Get started
           </button>
 
           {showSignIn && onSignIn && (
@@ -885,12 +850,12 @@ export default function OnboardingFlowScreen({
             transition={{ delay: 0.18 }}
             style={{
               background: "#FFFFFF",
-              border: isNameValid ? "2px solid #16684A" : "1.5px solid #E4E8E3",
-              borderRadius: "20px",
-              padding: "18px 20px",
+              border: isNameValid ? "1.5px solid #16684A" : "1px solid rgba(11, 70, 68, 0.08)",
+              borderRadius: "24px",
+              padding: "18px 22px",
               boxShadow: "var(--cq-shadow-card)",
               marginBottom: "24px",
-              transition: "border-color 160ms ease",
+              transition: "border-color 160ms ease, box-shadow 160ms ease",
             }}
           >
             <label
@@ -934,20 +899,13 @@ export default function OnboardingFlowScreen({
 
           <button
             type="button"
+            className="cq-pill-cta"
             disabled={!isNameValid}
             onClick={() => isNameValid && setStage("step1_prep")}
             style={{
               marginTop: "auto",
-              width: "100%",
               height: "58px",
-              borderRadius: "16px",
-              background: isNameValid ? "#0B4644" : "#7A948E",
-              color: isNameValid ? "#FFFFFF" : "rgba(255,255,255,0.75)",
-              border: "none",
-              fontSize: "18px",
-              fontWeight: 700,
-              cursor: isNameValid ? "pointer" : "not-allowed",
-              transition: "background 150ms ease",
+              fontSize: "17.5px",
             }}
           >
             Continue
@@ -1010,8 +968,8 @@ export default function OnboardingFlowScreen({
                   style={{
                     width: "100%",
                     background: "#FFFFFF",
-                    border: isSelected ? "2px solid #16684A" : "1.5px solid #E5E8E3",
-                    borderRadius: "18px",
+                    border: isSelected ? "2px solid #16684A" : "1px solid rgba(11, 70, 68, 0.08)",
+                    borderRadius: "24px",
                     padding: "22px 22px",
                     display: "flex",
                     alignItems: "center",
@@ -1019,7 +977,10 @@ export default function OnboardingFlowScreen({
                     gap: "16px",
                     cursor: "pointer",
                     textAlign: "left",
-                    transition: "border-color 150ms ease, transform 100ms ease",
+                    boxShadow: isSelected
+                      ? "0 14px 30px rgba(22, 104, 74, 0.09)"
+                      : "var(--cq-shadow-card)",
+                    transition: "border-color 150ms ease, transform 120ms ease, box-shadow 150ms ease",
                   }}
                 >
                   <div>
@@ -1054,19 +1015,12 @@ export default function OnboardingFlowScreen({
 
           <button
             type="button"
+            className="cq-pill-cta"
             disabled={!isStep1Valid}
             onClick={() => isStep1Valid && setStage("step2_subjects")}
             style={{
-              width: "100%",
               height: "58px",
-              borderRadius: "16px",
-              background: isStep1Valid ? "#0B4644" : "#7A948E",
-              color: isStep1Valid ? "#FFFFFF" : "rgba(255,255,255,0.75)",
-              border: "none",
-              fontSize: "18px",
-              fontWeight: 700,
-              cursor: isStep1Valid ? "pointer" : "not-allowed",
-              transition: "background 150ms ease",
+              fontSize: "17.5px",
             }}
           >
             Continue
@@ -1330,18 +1284,10 @@ export default function OnboardingFlowScreen({
               type="button"
               disabled={!isStep2Valid}
               onClick={handleStep2Continue}
-              className="btn-press"
+              className="cq-pill-cta btn-press"
               style={{
-                width: "100%",
                 height: "58px",
-                borderRadius: "16px",
-                background: isStep2Valid ? "#0B4644" : "#7A948E",
-                color: isStep2Valid ? "#FFFFFF" : "rgba(255,255,255,0.75)",
-                border: "none",
-                fontSize: "18px",
-                fontWeight: 700,
-                cursor: isStep2Valid ? "pointer" : "not-allowed",
-                boxShadow: isStep2Valid ? "0 10px 24px rgba(11,70,68,0.2)" : "none",
+                fontSize: "17.5px",
               }}
             >
               Continue →
@@ -2501,18 +2447,6 @@ export default function OnboardingFlowScreen({
             margin: "4px auto 16px",
           }}
         >
-          <span
-            style={{
-              position: "absolute",
-              top: "18px",
-              left: "44px",
-              width: "11px",
-              height: "11px",
-              borderRadius: "50%",
-              background: "#EE8623",
-              zIndex: 2,
-            }}
-          />
           <QMascotImage
             pose="helpful"
             priority={true}
@@ -2611,19 +2545,13 @@ export default function OnboardingFlowScreen({
 
         <button
           type="button"
+          className="cq-pill-cta"
           disabled={saving}
           onClick={handleCompleteOnboarding}
           style={{
             marginTop: "auto",
-            width: "100%",
             height: "58px",
-            borderRadius: "16px",
-            background: "#0B4644",
-            color: "#FFFFFF",
-            border: "none",
-            fontSize: "18px",
-            fontWeight: 700,
-            cursor: saving ? "wait" : "pointer",
+            fontSize: "17.5px",
           }}
         >
           {saving ? "Saving setup..." : "Go to Home"}

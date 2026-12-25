@@ -1149,123 +1149,237 @@ export default function ProgressScreen({
             </div>
           </div>
 
-          <div className="cq-nbs-card" style={{ padding: "22px 22px" }}>
+          <div className="cq-nbs-card" style={{ padding: "24px 23px 22px" }}>
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
+                gap: "10px",
                 marginBottom: "16px",
               }}
             >
               <div className="cq-nbs-eyebrow" style={{ marginBottom: 0 }}>
                 <span>{activeTrack} PROJECTION</span>
               </div>
-              <span
-                style={{
-                  background: "rgba(250, 176, 8, 0.16)",
-                  border: "1px solid rgba(250, 176, 8, 0.42)",
-                  color: "#FAB008",
-                  borderRadius: "999px",
-                  padding: "3px 11px",
-                  fontSize: "11.5px",
-                  fontWeight: 800,
-                }}
-              >
-                {readinessSummary.targetLabel}
-              </span>
-            </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1.2fr 0.8fr",
-                gap: "14px",
-                alignItems: "end",
-                marginBottom: "16px",
-              }}
-            >
-              <div>
-                <div
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                <span
                   style={{
-                    fontSize: "12.5px",
-                    color: "rgba(255,252,243,0.72)",
-                    marginBottom: "4px",
-                  }}
-                >
-                  {activeTrack === "JAMB" ? "Projected UTME" : "Projected JUPEB"}
-                </div>
-                <div
-                  style={{
-                    fontSize: "40px",
-                    fontWeight: 800,
+                    background: "rgba(250, 176, 8, 0.15)",
+                    border: "1px solid rgba(250, 176, 8, 0.36)",
                     color: "#FAB008",
-                    lineHeight: 1.04,
-                    letterSpacing: "-0.025em",
+                    borderRadius: "999px",
+                    padding: "4px 12px",
+                    fontSize: "11.5px",
+                    fontWeight: 800,
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  {readinessSummary.projectedLabel}
-                </div>
-                {readinessSummary.trendInfo && (
-                  <span
-                    style={{
-                      display: "inline-block",
-                      marginTop: "8px",
-                      padding: "3px 10px",
-                      borderRadius: "999px",
-                      fontSize: "11.5px",
-                      fontWeight: 800,
-                      color: readinessSummary.trendInfo.color,
-                      background: readinessSummary.trendInfo.bg,
-                    }}
-                  >
-                    {readinessSummary.trendInfo.label}
-                  </span>
-                )}
-              </div>
+                  {readinessSummary.targetLabel}
+                </span>
 
-              <div style={{ textAlign: "right" }}>
-                <div
+                {/* Compact Icon-Only Share Button */}
+                <button
+                  type="button"
+                  onClick={handleShareReadinessCard}
+                  disabled={sharingCard}
+                  aria-label="Share Readiness Card"
+                  title="Share Readiness Card (WhatsApp / X)"
                   style={{
-                    fontSize: "12.5px",
-                    color: "rgba(255,252,243,0.72)",
-                    marginBottom: "4px",
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "50%",
+                    border: "1px solid rgba(255, 252, 243, 0.2)",
+                    background: "rgba(255, 252, 243, 0.1)",
+                    color: "#FFFCF3",
                     display: "inline-flex",
                     alignItems: "center",
-                    justifyContent: "flex-end",
-                    gap: "4px",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                    cursor: sharingCard ? "wait" : "pointer",
+                    opacity: sharingCard ? 0.6 : 1,
+                    transition: "transform 130ms ease, background 150ms ease, opacity 150ms ease",
                   }}
                 >
-                  <span>Readiness</span>
-                  <InfoTip
-                    onDark
-                    size={14}
-                    title="What is Exam Readiness?"
-                    body={`This shows how ready you are for ${activeTrack} right now based on your real practice tests — not just reading notes.`}
-                    bullets={
-                      activeTrack === "JAMB"
-                        ? [
-                            "Full timed mocks count the most because they match the real CBT hall.",
-                            "Quick tests count medium; guided practice counts least.",
-                            "Your projected UTME score out of 400 updates after every test.",
-                          ]
-                        : [
-                            "Objective tests count for 65% and Theory practice counts for 35%.",
-                            "Full timed mocks count more than quick practice.",
-                            "Your projected JUPEB points (out of 16) include the +1 no-F bonus.",
-                          ]
-                    }
-                  />
-                </div>
-                <div style={{ fontSize: "30px", fontWeight: 800, lineHeight: 1.04 }}>
-                  {readinessSummary.hasData ? (
-                    <AnimatedNumber value={readinessSummary.readinessPct} suffix="%" />
-                  ) : (
-                    "0%"
-                  )}
-                </div>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                    <polyline points="16 6 12 2 8 6" />
+                    <line x1="12" y1="2" x2="12" y2="15" />
+                  </svg>
+                </button>
               </div>
             </div>
+
+            {(() => {
+              const parts = String(readinessSummary.projectedLabel || "").split("/");
+              const mainScore = (parts[0] || "—").trim();
+              const denom = parts[1] ? `/ ${parts[1].trim()}` : "";
+              const numericMain = parseFloat(mainScore);
+              const maxScale = activeTrack === "JAMB" ? 400 : 16;
+              const barPct =
+                readinessSummary.hasData && Number.isFinite(numericMain)
+                  ? Math.max(8, Math.min(100, Math.round((numericMain / maxScale) * 100)))
+                  : 0;
+
+              return (
+                <>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1.3fr 0.7fr",
+                      gap: "12px",
+                      alignItems: "end",
+                      marginBottom: "14px",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontSize: "12.5px",
+                          color: "rgba(255,252,243,0.7)",
+                          marginBottom: "5px",
+                          fontWeight: 500,
+                        }}
+                      >
+                        {activeTrack === "JAMB" ? "Projected UTME" : "Projected JUPEB"}
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "baseline",
+                          gap: "6px",
+                          lineHeight: 1,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: "48px",
+                            fontWeight: 800,
+                            color: "#FAB008",
+                            letterSpacing: "-0.035em",
+                          }}
+                        >
+                          {mainScore}
+                        </span>
+                        {denom && (
+                          <span
+                            style={{
+                              fontSize: "20px",
+                              fontWeight: 700,
+                              color: "rgba(255, 252, 243, 0.56)",
+                              letterSpacing: "-0.015em",
+                            }}
+                          >
+                            {denom}
+                          </span>
+                        )}
+                      </div>
+                      {readinessSummary.trendInfo && (
+                        <span
+                          style={{
+                            display: "inline-block",
+                            marginTop: "9px",
+                            padding: "3px 10px",
+                            borderRadius: "999px",
+                            fontSize: "11.5px",
+                            fontWeight: 800,
+                            color: readinessSummary.trendInfo.color,
+                            background: readinessSummary.trendInfo.bg,
+                          }}
+                        >
+                          {readinessSummary.trendInfo.label}
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ textAlign: "right" }}>
+                      <div
+                        style={{
+                          fontSize: "12.5px",
+                          color: "rgba(255,252,243,0.7)",
+                          marginBottom: "5px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "flex-end",
+                          gap: "4px",
+                          fontWeight: 500,
+                        }}
+                      >
+                        <span>Readiness</span>
+                        <InfoTip
+                          onDark
+                          size={14}
+                          title="What is Exam Readiness?"
+                          body={`This shows how ready you are for ${activeTrack} right now based on your real practice tests — not just reading notes.`}
+                          bullets={
+                            activeTrack === "JAMB"
+                              ? [
+                                  "Full timed mocks count the most because they match the real CBT hall.",
+                                  "Quick tests count medium; guided practice counts least.",
+                                  "Your projected UTME score out of 400 updates after every test.",
+                                ]
+                              : [
+                                  "Objective tests count for 65% and Theory practice counts for 35%.",
+                                  "Full timed mocks count more than quick practice.",
+                                  "Your projected JUPEB points (out of 16) include the +1 no-F bonus.",
+                                ]
+                          }
+                        />
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "32px",
+                          fontWeight: 800,
+                          lineHeight: 1.04,
+                          letterSpacing: "-0.025em",
+                        }}
+                      >
+                        {readinessSummary.hasData ? (
+                          <AnimatedNumber value={readinessSummary.readinessPct} suffix="%" />
+                        ) : (
+                          "0%"
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sculptural Gold Score Meter */}
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      width: "100%",
+                      height: "8px",
+                      borderRadius: "999px",
+                      background: "rgba(255, 252, 243, 0.12)",
+                      overflow: "hidden",
+                      marginBottom: "16px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${barPct}%`,
+                        height: "100%",
+                        borderRadius: "999px",
+                        background: "linear-gradient(90deg, #FAB008 0%, #FFE082 100%)",
+                        boxShadow: barPct > 0 ? "0 0 12px rgba(250, 176, 8, 0.45)" : "none",
+                        transition: "width 420ms cubic-bezier(0.22, 1, 0.36, 1)",
+                      }}
+                    />
+                  </div>
+                </>
+              );
+            })()}
 
             {/* Single Clean Milestone Pill Strip */}
             <div
@@ -1274,8 +1388,8 @@ export default function ProgressScreen({
                 alignItems: "center",
                 gap: "9px",
                 background: "rgba(255, 252, 243, 0.08)",
-                borderRadius: "12px",
-                padding: "10px 13px",
+                borderRadius: "16px",
+                padding: "11px 14px",
                 marginBottom: "16px",
                 fontSize: "14px",
                 fontWeight: 700,
@@ -1303,50 +1417,17 @@ export default function ProgressScreen({
               >
                 <span>
                   {readinessSummary.hasData
-                    ? `FIX ${readinessSummary.topBlocker.topic.toUpperCase()}`
-                    : `START ${readinessSummary.topBlocker.subject.toUpperCase()}`}
+                    ? `Fix ${readinessSummary.topBlocker.topic}`
+                    : `Start ${readinessSummary.topBlocker.subject}`}
                 </span>
-                <ArrowRightBoldIcon size={20} />
+                <ArrowRightBoldIcon size={19} />
               </button>
             )}
 
-            {/* 1-Click Shareable Projected Score WhatsApp / X Status Card */}
-            <button
-              type="button"
-              onClick={handleShareReadinessCard}
-              disabled={sharingCard}
-              style={{
-                width: "100%",
-                marginTop: "10px",
-                height: "46px",
-                borderRadius: "14px",
-                border: "1px solid rgba(255, 252, 243, 0.24)",
-                background: "rgba(255, 252, 243, 0.08)",
-                color: "#FFFCF3",
-                fontSize: "14px",
-                fontWeight: 700,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                cursor: sharingCard ? "wait" : "pointer",
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-                <polyline points="16 6 12 2 8 6" />
-                <line x1="12" y1="2" x2="12" y2="15" />
-              </svg>
-              <span>
-                {sharingCard
-                  ? "Creating HD Status Card..."
-                  : "Share My Readiness Card (WhatsApp / X)"}
-              </span>
-            </button>
             {shareNote && (
               <div
                 style={{
-                  marginTop: "8px",
+                  marginTop: "10px",
                   textAlign: "center",
                   fontSize: "12.5px",
                   fontWeight: 700,
@@ -1361,7 +1442,7 @@ export default function ProgressScreen({
                 marginTop: "12px",
                 textAlign: "center",
                 fontSize: "11px",
-                color: "rgba(255, 252, 243, 0.56)",
+                color: "rgba(255, 252, 243, 0.54)",
                 lineHeight: 1.4,
               }}
             >
@@ -1383,9 +1464,10 @@ export default function ProgressScreen({
           <div
             style={{
               background: "#FFFFFF",
-              border: "1.5px solid #E4E8E3",
-              borderRadius: "20px",
-              padding: "14px 16px",
+              border: "1px solid rgba(11, 70, 68, 0.07)",
+              borderRadius: "24px",
+              padding: "16px 18px",
+              boxShadow: "var(--cq-shadow-card)",
             }}
           >
             <div
@@ -1453,9 +1535,10 @@ export default function ProgressScreen({
           <div
             style={{
               background: "#FFFFFF",
-              border: "1.5px solid #E4E8E3",
-              borderRadius: "20px",
-              padding: "14px 16px",
+              border: "1px solid rgba(11, 70, 68, 0.07)",
+              borderRadius: "24px",
+              padding: "16px 18px",
+              boxShadow: "var(--cq-shadow-card)",
             }}
           >
             <div
@@ -1512,10 +1595,11 @@ export default function ProgressScreen({
         <section
           style={{
             background: "#FFFFFF",
-            border: "1.5px solid #E4E8E3",
-            borderRadius: "20px",
-            padding: "15px 16px",
+            border: "1px solid rgba(11, 70, 68, 0.07)",
+            borderRadius: "24px",
+            padding: "18px 18px",
             marginBottom: "22px",
+            boxShadow: "var(--cq-shadow-card)",
           }}
         >
           <div
@@ -1656,9 +1740,9 @@ export default function ProgressScreen({
           data-tour="progress-breakdown"
           style={{
             background: "#FFFFFF",
-            border: "1.5px solid #E4E8E3",
-            borderRadius: "24px",
-            padding: "20px 18px",
+            border: "1px solid rgba(11, 70, 68, 0.07)",
+            borderRadius: "28px",
+            padding: "22px 20px",
             marginBottom: "22px",
             boxShadow: "var(--cq-shadow-card)",
           }}
@@ -1704,9 +1788,9 @@ export default function ProgressScreen({
                 <div
                   key={item.subject}
                   style={{
-                    background: "#FAFBF9",
-                    border: "1.5px solid #E6ECE8",
-                    borderRadius: "18px",
+                    background: "#F7F9F7",
+                    border: "1px solid rgba(11, 70, 68, 0.05)",
+                    borderRadius: "20px",
                     padding: "16px",
                   }}
                 >

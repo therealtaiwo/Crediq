@@ -536,10 +536,10 @@ export default function TestsScreen({
                     className="btn-press"
                     style={{
                       width: "100%",
-                      background: isSelected ? "#FFFFFF" : "#FFFFFF",
-                      border: isSelected ? "1.5px solid #083A38" : "1px solid #ECE7DB",
-                      borderRadius: "20px",
-                      padding: "16px 18px",
+                      background: "#FFFFFF",
+                      border: isSelected ? "1.5px solid #083A38" : "1px solid rgba(11, 70, 68, 0.07)",
+                      borderRadius: "24px",
+                      padding: "17px 18px",
                       textAlign: "left",
                       cursor: "pointer",
                       display: "flex",
@@ -547,8 +547,8 @@ export default function TestsScreen({
                       justifyContent: "space-between",
                       gap: "14px",
                       boxShadow: isSelected
-                        ? "0 12px 26px rgba(8, 58, 56, 0.08)"
-                        : "0 2px 8px rgba(8, 58, 56, 0.02)",
+                        ? "0 14px 30px rgba(8, 58, 56, 0.09)"
+                        : "var(--cq-shadow-card)",
                       transition: "all 150ms ease",
                     }}
                   >
@@ -701,11 +701,11 @@ export default function TestsScreen({
           data-tour="tests-config"
           style={{
             background: "#FFFFFF",
-            border: "1px solid #ECE7DB",
-            borderRadius: "22px",
-            padding: "20px",
+            border: "1px solid rgba(11, 70, 68, 0.07)",
+            borderRadius: "26px",
+            padding: "22px 20px",
             marginBottom: "22px",
-            boxShadow: "0 8px 22px rgba(8, 58, 56, 0.04)",
+            boxShadow: "var(--cq-shadow-card)",
           }}
         >
           {/* Mock Scope Toggle for JAMB */}
@@ -1080,33 +1080,21 @@ export default function TestsScreen({
           )}
         </section>
 
-        {/* 6. Primary Start Button (Architectural CrediQ Deep Forest CTA) */}
+        {/* 6. Primary Start Button (Full-Stadium Pill CrediQ Deep Forest CTA) */}
         <button
           type="button"
           onClick={handleLaunchMode}
-          className="btn-press"
+          className="cq-pill-cta btn-press"
           style={{
-            width: "100%",
-            height: "56px",
-            borderRadius: "16px",
-            background: "#083A38",
-            color: "#FAF7F0",
-            border: "none",
+            height: "58px",
             fontSize: "16.5px",
-            fontWeight: 700,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "10px",
-            cursor: "pointer",
-            boxShadow: "0 12px 26px rgba(8, 58, 56, 0.18)",
           }}
         >
           <span>
             {paperFormat === "theory"
               ? `Start ${selectedSubject} Theory`
               : !qbHasData
-              ? `Load ${activeTrack} Questions & Start`
+              ? `Load ${activeTrack} questions & start`
               : `Start ${activeModeObj.title}`}
           </span>
           <span style={{ color: "#FAB008", display: "inline-flex" }}>

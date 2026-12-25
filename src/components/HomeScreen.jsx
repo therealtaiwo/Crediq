@@ -296,10 +296,10 @@ export default function HomeScreen({
   };
 
   const handleExamPillClick = () => {
-    if (onEditSetup) {
+    if (onNav) {
+      onNav("analytics");
+    } else if (onEditSetup) {
       onEditSetup();
-    } else if (onNav) {
-      onNav("onboard");
     }
   };
 
@@ -413,7 +413,7 @@ export default function HomeScreen({
             data-tour="home-pill"
             className="cq-exam-pill"
             onClick={handleExamPillClick}
-            title="Manage or switch examination context"
+            title="View your projected score & progress"
           >
             <ChecklistPillIcon size={18} />
             <span>{examPillText}</span>

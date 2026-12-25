@@ -577,7 +577,11 @@ export default function StudyScreen({
     return firstTopic ? { topic: firstTopic, courseCode: firstCourse.courseCode } : null;
   }, [curriculumCourses]);
 
-  const touchStartXRef = useRef(null);
+  const touchGestureRef = useRef({
+    startX: null,
+    startY: null,
+    blocked: false,
+  });
   const getSlideStorageKey = (track, sub, topicId) =>
     `cq_study_slide_${track}_${sub}_${topicId}`;
 
@@ -1214,21 +1218,73 @@ export default function StudyScreen({
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
+    const shouldBlockSlideSwipe = (targetEl, boundaryEl) => {
+      // 1. Block slide swipe whenever browser viewport is currently pinch-zoomed in
+      if (typeof window !== "undefined" && (window.visualViewport?.scale || 1) > 1.05) {
+        return true;
+      }
+      // 2. Walk up from touched element: block if inside a table, horizontal scroll container, diagram, or input
+      let el = targetEl;
+      while (el && el !== boundaryEl && el !== document.body) {
+        if (el.dataset?.noSlideSwipe === "true") return true;
+        const tag = (el.tagName || "").toUpperCase();
+        if (tag === "TABLE" || tag === "PRE" || tag === "CODE" || tag === "INPUT" || tag === "TEXTAREA") {
+          return true;
+        }
+        if (el.scrollWidth > el.clientWidth + 2) {
+          const ox = typeof window !== "undefined" ? window.getComputedStyle(el).overflowX : "";
+          if (ox === "auto" || ox === "scroll") return true;
+        }
+        el = el.parentElement;
+      }
+      return false;
+    };
+
     return (
       <div
         className="cq-page-shell"
         onTouchStart={(e) => {
-          touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+          // Multi-touch (pinch-to-zoom) or horizontally scrollable table/math -> block slide swipe
+          if (!e.touches || e.touches.length !== 1 || shouldBlockSlideSwipe(e.target, e.currentTarget)) {
+            touchGestureRef.current = { startX: null, startY: null, blocked: true };
+            return;
+          }
+          touchGestureRef.current = {
+            startX: e.touches[0].clientX,
+            startY: e.touches[0].clientY,
+            blocked: false,
+          };
+        }}
+        onTouchMove={(e) => {
+          // If a second finger touches down mid-gesture (pinch-zoom), cancel slide swipe immediately
+          if ((e.touches && e.touches.length > 1) || (typeof window !== "undefined" && (window.visualViewport?.scale || 1) > 1.05)) {
+            touchGestureRef.current.blocked = true;
+          }
+        }}
+        onTouchCancel={() => {
+          touchGestureRef.current = { startX: null, startY: null, blocked: false };
         }}
         onTouchEnd={(e) => {
-          const startX = touchStartXRef.current;
+          const { startX, startY, blocked } = touchGestureRef.current;
+          touchGestureRef.current = { startX: null, startY: null, blocked: false };
+          if (blocked || startX === null || startY === null) return;
+          if (typeof window !== "undefined" && (window.visualViewport?.scale || 1) > 1.05) return;
+          // Ignore if user selected text
+          const sel = typeof window !== "undefined" ? window.getSelection?.()?.toString() : "";
+          if (sel && sel.length > 0) return;
+
           const endX = e.changedTouches?.[0]?.clientX ?? null;
-          touchStartXRef.current = null;
-          if (startX === null || endX === null) return;
+          const endY = e.changedTouches?.[0]?.clientY ?? null;
+          if (endX === null || endY === null) return;
+
           const dx = endX - startX;
-          if (dx > 55 && slideIdx > 0) {
+          const dy = endY - startY;
+          // Require a clear, deliberate horizontal swipe (not a diagonal vertical scroll)
+          if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.65) return;
+
+          if (dx > 0 && slideIdx > 0) {
             goToSlide(slideIdx - 1);
-          } else if (dx < -55) {
+          } else if (dx < 0) {
             if (!isLastSlide) {
               goToSlide(slideIdx + 1);
             } else {

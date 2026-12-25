@@ -28,6 +28,7 @@ function MathSpan({ latex, displayMode = false }) {
     return displayMode ? (
       <div
         className="cq-math-block-inner"
+        data-no-slide-swipe="true"
         style={{ overflowX: "auto", overflowY: "hidden", textAlign: "center", maxWidth: "100%" }}
         dangerouslySetInnerHTML={{ __html: rendered.html }}
       />
@@ -194,11 +195,13 @@ export default function ContentRenderer({
                 maxWidth: "100%",
                 overflowX: "auto",
                 WebkitOverflowScrolling: "touch",
+                touchAction: "pan-x pan-y pinch-zoom",
                 borderRadius: "14px",
                 border: "1.5px solid var(--cq-border, #DCE5DF)",
                 background: "var(--cq-surface, #FFFFFF)",
                 margin: "4px 0",
               }}
+              data-no-slide-swipe="true"
             >
               <table
                 style={{

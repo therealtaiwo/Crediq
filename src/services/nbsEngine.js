@@ -868,9 +868,9 @@ export function buildQNotifications({ user, history = [], nbs = null }) {
 }
 
 /**
- * Formats the exam combination pill label on Home to match the reference screenshots:
- * - Single exam: "JAMB · 4 subjects" or "JUPEB · 3 subjects"
- * - Both exams: "JUPEB + JAMB · 4 subjects" or "JAMB + JUPEB · 5 subjects"
+ * Formats the exam combination pill label on Home:
+ * - Both exams: "JAMB + JUPEB"
+ * - Single exam: "JAMB" or "JUPEB" (no subject count)
  */
 export function formatHomeExamPill(user) {
   const configured = getConfiguredExams(user);
@@ -878,16 +878,10 @@ export function formatHomeExamPill(user) {
   const hasJupeb = configured.includes("JUPEB");
 
   if (hasJamb && hasJupeb) {
-    const uniqueSubjects = getUniqueConfiguredSubjects(user);
-    const count = uniqueSubjects.length || 4;
-    const orderLabel = user?.examTrack === "JAMB" ? "JAMB + JUPEB" : "JUPEB + JAMB";
-    return `${orderLabel} · ${count} subject${count === 1 ? "" : "s"}`;
+    return "JAMB + JUPEB";
   }
 
-  const singleExam = hasJamb ? "JAMB" : "JUPEB";
-  const subs = getSubjectsForExam(user, singleExam);
-  const count = subs.length || (singleExam === "JAMB" ? 4 : 3);
-  return `${singleExam} · ${count} subject${count === 1 ? "" : "s"}`;
+  return hasJamb ? "JAMB" : "JUPEB";
 }
 
 /**

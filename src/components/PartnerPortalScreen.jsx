@@ -1088,7 +1088,19 @@ export default function PartnerPortalScreen({ onExit }) {
                     type="checkbox"
                     checked={appAgreed}
                     onChange={(e) => setAppAgreed(e.target.checked)}
-                    style={{ marginTop: 3, width: 17, height: 17, accentColor: "#062E22", flexShrink: 0 }}
+                    required
+                    aria-label="I agree to the CrediQ Partner Rules"
+                    style={{
+                      appearance: "auto",
+                      WebkitAppearance: "checkbox",
+                      margin: "3px 0 0",
+                      width: 18,
+                      height: 18,
+                      minWidth: 18,
+                      accentColor: "#062E22",
+                      flexShrink: 0,
+                      cursor: "pointer",
+                    }}
                   />
                   <span>
                     I have read and agree to the <strong>CrediQ Partner Rules</strong>, including Friday payouts (₦5,000 minimum or 3 paid students), zero self-referrals, no hijacking official posts, honest promotion only, and <strong>immediate suspension and forfeiture of unpaid commissions</strong> for any violation.
@@ -1097,7 +1109,15 @@ export default function PartnerPortalScreen({ onExit }) {
 
                 <button
                   type="submit"
-                  style={{ ...S.goldBtn, width: "100%", padding: "14px 18px", fontSize: 15 }}
+                  disabled={!appAgreed}
+                  style={{
+                    ...S.goldBtn,
+                    width: "100%",
+                    padding: "14px 18px",
+                    fontSize: 15,
+                    opacity: appAgreed ? 1 : 0.55,
+                    cursor: appAgreed ? "pointer" : "not-allowed",
+                  }}
                 >
                   Submit Application on WhatsApp →
                 </button>

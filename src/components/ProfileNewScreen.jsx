@@ -319,7 +319,7 @@ export default function ProfileNewScreen({
               marginBottom: "8px",
             }}
           >
-            Admission Guidance
+            Admission Guidance<span className="cq-gold-dot">.</span>
           </h1>
           <p
             style={{
@@ -559,7 +559,7 @@ export default function ProfileNewScreen({
               letterSpacing: "-0.02em",
             }}
           >
-            Settings
+            Settings<span className="cq-gold-dot">.</span>
           </h1>
           <p style={{ fontSize: "15px", color: "#56645E", marginBottom: "24px" }}>
             Audio, study reminders, and interface preferences.
@@ -961,7 +961,7 @@ export default function ProfileNewScreen({
               marginBottom: "16px",
             }}
           >
-            Academic Integrity & Terms
+            Academic Integrity & Terms<span className="cq-gold-dot">.</span>
           </h1>
 
           {/* Zero Examination Malpractice Pledge Card */}
@@ -1196,7 +1196,7 @@ export default function ProfileNewScreen({
                     lineHeight: 1.12,
                   }}
                 >
-                  One simple plan
+                  One simple plan<span className="cq-gold-dot">.</span>
                 </h1>
               </div>
             </div>
@@ -1460,7 +1460,7 @@ export default function ProfileNewScreen({
         <header style={{ marginBottom: "16px" }}>
           <div className="cq-greeting-sub">Your account & setup,</div>
           <h1 className="cq-greeting-name">
-            Profile
+            Profile<span className="cq-gold-dot">.</span>
           </h1>
         </header>
 
@@ -1901,6 +1901,80 @@ export default function ProfileNewScreen({
             {user?.isPremium ? "Manage" : "Unlock"}
           </span>
         </section>
+
+        {/* 4.5 Official CrediQ WhatsApp Student Community Card */}
+        <a
+          href="https://chat.whatsapp.com/EpM8Ia2CVkH3EHlFko62IE?s=cl&p=a&iam=2"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #DCE5DF",
+            borderRadius: "22px",
+            padding: "16px 18px",
+            marginBottom: "18px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            textDecoration: "none",
+            boxShadow: "var(--cq-shadow-card)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "13px", minWidth: 0 }}>
+            <span
+              style={{
+                width: "42px",
+                height: "42px",
+                borderRadius: "13px",
+                background: "#E6F4EC",
+                border: "1px solid #C8DFD1",
+                color: "#16684A",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M20.5 11.8a8.5 8.5 0 0 1-12.5 7.5L3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 20.5 11.8Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M9.4 9.2c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.6 1.4c.1.2.1.4-.1.6l-.5.6c.4.7 1.1 1.4 1.9 1.8l.6-.6c.2-.2.4-.2.6-.1l1.4.7c.3.1.4.3.4.5v.5c0 .4-.4.9-1 1.1-.6.2-1.6.1-2.9-.5-1.5-.7-2.7-2-3.2-3.2-.4-.9-.5-1.9.5-2.8Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: "15.5px", fontWeight: 800, color: "#0B4644", marginBottom: "2px" }}>
+                WhatsApp Study Community
+              </div>
+              <div style={{ fontSize: "13px", color: "#56645E" }}>
+                Join fellow JAMB &amp; JUPEB scholars for updates &amp; live tips
+              </div>
+            </div>
+          </div>
+
+          <span
+            style={{
+              background: "#E6F4EC",
+              color: "#16684A",
+              borderRadius: "999px",
+              padding: "7px 13px",
+              fontSize: "12.5px",
+              fontWeight: 800,
+              flexShrink: 0,
+              whiteSpace: "nowrap",
+            }}
+          >
+            Join ↗
+          </span>
+        </a>
 
         {/* 5. Hub Menu with Bespoke CrediQ Brand SVG Icons (Zero Colored Emojis!) */}
         <section

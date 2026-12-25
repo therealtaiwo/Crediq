@@ -413,7 +413,7 @@ export default function TestsScreen({
         <header style={{ marginBottom: "14px" }}>
           <div className="cq-greeting-sub">Check your understanding,</div>
           <h1 className="cq-greeting-name">
-            Tests
+            Tests<span className="cq-gold-dot">.</span>
           </h1>
         </header>
 

@@ -372,11 +372,11 @@ export default function AuthNewScreen({
           >
             {mode === "signup" ? (
               <>
-                Save your progress<span style={{ color: "#FAB008" }}>.</span>
+                Save your progress<span className="cq-gold-dot">.</span>
               </>
             ) : (
               <>
-                Welcome back<span style={{ color: "#FAB008" }}>.</span>
+                Welcome back<span className="cq-gold-dot">.</span>
               </>
             )}
           </h1>

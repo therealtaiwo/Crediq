@@ -12,12 +12,17 @@ import {
 import {
   computeNextBestSession,
   formatHomeExamPill,
+  getConfiguredExams,
+  getSubjectsForExam,
   getUniqueConfiguredSubjects,
   buildQNotifications,
 } from "../services/nbsEngine";
 import { filterHistoryForTrack } from "../services/supabaseBridge";
 import { calcJambProjectedScore } from "../config/examConfig";
 import { enableStudyNotifications } from "../services/pushNotifications";
+
+export const CREDIQ_WHATSAPP_GROUP_URL =
+  "https://chat.whatsapp.com/EpM8Ia2CVkH3EHlFko62IE?s=cl&p=a&iam=2";
 
 function formatNaturalCta(raw = "") {
   const s = String(raw || "Start studying").trim();
@@ -111,92 +116,136 @@ export default function HomeScreen({
   );
 
   const activeTrack = user?.examTrack || "JAMB";
+  const configuredExams = useMemo(() => getConfiguredExams(user), [user]);
+  const isDualPrep = configuredExams.includes("JAMB") && configuredExams.includes("JUPEB");
 
-  // Exact real projected score & per-subject mastery snapshot (matches ProgressScreen 1:1)
+  // Exact real projected score & per-subject mastery snapshot (strictly separated for JAMB /400 and JUPEB /16)
   const homeSnapshot = useMemo(() => {
-    const trackSubs =
-      (Array.isArray(user?.subjectsByTrack?.[activeTrack]) &&
-      user.subjectsByTrack[activeTrack].length > 0
-        ? user.subjectsByTrack[activeTrack]
-        : subjects) || [];
+    const computeSubjectStatsForTrack = (trackCode, subList) => {
+      const allTrackHist = filterHistoryForTrack(history, trackCode).filter((h) => h.subject);
+      const objHist = allTrackHist.filter((h) => h.mode !== "Theory");
+      const thHist = allTrackHist.filter((h) => h.mode === "Theory");
+      const statsMap = {};
+      for (const sub of subList) {
+        const subObj = objHist.filter((h) => h.subject === sub);
+        if (subObj.length > 0) {
+          const recent = subObj.slice(-8);
+          const wSum = recent.reduce((s, x) => s + getHomeSessionWeight(x), 0);
+          const wAcc =
+            wSum > 0
+              ? recent.reduce((s, x) => s + (Number(x.pct) || 0) * getHomeSessionWeight(x), 0) / wSum
+              : 0;
+          const subTh = thHist.filter((t) => t.subject === sub);
+          const thAvg =
+            subTh.length > 0
+              ? subTh.reduce((s, t) => s + (Number(t.pct) || 0), 0) / subTh.length
+              : null;
+          const avg = Math.round(
+            trackCode === "JUPEB" && thAvg !== null ? wAcc * 0.65 + thAvg * 0.35 : wAcc
+          );
+          const qCount = subObj.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+          statsMap[sub] = { accuracy: avg, questionsAnswered: qCount };
+        }
+      }
+      return statsMap;
+    };
 
-    const allTrackHist = filterHistoryForTrack(history, activeTrack).filter((h) => h.subject);
-    const objHist = allTrackHist.filter((h) => h.mode !== "Theory");
-    const thHist = allTrackHist.filter((h) => h.mode === "Theory");
+    const computeTrackProjection = (trackCode) => {
+      const trackSubs = getSubjectsForExam(user, trackCode);
+      const effectiveSubs = trackSubs.length > 0 ? trackSubs : subjects;
+      const trackStatsMap = computeSubjectStatsForTrack(trackCode, effectiveSubs);
+      const withData = effectiveSubs
+        .map((sub) => {
+          const st = trackStatsMap[sub];
+          if (!st) return null;
+          const conf = Math.min(1, Number(st.questionsAnswered || 0) / 15);
+          const honestAcc = Math.round(st.accuracy * conf + 45 * (1 - conf));
+          return { subject: sub, honestAcc };
+        })
+        .filter(Boolean);
+
+      if (!withData.length) {
+        return {
+          track: trackCode,
+          hasData: false,
+          pillLabel: trackCode === "JAMB" ? "Score / 400" : "Score / 16",
+          pillValue: "Track →",
+          shortValue: trackCode === "JAMB" ? "—/400" : "—/16",
+          statsMap: trackStatsMap,
+        };
+      }
+
+      if (trackCode === "JAMB") {
+        const jambSubStats = effectiveSubs.slice(0, 4).map((sub) => {
+          const found = withData.find((x) => x.subject === sub);
+          return { subject: sub, accuracy: found ? found.honestAcc : 35 };
+        });
+        const projected400 = calcJambProjectedScore(effectiveSubs, jambSubStats);
+        return {
+          track: "JAMB",
+          hasData: true,
+          pillLabel: "Projected",
+          pillValue: `${projected400} / 400`,
+          shortValue: `${projected400}/400`,
+          statsMap: trackStatsMap,
+        };
+      }
+
+      const jupebGrades = effectiveSubs.slice(0, 3).map((sub) => {
+        const found = withData.find((x) => x.subject === sub);
+        return getJupebPts(found ? found.honestAcc : 35);
+      });
+      const basePts = jupebGrades.reduce((sum, g) => sum + g.points, 0);
+      const noFBonus = jupebGrades.length === 3 && jupebGrades.every((g) => g.grade !== "F") ? 1 : 0;
+      const totalPts = basePts + noFBonus;
+      return {
+        track: "JUPEB",
+        hasData: true,
+        pillLabel: "Projected",
+        pillValue: `${totalPts} / 16 pts`,
+        shortValue: `${totalPts}/16`,
+        statsMap: trackStatsMap,
+      };
+    };
+
+    const jambProj = configuredExams.includes("JAMB") ? computeTrackProjection("JAMB") : null;
+    const jupebProj = configuredExams.includes("JUPEB") ? computeTrackProjection("JUPEB") : null;
+    const activeProj =
+      (activeTrack === "JAMB" ? jambProj : jupebProj) || computeTrackProjection(activeTrack);
 
     // Per-subject accuracy map across ALL unique configured subjects (for Home subject bento tiles)
     const subjectAccMap = {};
     for (const sub of subjects) {
-      // Check activeTrack first, fallback to all history for dual-track subjects
-      const subObj = objHist.filter((h) => h.subject === sub);
-      const fallbackAll =
-        subObj.length > 0 ? subObj : (history || []).filter((h) => h.subject === sub && h.mode !== "Theory");
-      if (fallbackAll.length > 0) {
-        const recent = fallbackAll.slice(-8);
-        const wSum = recent.reduce((s, x) => s + getHomeSessionWeight(x), 0);
-        const wAcc =
-          wSum > 0
-            ? recent.reduce((s, x) => s + (Number(x.pct) || 0) * getHomeSessionWeight(x), 0) / wSum
-            : 0;
-        const subTh = thHist.filter((t) => t.subject === sub);
-        const thAvg =
-          subTh.length > 0
-            ? subTh.reduce((s, t) => s + (Number(t.pct) || 0), 0) / subTh.length
-            : null;
-        const avg = Math.round(
-          activeTrack === "JUPEB" && thAvg !== null ? wAcc * 0.65 + thAvg * 0.35 : wAcc
-        );
-        const qCount = fallbackAll.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-        subjectAccMap[sub] = { accuracy: avg, questionsAnswered: qCount };
+      const activeStat = activeProj.statsMap?.[sub];
+      const otherStat = (activeTrack === "JAMB" ? jupebProj : jambProj)?.statsMap?.[sub];
+      if (activeStat) {
+        subjectAccMap[sub] = activeStat;
+      } else if (otherStat) {
+        subjectAccMap[sub] = otherStat;
+      } else {
+        const fallbackAll = (history || []).filter((h) => h.subject === sub && h.mode !== "Theory");
+        if (fallbackAll.length > 0) {
+          const recent = fallbackAll.slice(-8);
+          const wSum = recent.reduce((s, x) => s + getHomeSessionWeight(x), 0);
+          const wAcc =
+            wSum > 0
+              ? recent.reduce((s, x) => s + (Number(x.pct) || 0) * getHomeSessionWeight(x), 0) / wSum
+              : 0;
+          const qCount = fallbackAll.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+          subjectAccMap[sub] = { accuracy: Math.round(wAcc), questionsAnswered: qCount };
+        }
       }
     }
 
-    const withData = trackSubs
-      .map((sub) => {
-        const st = subjectAccMap[sub];
-        if (!st) return null;
-        const conf = Math.min(1, Number(st.questionsAnswered || 0) / 15);
-        const honestAcc = Math.round(st.accuracy * conf + 45 * (1 - conf));
-        return { subject: sub, honestAcc };
-      })
-      .filter(Boolean);
-
-    if (!withData.length) {
-      return {
-        hasData: false,
-        pillLabel: activeTrack === "JAMB" ? "Score / 400" : "Score / 16",
-        pillValue: "Track →",
-        subjectAccMap,
-      };
-    }
-
-    if (activeTrack === "JAMB") {
-      const jambSubStats = trackSubs.slice(0, 4).map((sub) => {
-        const found = withData.find((x) => x.subject === sub);
-        return { subject: sub, accuracy: found ? found.honestAcc : 35 };
-      });
-      const projected400 = calcJambProjectedScore(trackSubs, jambSubStats);
-      return {
-        hasData: true,
-        pillLabel: "Projected",
-        pillValue: `${projected400} / 400`,
-        subjectAccMap,
-      };
-    }
-
-    const jupebGrades = trackSubs.slice(0, 3).map((sub) => {
-      const found = withData.find((x) => x.subject === sub);
-      return getJupebPts(found ? found.honestAcc : 35);
-    });
-    const basePts = jupebGrades.reduce((sum, g) => sum + g.points, 0);
-    const noFBonus = jupebGrades.length === 3 && jupebGrades.every((g) => g.grade !== "F") ? 1 : 0;
     return {
-      hasData: true,
-      pillLabel: "Projected",
-      pillValue: `${basePts + noFBonus} / 16 pts`,
+      hasData: activeProj.hasData,
+      pillLabel: activeProj.pillLabel,
+      pillValue: activeProj.pillValue,
+      jambProj,
+      jupebProj,
       subjectAccMap,
     };
-  }, [user, history, activeTrack, subjects]);
+  }, [user, history, activeTrack, subjects, configuredExams]);
 
   const notifications = useMemo(
     () => buildQNotifications({ user, history, nbs }),
@@ -329,13 +378,13 @@ export default function HomeScreen({
                 <div className="cq-greeting-sub">{greetingWord},</div>
                 <h1 className="cq-greeting-name">
                   {firstName}
-                  
+                  <span className="cq-gold-dot">.</span>
                 </h1>
               </>
             ) : (
               <h1 className="cq-greeting-single">
                 {greetingWord}
-                
+                <span className="cq-gold-dot">.</span>
               </h1>
             )}
           </div>
@@ -419,17 +468,39 @@ export default function HomeScreen({
             <span>{examPillText}</span>
           </button>
 
-          <button
-            type="button"
-            className="cq-home-score-pill"
-            onClick={() => onNav && onNav("analytics")}
-            title="Open your projected score & readiness breakdown"
-          >
-            <span style={{ color: "var(--cq-slate)", fontWeight: 600 }}>
-              {homeSnapshot.pillLabel}
-            </span>
-            <span className="cq-home-score-pill-val">{homeSnapshot.pillValue}</span>
-          </button>
+          {isDualPrep ? (
+            <div className="cq-home-dual-scores" role="group" aria-label="Projected scores by exam">
+              {[homeSnapshot.jambProj, homeSnapshot.jupebProj].filter(Boolean).map((proj) => (
+                <button
+                  key={proj.track}
+                  type="button"
+                  className={`cq-home-dual-chip${activeTrack === proj.track ? " is-active" : ""}`}
+                  onClick={() => {
+                    if (onSwitchTrack && activeTrack !== proj.track) {
+                      onSwitchTrack(proj.track);
+                    }
+                    if (onNav) onNav("analytics");
+                  }}
+                  title={`Open your ${proj.track} projected score & progress`}
+                >
+                  <span className="cq-home-dual-tag">{proj.track}</span>
+                  <span className="cq-home-dual-val">{proj.shortValue}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="cq-home-score-pill"
+              onClick={() => onNav && onNav("analytics")}
+              title="Open your projected score & readiness breakdown"
+            >
+              <span style={{ color: "var(--cq-slate)", fontWeight: 600 }}>
+                {homeSnapshot.pillLabel}
+              </span>
+              <span className="cq-home-score-pill-val">{homeSnapshot.pillValue}</span>
+            </button>
+          )}
         </div>
 
         {isGuestOrUnsaved && showSavePlanPrompt && (
@@ -614,7 +685,7 @@ export default function HomeScreen({
         {/* ── 4. Your Subjects Vertical Bento Grid ── */}
         <section aria-label="Your subjects" data-tour="home-subjects">
           <h3 className="cq-section-title">
-            Your subjects
+            Your subjects<span className="cq-gold-dot">.</span>
           </h3>
 
           <div className="cq-subjects-grid">
@@ -652,6 +723,94 @@ export default function HomeScreen({
               );
             })}
           </div>
+        </section>
+
+        {/* ── 5. Student WhatsApp Study Community Card ── */}
+        <section aria-label="CrediQ student community" style={{ marginTop: "20px" }}>
+          <a
+            href={CREDIQ_WHATSAPP_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cq-apple-card cq-apple-card-interactive"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              padding: "15px 16px",
+              textDecoration: "none",
+              borderRadius: "22px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
+              <span
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "50%",
+                  background: "#E6F4EC",
+                  color: "#16684A",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M20.5 11.8a8.5 8.5 0 0 1-12.5 7.5L3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 20.5 11.8Z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M9.4 9.2c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.6 1.4c.1.2.1.4-.1.6l-.5.6c.4.7 1.1 1.4 1.9 1.8l.6-.6c.2-.2.4-.2.6-.1l1.4.7c.3.1.4.3.4.5v.5c0 .4-.4.9-1 1.1-.6.2-1.6.1-2.9-.5-1.5-.7-2.7-2-3.2-3.2-.4-.9-.5-1.9.5-2.8Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: "14.5px",
+                    fontWeight: 800,
+                    color: "#0B4644",
+                    lineHeight: 1.25,
+                  }}
+                >
+                  Join CrediQ WhatsApp Group
+                </div>
+                <div
+                  style={{
+                    fontSize: "12.5px",
+                    color: "#56645E",
+                    marginTop: "2px",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Study updates, tips &amp; fellow JAMB / JUPEB scholars
+                </div>
+              </div>
+            </div>
+
+            <span
+              style={{
+                background: "#E6F4EC",
+                color: "#16684A",
+                borderRadius: "999px",
+                padding: "6px 13px",
+                fontSize: "12.5px",
+                fontWeight: 800,
+                flexShrink: 0,
+                whiteSpace: "nowrap",
+              }}
+            >
+              Join ↗
+            </span>
+          </a>
         </section>
       </div>
 
@@ -715,7 +874,7 @@ export default function HomeScreen({
                       lineHeight: 1.15,
                     }}
                   >
-                    Q’s Updates
+                    Q’s Updates<span className="cq-gold-dot">.</span>
                   </h2>
                   <div style={{ fontSize: "13px", color: "#56645E", fontWeight: 500 }}>
                     Personal study nudges & readiness alerts
@@ -858,6 +1017,47 @@ export default function HomeScreen({
                 </div>
               </section>
             )}
+
+            {/* WhatsApp Community Banner inside Q's Updates Drawer */}
+            <a
+              href={CREDIQ_WHATSAPP_GROUP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+                background: "#E6F4EC",
+                border: "1px solid #C8DFD1",
+                borderRadius: "16px",
+                padding: "12px 14px",
+                marginBottom: "14px",
+                textDecoration: "none",
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: "13.5px", fontWeight: 800, color: "#0B4644" }}>
+                  CrediQ Student WhatsApp Group
+                </div>
+                <div style={{ fontSize: "12px", color: "#56645E", marginTop: "1px" }}>
+                  Get exam alerts &amp; connect with scholars
+                </div>
+              </div>
+              <span
+                style={{
+                  background: "#0B4644",
+                  color: "#FAB008",
+                  borderRadius: "999px",
+                  padding: "6px 12px",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  flexShrink: 0,
+                }}
+              >
+                Join ↗
+              </span>
+            </a>
 
             {/* Clean Editorial Notification Feed (Zero Card Overload — iOS / Linear style) */}
             <div style={{ display: "flex", flexDirection: "column" }}>

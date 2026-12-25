@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChecklistPillIcon,
@@ -1093,9 +1093,40 @@ export default function ProgressScreen({
     };
   }, [examHistory, allTrackHistory, subjectBreakdown, activeTrack, readinessSummary]);
 
+  // Pick only 1 priority subject to expand by default so Progress feels calm & digestible
+  const priorityFocusSubject = useMemo(() => {
+    const withWeak = [...subjectBreakdown]
+      .filter((s) => s.weakTopics?.length > 0)
+      .sort((a, b) => (a.accuracy ?? 999) - (b.accuracy ?? 999));
+    if (withWeak.length > 0) return withWeak[0].subject;
+    const withData = [...subjectBreakdown]
+      .filter((s) => s.accuracy !== null)
+      .sort((a, b) => (a.accuracy ?? 999) - (b.accuracy ?? 999));
+    if (withData.length > 0) return withData[0].subject;
+    return trackSubjects[0] || "";
+  }, [subjectBreakdown, trackSubjects]);
+
   const [expandedSubjects, setExpandedSubjects] = useState(() =>
-    trackSubjects.reduce((acc, s) => ({ ...acc, [s]: true }), {})
+    priorityFocusSubject ? { [priorityFocusSubject]: true } : {}
   );
+  const [showAllSubjects, setShowAllSubjects] = useState(false);
+  const [showAllPaused, setShowAllPaused] = useState(false);
+  const [showAllSessions, setShowAllSessions] = useState(false);
+
+  useEffect(() => {
+    setExpandedSubjects(priorityFocusSubject ? { [priorityFocusSubject]: true } : {});
+    setShowAllSubjects(false);
+    setShowAllSessions(false);
+  }, [activeTrack, priorityFocusSubject]);
+
+  const orderedSubjectBreakdown = useMemo(() => {
+    if (subjectBreakdown.length <= 3 || !priorityFocusSubject) return subjectBreakdown;
+    const topThree = subjectBreakdown.slice(0, 3);
+    if (topThree.some((s) => s.subject === priorityFocusSubject)) return subjectBreakdown;
+    const focusItem = subjectBreakdown.find((s) => s.subject === priorityFocusSubject);
+    if (!focusItem) return subjectBreakdown;
+    return [focusItem, ...subjectBreakdown.filter((s) => s.subject !== priorityFocusSubject)];
+  }, [subjectBreakdown, priorityFocusSubject]);
 
   const toggleSubjectExpand = (sub) => {
     setExpandedSubjects((prev) => ({ ...prev, [sub]: !prev[sub] }));
@@ -1165,7 +1196,7 @@ export default function ProgressScreen({
         <header style={{ marginBottom: "14px" }}>
           <div className="cq-greeting-sub">Track your growth,</div>
           <h1 className="cq-greeting-name">
-            Progress
+            Progress<span className="cq-gold-dot">.</span>
           </h1>
         </header>
 
@@ -1875,7 +1906,7 @@ export default function ProgressScreen({
             }}
           >
             <h2 className="cq-section-title" style={{ fontSize: "20px", marginBottom: 0 }}>
-              Subject breakdown
+              Subject breakdown<span className="cq-gold-dot">.</span>
             </h2>
             {examHistory.length > 0 && onReviewMistakes && (
               <button
@@ -1898,10 +1929,18 @@ export default function ProgressScreen({
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-            {subjectBreakdown.map((item) => {
+            {(showAllSubjects ? orderedSubjectBreakdown : orderedSubjectBreakdown.slice(0, 3)).map((item) => {
               const isEnglish = item.subject === "Use of English";
               const pct = item.accuracy ?? 0;
-              const isOpen = expandedSubjects[item.subject] !== false;
+              const isOpen = Boolean(expandedSubjects[item.subject]);
+              const collapsedHint =
+                item.weakTopics.length > 0
+                  ? `${item.weakTopics.length} topic${item.weakTopics.length === 1 ? "" : "s"} to fix`
+                  : item.sessions === 0
+                  ? `Start with ${item.starterTopic}`
+                  : item.masteredTopics.length > 0
+                  ? `${item.masteredTopics.length} mastered`
+                  : "Strong standing";
 
               return (
                 <div
@@ -2007,7 +2046,7 @@ export default function ProgressScreen({
                       borderRadius: "99px",
                       background: "#E3EAE5",
                       overflow: "hidden",
-                      marginBottom: "12px",
+                      marginBottom: isOpen ? "12px" : "8px",
                     }}
                   >
                     <div
@@ -2026,10 +2065,38 @@ export default function ProgressScreen({
                     />
                   </div>
 
+                  {/* Calm Collapsed Summary Row (Tap to expand topics) */}
+                  <button
+                    type="button"
+                    onClick={() => toggleSubjectExpand(item.subject)}
+                    style={{
+                      width: "100%",
+                      background: "none",
+                      border: "none",
+                      padding: "2px 0 0",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                      cursor: "pointer",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      color: item.weakTopics.length > 0 && !isOpen ? "#8C5800" : "#56645E",
+                    }}
+                  >
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {isOpen ? "Topic details" : collapsedHint}
+                    </span>
+                    <span style={{ color: "#16684A", fontWeight: 800, flexShrink: 0 }}>
+                      {isOpen ? "Hide ▴" : "See topics ▾"}
+                    </span>
+                  </button>
+
                   {/* Embedded Weak Topics / Next Topic Row */}
                   {isOpen && (
                     <div
                       style={{
+                        marginTop: "10px",
                         paddingTop: "10px",
                         borderTop: "1px solid #ECEEEB",
                         display: "flex",
@@ -2194,6 +2261,31 @@ export default function ProgressScreen({
               );
             })}
           </div>
+
+          {subjectBreakdown.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllSubjects((v) => !v)}
+              style={{
+                marginTop: "14px",
+                width: "100%",
+                height: "42px",
+                borderRadius: "999px",
+                border: "1px solid #DCE5DF",
+                background: "#F7F9F7",
+                color: "#0B4644",
+                fontSize: "13px",
+                fontWeight: 800,
+                cursor: "pointer",
+              }}
+            >
+              {showAllSubjects
+                ? "Show fewer subjects ▴"
+                : `See ${subjectBreakdown.length - 3} more subject${
+                    subjectBreakdown.length - 3 === 1 ? "" : "s"
+                  } ▾`}
+            </button>
+          )}
         </section>
 
         {/* 4b. Unfinished Lessons — cleanly tucked below Subject Breakdown, zero horizontal overflow */}
@@ -2244,7 +2336,7 @@ export default function ProgressScreen({
               </span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "100%" }}>
-              {unfinishedLessons.slice(0, 4).map((item) => (
+              {(showAllPaused ? unfinishedLessons.slice(0, 6) : unfinishedLessons.slice(0, 2)).map((item) => (
                 <button
                   key={item.key}
                   type="button"
@@ -2310,6 +2402,28 @@ export default function ProgressScreen({
                 </button>
               ))}
             </div>
+            {unfinishedLessons.length > 2 && (
+              <button
+                type="button"
+                onClick={() => setShowAllPaused((v) => !v)}
+                style={{
+                  marginTop: "10px",
+                  width: "100%",
+                  height: "38px",
+                  borderRadius: "999px",
+                  border: "1px solid var(--cq-border, #E4E8E3)",
+                  background: "transparent",
+                  color: "#16684A",
+                  fontSize: "12.5px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                {showAllPaused
+                  ? "Show fewer ▴"
+                  : `See ${Math.min(unfinishedLessons.length, 6) - 2} more saved ▾`}
+              </button>
+            )}
           </section>
         )}
 
@@ -2323,13 +2437,26 @@ export default function ProgressScreen({
               padding: "20px",
             }}
           >
-            <h2 className="cq-section-title" style={{ fontSize: "20px", marginBottom: "14px" }}>
-              Recent sessions
-            </h2>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "14px",
+                gap: "10px",
+              }}
+            >
+              <h2 className="cq-section-title" style={{ fontSize: "20px", marginBottom: 0 }}>
+                Recent sessions<span className="cq-gold-dot">.</span>
+              </h2>
+              <span style={{ fontSize: "12.5px", fontWeight: 700, color: "#56645E" }}>
+                {examHistory.length} total
+              </span>
+            </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               {[...examHistory]
                 .reverse()
-                .slice(0, 8)
+                .slice(0, showAllSessions ? 10 : 3)
                 .map((sess, idx) => (
                   <div
                     key={sess.id || idx}
@@ -2368,6 +2495,30 @@ export default function ProgressScreen({
                   </div>
                 ))}
             </div>
+            {examHistory.length > 3 && (
+              <button
+                type="button"
+                onClick={() => setShowAllSessions((v) => !v)}
+                style={{
+                  marginTop: "12px",
+                  width: "100%",
+                  height: "42px",
+                  borderRadius: "999px",
+                  border: "1px solid #DCE5DF",
+                  background: "#F7F9F7",
+                  color: "#0B4644",
+                  fontSize: "13px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                {showAllSessions
+                  ? "Show fewer sessions ▴"
+                  : `See ${Math.min(examHistory.length, 10) - 3} more session${
+                      Math.min(examHistory.length, 10) - 3 === 1 ? "" : "s"
+                    } ▾`}
+              </button>
+            )}
           </section>
         )}
       </div>

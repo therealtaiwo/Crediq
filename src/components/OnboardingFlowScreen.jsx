@@ -240,7 +240,7 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
         >
           Study, take tests,
           <br />
-          watch your score grow<span style={{ color: "#FAB008" }}>.</span>
+          watch your score grow<span className="cq-gold-dot">.</span>
         </motion.h1>
 
         {/* Subheadline */}
@@ -1427,7 +1427,7 @@ export default function OnboardingFlowScreen({
               marginBottom: "10px",
             }}
           >
-            Your setup is distinct
+            Your setup is distinct<span className="cq-gold-dot">.</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0 }}
@@ -1752,7 +1752,7 @@ export default function OnboardingFlowScreen({
           >
             Here’s where they
             <br />
-            connect
+            connect<span className="cq-gold-dot">.</span>
           </motion.h1>
 
           {/* Parent Shared Foundation Card + Animated Downward Stems + Child Cards */}
@@ -2064,7 +2064,7 @@ export default function OnboardingFlowScreen({
           >
             Your 2026 UTME, at a
             <br />
-            glance
+            glance<span className="cq-gold-dot">.</span>
           </motion.h1>
 
           {/* Animated Subject Allocation Bars */}
@@ -2277,7 +2277,7 @@ export default function OnboardingFlowScreen({
           >
             Your 2026 JUPEB, at a
             <br />
-            glance
+            glance<span className="cq-gold-dot">.</span>
           </motion.h1>
 
           <motion.p
@@ -2503,7 +2503,7 @@ export default function OnboardingFlowScreen({
         >
           {learnerName.trim() ? `${learnerName.trim()}, your setup is` : "Your setup is"}
           <br />
-          ready
+          ready<span className="cq-gold-dot">.</span>
         </motion.h1>
 
         <motion.p

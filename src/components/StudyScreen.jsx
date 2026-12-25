@@ -1015,8 +1015,7 @@ export default function StudyScreen({
                   marginBottom: "12px",
                 }}
               >
-                {topic.title}
-                
+                {topic.title}<span className="cq-gold-dot">.</span>
               </h1>
 
               <div
@@ -1864,7 +1863,7 @@ export default function StudyScreen({
         <header style={{ marginBottom: "14px" }}>
           <div className="cq-greeting-sub">Build understanding,</div>
           <h1 className="cq-greeting-name">
-            Study
+            Study<span className="cq-gold-dot">.</span>
           </h1>
         </header>
 

@@ -15690,9 +15690,20 @@ export default function App() {
     return ()=>window.removeEventListener("popstate",onPopState);
   },[screen,showPremiumGate,showReminderPrompt]);
 
+  const MAIN_TABS_ORDER=["dashboard","notes","setup","analytics","profile"];
+  const [tabSlideDir,setTabSlideDir]=useState(0);
+  const tabTouchRef=useRef({startX:null,startY:null,blocked:false});
+
   const handleNav=s=>{
     // AI Tutor and Drill are both free to enter — their own internal logic
     // (weekly cap for Drill, per-tap check for AI Tutor) gates the actual action
+    const prevIdx=MAIN_TABS_ORDER.indexOf(screen);
+    const nextIdx=MAIN_TABS_ORDER.indexOf(s);
+    if(prevIdx!==-1&&nextIdx!==-1&&prevIdx!==nextIdx){
+      setTabSlideDir(nextIdx>prevIdx?1:-1);
+    }else{
+      setTabSlideDir(0);
+    }
     if(s==="editprofile"){setScreen("editprofile");return;}
     if(s==="drill")setDrillResume(null); // deliberate fresh start — don't let a leftover resume leak in
     if(s==="tutor"){setTutorResume(null);setTutorSubject(null);}
@@ -15707,8 +15718,39 @@ export default function App() {
   // Sidebar & BottomNav hide during active sessions (exam, drill, tutor, theory, or inside a Study lesson/class)
   const inActiveClass = screen === "notes" && inStudyLesson;
   const showSidebar=!!user&&!["landing","auth","onboard","loading","exam","drill","tutor","theory"].includes(screen)&&!inActiveClass;
-  const isMain=["dashboard","notes","setup","analytics","profile"].includes(screen)&&!inActiveClass;
+  const isMain=MAIN_TABS_ORDER.includes(screen)&&!inActiveClass;
   const navChange=s=>{if(s==="setup")handleNav("setup");else handleNav(s);};
+
+  const canSwipeMainTabs=Boolean(
+    isMain&&
+    user&&
+    !showPremiumGate&&
+    !showReminderPrompt&&
+    !showSubjectFeeModal&&
+    !showSessionMismatch&&
+    !qCelebration&&
+    !onboardComplete&&
+    !showSavePlanPrompt
+  );
+
+  const shouldBlockMainTabSwipe=(targetEl,boundaryEl)=>{
+    if(typeof window!=="undefined"&&(window.visualViewport?.scale||1)>1.05)return true;
+    if(typeof document!=="undefined"&&document.querySelector('[role="dialog"], [aria-modal="true"]'))return true;
+    let el=targetEl;
+    while(el&&el!==boundaryEl&&el!==document.body){
+      if(el.dataset?.noSlideSwipe==="true"||el.dataset?.noTabSwipe==="true")return true;
+      const tag=(el.tagName||"").toUpperCase();
+      if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||tag==="TABLE"||tag==="PRE"||tag==="CODE"||tag==="CANVAS"){
+        return true;
+      }
+      if(el.scrollWidth>el.clientWidth+2){
+        const ox=typeof window!=="undefined"?window.getComputedStyle(el).overflowX:"";
+        if(ox==="auto"||ox==="scroll")return true;
+      }
+      el=el.parentElement;
+    }
+    return false;
+  };
 
   if(screen==="loading")return <><style>{css}</style><LoadingScreen dark={dark}/></>;
 
@@ -15764,8 +15806,64 @@ export default function App() {
 
       {/* Main content — always fills available width */}
       <div className={showSidebar?"cq-main":""} style={{flex:1,width:"100%",minWidth:0}}>
-        <div className="cq-content-wrap" style={{background:T.bg,minHeight:"100dvh"}}>
+        <div
+          className="cq-content-wrap"
+          style={{background:T.bg,minHeight:"100dvh",overflowX:"clip"}}
+          onTouchStart={(e)=>{
+            if(!canSwipeMainTabs||!e.touches||e.touches.length!==1||shouldBlockMainTabSwipe(e.target,e.currentTarget)){
+              tabTouchRef.current={startX:null,startY:null,blocked:true};
+              return;
+            }
+            const x=e.touches[0].clientX;
+            const y=e.touches[0].clientY;
+            const vw=typeof window!=="undefined"?window.innerWidth:400;
+            // Respect OS edge-back swipe zone near screen bezels
+            if(x<22||x>vw-22){
+              tabTouchRef.current={startX:null,startY:null,blocked:true};
+              return;
+            }
+            tabTouchRef.current={startX:x,startY:y,blocked:false};
+          }}
+          onTouchMove={(e)=>{
+            if((e.touches&&e.touches.length>1)||(typeof window!=="undefined"&&(window.visualViewport?.scale||1)>1.05)){
+              tabTouchRef.current.blocked=true;
+            }
+          }}
+          onTouchCancel={()=>{
+            tabTouchRef.current={startX:null,startY:null,blocked:false};
+          }}
+          onTouchEnd={(e)=>{
+            const {startX,startY,blocked}=tabTouchRef.current;
+            tabTouchRef.current={startX:null,startY:null,blocked:false};
+            if(!canSwipeMainTabs||blocked||startX===null||startY===null)return;
+            if(typeof window!=="undefined"&&(window.visualViewport?.scale||1)>1.05)return;
+            const sel=typeof window!=="undefined"?window.getSelection?.()?.toString():"";
+            if(sel&&sel.length>0)return;
+            const endX=e.changedTouches?.[0]?.clientX??null;
+            const endY=e.changedTouches?.[0]?.clientY??null;
+            if(endX===null||endY===null)return;
+            const dx=endX-startX;
+            const dy=endY-startY;
+            if(Math.abs(dx)<68||Math.abs(dx)<Math.abs(dy)*1.75)return;
+            const currIdx=MAIN_TABS_ORDER.indexOf(screen);
+            if(currIdx===-1)return;
+            if(dx<0&&currIdx<MAIN_TABS_ORDER.length-1){
+              navChange(MAIN_TABS_ORDER[currIdx+1]);
+              window.scrollTo({top:0,behavior:"auto"});
+            }else if(dx>0&&currIdx>0){
+              navChange(MAIN_TABS_ORDER[currIdx-1]);
+              window.scrollTo({top:0,behavior:"auto"});
+            }
+          }}
+        >
           <Suspense fallback={<div style={{minHeight:"100dvh",background:"#FFFCF3"}}/>}>
+            <motion.div
+              key={MAIN_TABS_ORDER.includes(screen)?screen:"flow"}
+              initial={MAIN_TABS_ORDER.includes(screen)&&tabSlideDir!==0?{opacity:0.65,x:tabSlideDir*28}:false}
+              animate={{opacity:1,x:0}}
+              transition={{type:"spring",stiffness:440,damping:36,mass:0.8}}
+              style={{width:"100%"}}
+            >
 
           {screen==="landing"&&(
             <WelcomeScreen
@@ -15966,6 +16064,7 @@ export default function App() {
           )}
           {screen==="editprofile"&&user&&<EditProfileScreen user={user} onBack={()=>setScreen("profile")} onSave={updated=>{setUser(updated);UserCache.set(updated);setScreen("profile");}} dark={dark} setDark={setDark} T={T} showToast={show}/>}
           {screen==="founder"&&user&&isFounder(user)&&<FounderDashboardScreen onBack={()=>setScreen("profile")} T={T} showToast={show}/>}
+            </motion.div>
           </Suspense>
         </div>
       </div>

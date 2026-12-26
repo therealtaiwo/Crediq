@@ -30,7 +30,9 @@ export default function LiveTestChallengeScreen({ code, mode = "test", onExitToA
   const [showReview, setShowReview] = useState(false);
   const [creatingBackChallenge, setCreatingBackChallenge] = useState(false);
   const [copiedNote, setCopiedNote] = useState("");
+  const [secondsLeft, setSecondsLeft] = useState(null);
   const startTimeRef = useRef(Date.now());
+  const autoSubmittedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,11 +75,29 @@ export default function LiveTestChallengeScreen({ code, mode = "test", onExitToA
     if (e) e.preventDefault();
     if (!studentName.trim()) return;
     startTimeRef.current = Date.now();
+    autoSubmittedRef.current = false;
     setCurrentIdx(0);
     setAnswers({});
+    const mins = Number(testData?.timeLimitMins) || 0;
+    setSecondsLeft(mins > 0 ? mins * 60 : null);
     setStage("playing");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  useEffect(() => {
+    if (stage !== "playing" || secondsLeft === null) return;
+    if (secondsLeft <= 0) {
+      if (!autoSubmittedRef.current) {
+        autoSubmittedRef.current = true;
+        handleSubmit();
+      }
+      return;
+    }
+    const id = setInterval(() => {
+      setSecondsLeft((s) => (s !== null ? Math.max(0, s - 1) : null));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [stage, secondsLeft]);
 
   const handlePick = (qid, letter) => {
     setAnswers((prev) => ({ ...prev, [qid]: letter }));
@@ -258,9 +278,29 @@ export default function LiveTestChallengeScreen({ code, mode = "test", onExitToA
                 <span className="cq-gold-dot">.</span>
               </h1>
 
-              <p style={{ fontSize: 14.5, color: "rgba(255,252,243,0.84)", lineHeight: 1.45, marginBottom: 18 }}>
-                {testData.subject} · {testData.questionCount} questions · Answers &amp; explanations unlock immediately after you submit.
+              <p style={{ fontSize: 14.5, color: "rgba(255,252,243,0.84)", lineHeight: 1.45, marginBottom: testData.teacherNote ? 12 : 18 }}>
+                {testData.subject}
+                {testData.topicFilter && testData.topicFilter !== "All Topics" ? ` · ${testData.topicFilter}` : ""}
+                {" · "}{testData.questionCount} questions
+                {testData.timeLimitMins > 0 ? ` · ${testData.timeLimitMins} mins timed` : ""}
               </p>
+
+              {testData.teacherNote && (
+                <div
+                  style={{
+                    background: "rgba(250, 176, 8, 0.14)",
+                    border: "1px solid rgba(250, 176, 8, 0.34)",
+                    borderRadius: 14,
+                    padding: "10px 13px",
+                    fontSize: 13.5,
+                    color: "#FFFCF3",
+                    lineHeight: 1.4,
+                    marginBottom: 16,
+                  }}
+                >
+                  <strong style={{ color: "#FAB008" }}>Note:</strong> {testData.teacherNote}
+                </div>
+              )}
 
               <form onSubmit={handleStart}>
                 <label
@@ -365,9 +405,25 @@ export default function LiveTestChallengeScreen({ code, mode = "test", onExitToA
             <span style={{ fontSize: 13, fontWeight: 800, color: "#16684A" }}>
               {testData.examTrack} · {testData.subject}
             </span>
-            <span style={{ fontSize: 13, fontWeight: 800, color: "#0B4644" }}>
-              {currentIdx + 1} / {questions.length}
-            </span>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {secondsLeft !== null && (
+                <span
+                  style={{
+                    background: secondsLeft <= 60 ? "#FDECEC" : "#FDF3D7",
+                    color: secondsLeft <= 60 ? "#C93B2B" : "#0B4644",
+                    borderRadius: 999,
+                    padding: "3px 10px",
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                  }}
+                >
+                  {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+                </span>
+              )}
+              <span style={{ fontSize: 13, fontWeight: 800, color: "#0B4644" }}>
+                {currentIdx + 1} / {questions.length}
+              </span>
+            </div>
           </div>
 
           <div style={{ width: "100%", height: 7, borderRadius: 99, background: "#E3EAE5", overflow: "hidden", marginBottom: 18 }}>
@@ -643,37 +699,45 @@ export default function LiveTestChallengeScreen({ code, mode = "test", onExitToA
             </section>
           )}
 
-          <button
-            type="button"
-            className="cq-pill-cta"
-            onClick={() => setShowReview((v) => !v)}
-            style={{ height: 50, marginBottom: 14 }}
-          >
-            {showReview ? "Hide Answer Review ▲" : `Review All ${result.total} Answers & Explanations ▼`}
-          </button>
+          {result.showReview !== false ? (
+            <>
+              <button
+                type="button"
+                className="cq-pill-cta"
+                onClick={() => setShowReview((v) => !v)}
+                style={{ height: 50, marginBottom: 14 }}
+              >
+                {showReview ? "Hide Answer Review ▲" : `Review All ${result.total} Answers & Explanations ▼`}
+              </button>
 
-          {showReview && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {(result.review || []).map((item, idx) => (
-                <div
-                  key={item.id || idx}
-                  className="cq-apple-card"
-                  style={{
-                    padding: "16px 16px",
-                    borderLeft: `4px solid ${item.correct ? "#16684A" : "#C93B2B"}`,
-                  }}
-                >
-                  <div style={{ fontSize: 12, fontWeight: 800, color: item.correct ? "#16684A" : "#C93B2B", marginBottom: 4 }}>
-                    Q{idx + 1} · {item.correct ? "Correct ✓" : `Missed (Picked ${item.picked || "None"} · Answer ${item.correctAnswer})`}
-                  </div>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "#0B4644", marginBottom: 8, lineHeight: 1.45 }}>
-                    {item.question}
-                  </div>
-                  <div style={{ fontSize: 13.5, color: "#56645E", background: "#F7F9F7", borderRadius: 12, padding: "10px 12px", lineHeight: 1.45 }}>
-                    <strong style={{ color: "#0B4644" }}>Why {item.correctAnswer}:</strong> {item.explanation}
-                  </div>
+              {showReview && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {(result.review || []).map((item, idx) => (
+                    <div
+                      key={item.id || idx}
+                      className="cq-apple-card"
+                      style={{
+                        padding: "16px 16px",
+                        borderLeft: `4px solid ${item.correct ? "#16684A" : "#C93B2B"}`,
+                      }}
+                    >
+                      <div style={{ fontSize: 12, fontWeight: 800, color: item.correct ? "#16684A" : "#C93B2B", marginBottom: 4 }}>
+                        Q{idx + 1} · {item.correct ? "Correct ✓" : `Missed (Picked ${item.picked || "None"} · Answer ${item.correctAnswer})`}
+                      </div>
+                      <div style={{ fontSize: 14.5, fontWeight: 700, color: "#0B4644", marginBottom: 8, lineHeight: 1.45 }}>
+                        {item.question}
+                      </div>
+                      <div style={{ fontSize: 13.5, color: "#56645E", background: "#F7F9F7", borderRadius: 12, padding: "10px 12px", lineHeight: 1.45 }}>
+                        <strong style={{ color: "#0B4644" }}>Why {item.correctAnswer}:</strong> {item.explanation}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
+            </>
+          ) : (
+            <div className="cq-apple-card" style={{ padding: "14px 16px", textAlign: "center", fontSize: 13.5, fontWeight: 600, color: "#56645E" }}>
+              Your score has been sent to {testData?.creatorName || "your teacher"}. Answer review will be discussed in class.
             </div>
           )}
         </div>

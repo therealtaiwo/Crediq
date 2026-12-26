@@ -245,15 +245,49 @@ export default function PartnerPortalScreen({ onExit }) {
   const activePartner =
     partners.find((p) => p.id === selectedPartnerId) || partners[0] || null;
 
-  // ── CLASS TESTS STATE (Free auto-marked tests for Tutorial Centres) ────────
+  // ── CLASS TESTS STATE (Free customizable auto-marked tests for Tutorial Centres) ──
   const [classTests, setClassTests] = useState([]);
   const [loadingClassTests, setLoadingClassTests] = useState(false);
   const [ctExamTrack, setCtExamTrack] = useState("JUPEB");
   const [ctSubject, setCtSubject] = useState("Physics");
+  const [ctAvailableTopics, setCtAvailableTopics] = useState([]);
+  const [ctLoadingTopics, setCtLoadingTopics] = useState(false);
+  const [ctSelectedTopics, setCtSelectedTopics] = useState([]); // empty = All Topics (Mixed)
   const [ctCount, setCtCount] = useState(10);
+  const [ctTimeLimit, setCtTimeLimit] = useState(0); // 0 = untimed, or 10/15/20/30 mins
+  const [ctShowReview, setCtShowReview] = useState(true);
+  const [ctTeacherNote, setCtTeacherNote] = useState("");
   const [ctTitle, setCtTitle] = useState("");
   const [creatingClassTest, setCreatingClassTest] = useState(false);
   const [expandedTestId, setExpandedTestId] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCtLoadingTopics(true);
+    setCtSelectedTopics([]);
+    fetch(`/api/class-test?topics=1&exam=${encodeURIComponent(ctExamTrack)}&subject=${encodeURIComponent(ctSubject)}`)
+      .then((r) => r.json().catch(() => ({})))
+      .then((data) => {
+        if (!cancelled) {
+          setCtAvailableTopics(Array.isArray(data?.topics) ? data.topics : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCtAvailableTopics([]);
+      })
+      .finally(() => {
+        if (!cancelled) setCtLoadingTopics(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ctExamTrack, ctSubject]);
+
+  const toggleCtTopic = (topicName) => {
+    setCtSelectedTopics((prev) =>
+      prev.includes(topicName) ? prev.filter((t) => t !== topicName) : [...prev, topicName]
+    );
+  };
 
   const CLASS_TEST_SUBJECTS = {
     JUPEB: [
@@ -321,8 +355,16 @@ export default function PartnerPortalScreen({ onExit }) {
           partnerCode: activePartner.code,
           examTrack: ctExamTrack,
           subject: ctSubject,
+          topics: ctSelectedTopics,
           questionCount: ctCount,
-          title: ctTitle.trim() || `${activePartner.partnerName} · ${ctExamTrack} ${ctSubject}`,
+          timeLimitMins: ctTimeLimit,
+          teacherNote: ctTeacherNote.trim(),
+          showReview: ctShowReview,
+          title:
+            ctTitle.trim() ||
+            (ctSelectedTopics.length === 1
+              ? `${ctSelectedTopics[0]} · ${ctExamTrack} ${ctSubject}`
+              : `${activePartner.partnerName} · ${ctExamTrack} ${ctSubject}`),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -330,7 +372,8 @@ export default function PartnerPortalScreen({ onExit }) {
         throw new Error(data?.error || "Could not create Class Test.");
       }
       setCtTitle("");
-      notify("Class Test link ready — share it in your student WhatsApp group!", "ok");
+      setCtTeacherNote("");
+      notify("Custom Class Test link ready — share it in your student WhatsApp group!", "ok");
       await loadClassTests();
       if (data.test?.id) setExpandedTestId(data.test.id);
     } catch (err) {
@@ -1475,14 +1518,100 @@ export default function PartnerPortalScreen({ onExit }) {
                   <div>
                     <label style={S.label}>Questions</label>
                     <select value={ctCount} onChange={(e) => setCtCount(Number(e.target.value))} style={S.input}>
+                      <option value={5}>5 Questions (Quick Check)</option>
                       <option value={10}>10 Questions (Fast)</option>
                       <option value={15}>15 Questions (Standard)</option>
+                      <option value={20}>20 Questions (Extended)</option>
+                      <option value={25}>25 Questions (Deep Test)</option>
+                      <option value={30}>30 Questions (Full Drill)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={S.label}>Time Limit</label>
+                    <select value={ctTimeLimit} onChange={(e) => setCtTimeLimit(Number(e.target.value))} style={S.input}>
+                      <option value={0}>No timer (Flexible)</option>
+                      <option value={10}>10 minutes</option>
+                      <option value={15}>15 minutes</option>
+                      <option value={20}>20 minutes</option>
+                      <option value={30}>30 minutes</option>
+                      <option value={45}>45 minutes</option>
                     </select>
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
-                  <div style={{ flex: "1 1 220px" }}>
+                {/* Topic Selector — Pick 1, Several, or All Topics */}
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+                    <label style={{ ...S.label, marginBottom: 0 }}>
+                      Topics ({ctSelectedTopics.length === 0 ? "All Topics Mixed" : `${ctSelectedTopics.length} selected`})
+                    </label>
+                    {ctSelectedTopics.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setCtSelectedTopics([])}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          color: "#16684A",
+                          cursor: "pointer",
+                          padding: 0,
+                        }}
+                      >
+                        Reset to All Topics
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, maxHeight: 112, overflowY: "auto", padding: "2px 0" }}>
+                    <button
+                      type="button"
+                      onClick={() => setCtSelectedTopics([])}
+                      style={{
+                        border: ctSelectedTopics.length === 0 ? "1.5px solid #062E22" : "1px solid rgba(6,46,34,0.14)",
+                        background: ctSelectedTopics.length === 0 ? "#062E22" : "#FFFFFF",
+                        color: ctSelectedTopics.length === 0 ? "#F5A623" : "#062E22",
+                        borderRadius: 99,
+                        padding: "5px 11px",
+                        fontSize: 12,
+                        fontWeight: 800,
+                        cursor: "pointer",
+                      }}
+                    >
+                      All Topics
+                    </button>
+                    {ctLoadingTopics ? (
+                      <span style={{ fontSize: 12, color: "#526961", padding: "5px 4px" }}>Loading syllabus topics…</span>
+                    ) : (
+                      ctAvailableTopics.slice(0, 18).map((t) => {
+                        const picked = ctSelectedTopics.includes(t.topic);
+                        return (
+                          <button
+                            key={t.topic}
+                            type="button"
+                            onClick={() => toggleCtTopic(t.topic)}
+                            style={{
+                              border: picked ? "1.5px solid #16684A" : "1px solid rgba(6,46,34,0.13)",
+                              background: picked ? "#E6F4EC" : "#FFFFFF",
+                              color: picked ? "#062E22" : "#3E524B",
+                              borderRadius: 99,
+                              padding: "5px 11px",
+                              fontSize: 12,
+                              fontWeight: picked ? 800 : 600,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {picked ? "✓ " : ""}
+                            {t.topic} ({t.count})
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10, marginBottom: 12 }}>
+                  <div>
                     <label style={S.label}>Test Title (Optional)</label>
                     <input
                       type="text"
@@ -1492,10 +1621,31 @@ export default function PartnerPortalScreen({ onExit }) {
                       style={S.input}
                     />
                   </div>
+                  <div>
+                    <label style={S.label}>Note / Instruction to Students (Optional)</label>
+                    <input
+                      type="text"
+                      value={ctTeacherNote}
+                      onChange={(e) => setCtTeacherNote(e.target.value)}
+                      placeholder="e.g. Submit before 8 PM tonight — Dr. Ben"
+                      style={S.input}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 700, color: "#062E22", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={ctShowReview}
+                      onChange={(e) => setCtShowReview(e.target.checked)}
+                    />
+                    Show corrections &amp; explanations immediately after submit
+                  </label>
                   <button
                     type="submit"
                     disabled={creatingClassTest}
-                    style={{ ...S.primaryBtn, minWidth: 180, height: 44 }}
+                    style={{ ...S.primaryBtn, minWidth: 190, height: 44 }}
                   >
                     {creatingClassTest ? "Creating link…" : "+ Create Class Test"}
                   </button>
@@ -1521,7 +1671,11 @@ export default function PartnerPortalScreen({ onExit }) {
                           <div>
                             <div style={{ fontSize: 15, fontWeight: 800, color: "#062E22" }}>{ct.title}</div>
                             <div style={{ fontSize: 12.5, color: "#526961", marginTop: 2 }}>
-                              {ct.examTrack} · {ct.subject} · {ct.questionCount} Qs ·{" "}
+                              {ct.examTrack} · {ct.subject}
+                              {ct.topicFilter && ct.topicFilter !== "All Topics" ? ` · ${ct.topicFilter}` : ""}
+                              {" · "}{ct.questionCount} Qs
+                              {ct.timeLimitMins > 0 ? ` · ${ct.timeLimitMins}m` : ""}
+                              {" · "}
                               <strong style={{ color: "#0D6E4E" }}>{ct.attempts} submitted</strong>
                               {ct.attempts > 0 ? ` · Avg ${ct.avgPct}%` : ""}
                             </div>

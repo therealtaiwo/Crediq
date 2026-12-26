@@ -245,6 +245,101 @@ export default function PartnerPortalScreen({ onExit }) {
   const activePartner =
     partners.find((p) => p.id === selectedPartnerId) || partners[0] || null;
 
+  // ── CLASS TESTS STATE (Free auto-marked tests for Tutorial Centres) ────────
+  const [classTests, setClassTests] = useState([]);
+  const [loadingClassTests, setLoadingClassTests] = useState(false);
+  const [ctExamTrack, setCtExamTrack] = useState("JUPEB");
+  const [ctSubject, setCtSubject] = useState("Physics");
+  const [ctCount, setCtCount] = useState(10);
+  const [ctTitle, setCtTitle] = useState("");
+  const [creatingClassTest, setCreatingClassTest] = useState(false);
+  const [expandedTestId, setExpandedTestId] = useState(null);
+
+  const CLASS_TEST_SUBJECTS = {
+    JUPEB: [
+      "Physics",
+      "Chemistry",
+      "Biology",
+      "Mathematics",
+      "Economics",
+      "Government",
+      "Accounting",
+      "Business Studies",
+      "Literature in English",
+      "CRS",
+      "Geography",
+      "Agricultural Science",
+    ],
+    JAMB: [
+      "Use of English",
+      "Physics",
+      "Chemistry",
+      "Biology",
+      "Mathematics",
+      "Economics",
+      "Government",
+      "Principles of Accounts",
+      "Commerce",
+      "Literature in English",
+      "CRS",
+      "Geography",
+    ],
+  };
+
+  const loadClassTests = useCallback(async () => {
+    if (!session?.accessToken) return;
+    setLoadingClassTests(true);
+    try {
+      const res = await fetch("/api/class-test?mine=1", {
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.tests)) {
+        setClassTests(data.tests);
+      }
+    } catch {}
+    setLoadingClassTests(false);
+  }, [session?.accessToken]);
+
+  useEffect(() => {
+    if (session?.accessToken) loadClassTests();
+  }, [session?.accessToken, loadClassTests]);
+
+  const handleCreateClassTest = async (e) => {
+    e.preventDefault();
+    if (!session?.accessToken || !activePartner || creatingClassTest) return;
+    setCreatingClassTest(true);
+    try {
+      const res = await fetch("/api/class-test", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+        body: JSON.stringify({
+          action: "create_class_test",
+          partnerCode: activePartner.code,
+          examTrack: ctExamTrack,
+          subject: ctSubject,
+          questionCount: ctCount,
+          title: ctTitle.trim() || `${activePartner.partnerName} · ${ctExamTrack} ${ctSubject}`,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Could not create Class Test.");
+      }
+      setCtTitle("");
+      notify("Class Test link ready — share it in your student WhatsApp group!", "ok");
+      await loadClassTests();
+      if (data.test?.id) setExpandedTestId(data.test.id);
+    } catch (err) {
+      notify(err?.message || "Could not create Class Test.", "err");
+    } finally {
+      setCreatingClassTest(false);
+    }
+  };
+
   useEffect(() => {
     if (!activePartner) return;
     const savedBank = String(activePartner.bankName || "").trim();
@@ -1316,6 +1411,235 @@ export default function PartnerPortalScreen({ onExit }) {
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* CLASS TESTS — FREE AUTO-MARKED TESTS FOR TUTORIAL CENTRES */}
+            <div style={{ ...S.card, marginBottom: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: "#16684A", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                    FREE CENTRE TOOL
+                  </div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: "#062E22", marginTop: 2 }}>
+                    Class Tests<span style={{ color: "#F5A623" }}>.</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadClassTests}
+                  disabled={loadingClassTests}
+                  style={{
+                    background: "#F4F8F5",
+                    border: "1px solid rgba(6,46,34,0.12)",
+                    borderRadius: 99,
+                    padding: "6px 12px",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#062E22",
+                    cursor: "pointer",
+                  }}
+                >
+                  {loadingClassTests ? "Refreshing…" : "Refresh Results"}
+                </button>
+              </div>
+              <p style={{ fontSize: 13.5, color: "#526961", marginTop: 0, marginBottom: 14, lineHeight: 1.48 }}>
+                Create a 10 or 15-question JUPEB/JAMB test link in seconds and drop it in your student WhatsApp group. CrediQ marks every script automatically and shows you the exact weak topics your class missed.
+              </p>
+
+              <form onSubmit={handleCreateClassTest} style={{ background: "#FAFBF9", border: "1px solid rgba(6,46,34,0.09)", borderRadius: 16, padding: 14, marginBottom: 16 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 10 }}>
+                  <div>
+                    <label style={S.label}>Exam</label>
+                    <select
+                      value={ctExamTrack}
+                      onChange={(e) => {
+                        const nextTrack = e.target.value;
+                        setCtExamTrack(nextTrack);
+                        const list = CLASS_TEST_SUBJECTS[nextTrack] || [];
+                        if (!list.includes(ctSubject)) setCtSubject(list[0] || "Physics");
+                      }}
+                      style={S.input}
+                    >
+                      <option value="JUPEB">JUPEB</option>
+                      <option value="JAMB">JAMB (UTME)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={S.label}>Subject</label>
+                    <select value={ctSubject} onChange={(e) => setCtSubject(e.target.value)} style={S.input}>
+                      {(CLASS_TEST_SUBJECTS[ctExamTrack] || []).map((sub) => (
+                        <option key={sub} value={sub}>{sub}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={S.label}>Questions</label>
+                    <select value={ctCount} onChange={(e) => setCtCount(Number(e.target.value))} style={S.input}>
+                      <option value={10}>10 Questions (Fast)</option>
+                      <option value={15}>15 Questions (Standard)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
+                  <div style={{ flex: "1 1 220px" }}>
+                    <label style={S.label}>Test Title (Optional)</label>
+                    <input
+                      type="text"
+                      value={ctTitle}
+                      onChange={(e) => setCtTitle(e.target.value)}
+                      placeholder={`e.g. Week 4 ${ctExamTrack} ${ctSubject} Check`}
+                      style={S.input}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={creatingClassTest}
+                    style={{ ...S.primaryBtn, minWidth: 180, height: 44 }}
+                  >
+                    {creatingClassTest ? "Creating link…" : "+ Create Class Test"}
+                  </button>
+                </div>
+              </form>
+
+              {classTests.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {classTests.map((ct) => {
+                    const isOpen = expandedTestId === ct.id;
+                    const waText = `Good evening everyone, please take our ${ct.questionCount}-question ${ct.examTrack} ${ct.subject} Class Test (${ct.title}) straight in Chrome — no app download needed:\n\n${ct.shareUrl}\n\nEnter your full name so your score is recorded automatically.`;
+                    return (
+                      <div
+                        key={ct.id}
+                        style={{
+                          border: "1px solid rgba(6,46,34,0.11)",
+                          borderRadius: 16,
+                          padding: "13px 14px",
+                          background: "#FFFFFF",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                          <div>
+                            <div style={{ fontSize: 15, fontWeight: 800, color: "#062E22" }}>{ct.title}</div>
+                            <div style={{ fontSize: 12.5, color: "#526961", marginTop: 2 }}>
+                              {ct.examTrack} · {ct.subject} · {ct.questionCount} Qs ·{" "}
+                              <strong style={{ color: "#0D6E4E" }}>{ct.attempts} submitted</strong>
+                              {ct.attempts > 0 ? ` · Avg ${ct.avgPct}%` : ""}
+                            </div>
+                          </div>
+
+                          <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(ct.shareUrl, "Class Test link")}
+                              style={{
+                                background: "#F4F8F5",
+                                border: "1px solid rgba(6,46,34,0.14)",
+                                borderRadius: 99,
+                                padding: "6px 12px",
+                                fontSize: 12,
+                                fontWeight: 800,
+                                color: "#062E22",
+                                cursor: "pointer",
+                              }}
+                            >
+                              Copy Link
+                            </button>
+                            <a
+                              href={`https://wa.me/?text=${encodeURIComponent(waText)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                background: "#F5A623",
+                                color: "#062E22",
+                                borderRadius: 99,
+                                padding: "6px 12px",
+                                fontSize: 12,
+                                fontWeight: 800,
+                                textDecoration: "none",
+                              }}
+                            >
+                              Send to WhatsApp
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => setExpandedTestId(isOpen ? null : ct.id)}
+                              style={{
+                                background: "#062E22",
+                                color: "#FFFFFF",
+                                border: "none",
+                                borderRadius: 99,
+                                padding: "6px 12px",
+                                fontSize: 12,
+                                fontWeight: 800,
+                                cursor: "pointer",
+                              }}
+                            >
+                              {isOpen ? "Hide Results ▴" : "Results ▾"}
+                            </button>
+                          </div>
+                        </div>
+
+                        {isOpen && (
+                          <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(6,46,34,0.08)" }}>
+                            {ct.topWeakTopics?.length > 0 && (
+                              <div style={{ background: "#FFFDF6", border: "1px solid #F2D794", borderRadius: 12, padding: "10px 12px", marginBottom: 10 }}>
+                                <div style={{ fontSize: 11, fontWeight: 800, color: "#8C5800", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 5 }}>
+                                  Top Weak Topics to Reteach Next Class
+                                </div>
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                                  {ct.topWeakTopics.map((wt) => (
+                                    <span
+                                      key={wt.topic}
+                                      style={{
+                                        background: "#FDF3D7",
+                                        color: "#062E22",
+                                        borderRadius: 99,
+                                        padding: "4px 10px",
+                                        fontSize: 12,
+                                        fontWeight: 700,
+                                      }}
+                                    >
+                                      {wt.topic} ({wt.missPct}% missed)
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {ct.recentSubmissions?.length > 0 ? (
+                              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                {ct.recentSubmissions.map((sub) => (
+                                  <div
+                                    key={sub.id}
+                                    style={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
+                                      alignItems: "center",
+                                      background: "#F4F8F5",
+                                      borderRadius: 10,
+                                      padding: "8px 12px",
+                                      fontSize: 13,
+                                    }}
+                                  >
+                                    <span style={{ fontWeight: 700, color: "#062E22" }}>{sub.studentName}</span>
+                                    <span style={{ fontWeight: 800, color: sub.pct >= 60 ? "#0D6E4E" : "#B45309" }}>
+                                      {sub.score}/{sub.total} ({sub.pct}%)
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div style={{ fontSize: 13, color: "#526961" }}>
+                                No submissions yet — send the WhatsApp link to your class group to see live scores here.
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* SHARE KIT + OPAY/PALMPAY BANK PAYOUT CARD */}

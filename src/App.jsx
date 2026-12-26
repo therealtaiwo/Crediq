@@ -9126,6 +9126,60 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
   const [showReview,setShowReview]=useState(false);
   const [showShareModal,setShowShareModal]=useState(false);
   const [reportingQuestion,setReportingQuestion]=useState(null);
+  const [challengingFriend,setChallengingFriend]=useState(false);
+  const [challengeFeedback,setChallengeFeedback]=useState("");
+
+  const handleChallengeFriend=async()=>{
+    if(challengingFriend)return;
+    setChallengingFriend(true);
+    setChallengeFeedback("");
+    try{
+      const examTrack=user?.examTrack||"JAMB";
+      const firstName=(user?.name||"Scholar").trim().split(/\s+/)[0]||"Scholar";
+      const res=await fetch("/api/class-test",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          action:"create_challenge",
+          creatorName:firstName,
+          examTrack,
+          subject:subject==="Mixed"?(user?.subjects?.[0]||"Physics"):subject,
+          challengerScore:correct,
+          challengerTotal:total,
+          questions:(questionResults||[]).slice(0,10).map((q,idx)=>({
+            id:q.id||String(idx),
+            question:q.question||q.q||"",
+            options:q.options||{},
+            correctAnswer:q.correctAnswer||q.answer||"A",
+            explanation:q.explanation||"",
+            topic:q.topic||subject,
+          })),
+        }),
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||!data?.url)throw new Error(data?.error||"Could not create challenge link.");
+      track("challenge_friend_created",{uid:user?.uid,subject,pct});
+      const msg=`I just scored ${data.challengerScore}/${data.challengerTotal} in ${examTrack} ${subject} on CrediQ! Beat my score on these exact ${data.challengerTotal} questions straight in Chrome (no download): ${data.url}`;
+      if(navigator.share){
+        await navigator.share({title:`Beat my ${subject} score on CrediQ`,text:msg});
+        setChallengeFeedback("Challenge link shared!");
+      }else{
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,"_blank","noopener,noreferrer");
+        try{
+          await navigator.clipboard.writeText(msg);
+          setChallengeFeedback("WhatsApp opened & challenge link copied!");
+        }catch{
+          setChallengeFeedback("WhatsApp opened!");
+        }
+      }
+    }catch(err){
+      if(err?.name!=="AbortError"){
+        setChallengeFeedback(err?.message||"Could not create challenge right now.");
+      }
+    }finally{
+      setChallengingFriend(false);
+    }
+  };
 
   // Auto-pop Share Report Card once after the 1.6s score count-up animation completes
   useEffect(()=>{
@@ -9456,6 +9510,21 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
                 Back to Home
               </button>
             </div>
+
+            <button
+              className="cq-nbs-cta"
+              type="button"
+              disabled={challengingFriend}
+              onClick={handleChallengeFriend}
+              style={{height:50}}
+            >
+              <span>{challengingFriend?"Creating challenge link…":"Challenge a Friend on WhatsApp →"}</span>
+            </button>
+            {challengeFeedback&&(
+              <div style={{textAlign:"center",fontSize:12.5,fontWeight:700,color:"#16684A"}}>
+                {challengeFeedback}
+              </div>
+            )}
 
             <button className="btn-press" onClick={()=>{track("share_result",{uid:user?.uid,grade:g,pct});setShowShareModal(true);}} style={{width:"100%",height:46,border:"1.5px solid #F2D794",borderRadius:14,background:"#FFFDF6",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,cursor:"pointer"}}>
               Share Result Card

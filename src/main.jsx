@@ -24,10 +24,17 @@ window.addEventListener('vite:preloadError', (event) => {
 
 const FounderHQScreen = lazy(() => import('./components/FounderHQScreen.jsx'));
 const PartnerPortalScreen = lazy(() => import('./components/PartnerPortalScreen.jsx'));
+const LiveTestChallengeScreen = lazy(() => import('./components/LiveTestChallengeScreen.jsx'));
 const cleanPathname =
   typeof window !== 'undefined'
     ? window.location.pathname.replace(/\/+$/, '')
     : '';
+const urlParams =
+  typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search || '')
+    : null;
+const classTestCode = (urlParams?.get('test') || urlParams?.get('classtest') || '').trim();
+const friendChallengeCode = (urlParams?.get('challenge') || '').trim();
 const isFounderRoute = cleanPathname === '/founder-hq';
 const isPartnerRoute = cleanPathname === '/partner' || cleanPathname === '/partners';
 
@@ -56,6 +63,16 @@ createRoot(document.getElementById('root')).render(
       <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', fontFamily: 'Onest, sans-serif', color: '#0B4644' }}>Loading Partner Portal…</div>}>
         <PartnerPortalScreen
           onExit={() => {
+            window.location.href = '/';
+          }}
+        />
+      </Suspense>
+    ) : classTestCode || friendChallengeCode ? (
+      <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', fontFamily: 'Onest, sans-serif', color: '#0B4644' }}>Loading…</div>}>
+        <LiveTestChallengeScreen
+          code={classTestCode || friendChallengeCode}
+          mode={friendChallengeCode ? 'challenge' : 'test'}
+          onExitToApp={() => {
             window.location.href = '/';
           }}
         />

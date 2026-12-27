@@ -54,6 +54,17 @@
     { "source": "/jamb", "destination": "/jamb.html" },
     { "source": "/jupeb", "destination": "/jupeb.html" },
     { "source": "/founder", "destination": "/founder.html" },
+    { "source": "/jupeb-points-calculator", "destination": "/jupeb-points-calculator.html" },
+    { "source": "/jamb-wounds-to-wings", "destination": "/jamb-wounds-to-wings.html" },
+    { "source": "/jamb-jupeb-apps-comparison", "destination": "/jamb-jupeb-apps-comparison.html" },
+    { "source": "/jamb-use-of-english", "destination": "/jamb-use-of-english.html" },
+    { "source": "/jamb-physics", "destination": "/jamb-physics.html" },
+    { "source": "/jamb-chemistry", "destination": "/jamb-chemistry.html" },
+    { "source": "/jamb-biology", "destination": "/jamb-biology.html" },
+    { "source": "/jupeb-physics", "destination": "/jupeb-physics.html" },
+    { "source": "/jupeb-chemistry", "destination": "/jupeb-chemistry.html" },
+    { "source": "/jupeb-biology", "destination": "/jupeb-biology.html" },
+    { "source": "/jupeb-economics", "destination": "/jupeb-economics.html" },
     {
       "source": "/((?!api/|assets/|\\.well-known/|.*\\..*).*)",
       "destination": "/index.html"

@@ -15,6 +15,11 @@ const PURPOSE_CONFIG = {
     durationDays: null,
     expiryTrack: "JAMB",
   },
+  premium_jamb_monthly: {
+    minAmountKobo: 100000, // ₦1,000/month — JAMB Monthly Pass
+    entitlementType: "premium",
+    durationDays: 31,
+  },
   premium_jupeb_monthly: {
     minAmountKobo: 100000, // ₦1,000/month — JUPEB Monthly Pass
     entitlementType: "premium",
@@ -25,6 +30,11 @@ const PURPOSE_CONFIG = {
     entitlementType: "premium",
     durationDays: null,
     expiryTrack: "JUPEB",
+  },
+  premium_dual_monthly: {
+    minAmountKobo: 150000, // ₦1,500/month — JAMB + JUPEB Dual Monthly Pass
+    entitlementType: "premium",
+    durationDays: 31,
   },
   premium_monthly: {
     minAmountKobo: 79000, // ₦790/month — single unified CrediQ Pass (JAMB & JUPEB)

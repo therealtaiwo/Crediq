@@ -2947,41 +2947,66 @@ const CREDIQ_PASS_PLANS = {
   jamb: {
     id: "jamb",
     label: "JAMB",
-    shortPrice: "₦2,500",
-    sub: "Till exam day",
-    priceNaira: 2500,
-    amountKobo: 250000,
-    purpose: "premium_jamb_season",
-    billingNote: "one-time · till JAMB exam day",
-    badgeNote: "Pay once · No renewal",
     examTrack: "JAMB",
-    scopeLine: "Full JAMB UTME access all the way to exam day",
+    scopeLine: "Full JAMB UTME access across all 4 subjects",
+    season: {
+      shortPrice: "₦2,500",
+      sub: "Till exam day",
+      priceNaira: 2500,
+      amountKobo: 250000,
+      purpose: "premium_jamb_season",
+      billingNote: "one-time · till JAMB exam day",
+      badgeNote: "Best value · Save ₦1,500+",
+    },
+    monthly: {
+      shortPrice: "₦1,000",
+      sub: "Per month",
+      priceNaira: 1000,
+      amountKobo: 100000,
+      purpose: "premium_jamb_monthly",
+      billingNote: "/ 30 days",
+      badgeNote: "~₦33/day · No auto-debit",
+    },
   },
   jupeb: {
     id: "jupeb",
     label: "JUPEB",
-    shortPrice: "₦1,000",
-    sub: "Per month",
-    priceNaira: 1000,
-    amountKobo: 100000,
-    purpose: "premium_jupeb_monthly",
-    billingNote: "/ 30 days",
-    badgeNote: "~₦33/day · No auto-debit",
     examTrack: "JUPEB",
-    scopeLine: "Full JUPEB OBJ + Theory access for 30 days",
+    scopeLine: "Full JUPEB OBJ + AI-graded Written Theory access",
+    season: null,
+    monthly: {
+      shortPrice: "₦1,000",
+      sub: "Per month",
+      priceNaira: 1000,
+      amountKobo: 100000,
+      purpose: "premium_jupeb_monthly",
+      billingNote: "/ 30 days",
+      badgeNote: "~₦33/day · No auto-debit",
+    },
   },
   dual: {
     id: "dual",
     label: "Both",
-    shortPrice: "₦3,500",
-    sub: "Till exam day",
-    priceNaira: 3500,
-    amountKobo: 350000,
-    purpose: "premium_dual_season",
-    billingNote: "one-time · JAMB + JUPEB till exam day",
-    badgeNote: "Both exams · Pay once",
     examTrack: "JUPEB",
-    scopeLine: "Full access to both JAMB UTME & JUPEB till exam day",
+    scopeLine: "Full access to both JAMB UTME & JUPEB under one account",
+    season: {
+      shortPrice: "₦3,500",
+      sub: "Till exam day",
+      priceNaira: 3500,
+      amountKobo: 350000,
+      purpose: "premium_dual_season",
+      billingNote: "one-time · JAMB + JUPEB till exam day",
+      badgeNote: "Both exams · Pay once",
+    },
+    monthly: {
+      shortPrice: "₦1,500",
+      sub: "Per month",
+      priceNaira: 1500,
+      amountKobo: 150000,
+      purpose: "premium_dual_monthly",
+      billingNote: "/ 30 days",
+      badgeNote: "~₦50/day · No auto-debit",
+    },
   },
 };
 
@@ -2991,14 +3016,16 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
   const isDualDefault = configured.length > 1 || user?.preparationMode === "BOTH";
   const defaultPlanKey = isDualDefault ? "dual" : (user?.examTrack === "JUPEB" ? "jupeb" : "jamb");
   const [planKey, setPlanKey] = useState(defaultPlanKey);
+  const [billing, setBilling] = useState(defaultPlanKey === "jupeb" ? "monthly" : "season"); // season | monthly
   const isStuck = reason === "ai_tutor_stuck";
-  const plan = CREDIQ_PASS_PLANS[planKey] || CREDIQ_PASS_PLANS.jamb;
-  const priceNaira = plan.priceNaira;
-  const amountKobo = plan.amountKobo;
-  const purpose = plan.purpose;
+  const trackPlan = CREDIQ_PASS_PLANS[planKey] || CREDIQ_PASS_PLANS.jamb;
+  const activeTier = (billing === "season" && trackPlan.season) ? trackPlan.season : trackPlan.monthly;
+  const priceNaira = activeTier.priceNaira;
+  const amountKobo = activeTier.amountKobo;
+  const purpose = activeTier.purpose;
 
   const features = [
-    plan.scopeLine,
+    trackPlan.scopeLine,
     "Unlimited Q AI Breakdowns, Explain Simply & 24/7 Tutor Chat",
     "Unlimited Study Chapters, Diagrams & Full Exam Mocks",
     "Unlimited Weak-Topic Drills & JUPEB Theory Marking",
@@ -3012,8 +3039,8 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
         {/* Signature Perched Q + Speech Bubble Above CrediQ Pass Hero Card */}
         <div className="cq-mascot-perch" style={{paddingRight:14,marginBottom:-14,marginTop:4}}>
           <div className="cq-speech-bubble" style={{maxWidth:190,fontSize:13.5,padding:"9px 14px"}}>
-            <div>{isStuck ? "Keep your momentum" : planKey === "jupeb" ? "Full 30-day access," : "Pay once, study all"}</div>
-            <div style={{fontWeight:800}}>{isStuck ? "going strong!" : planKey === "jupeb" ? "zero auto-debit." : "the way to exam day."}</div>
+            <div>{isStuck ? "Keep your momentum" : activeTier === trackPlan.monthly ? "Full 30-day access," : "Pay once, study all"}</div>
+            <div style={{fontWeight:800}}>{isStuck ? "going strong!" : activeTier === trackPlan.monthly ? "zero auto-debit." : "the way to exam day."}</div>
           </div>
           <div className="cq-mascot-crop" style={{width:116,height:108}}>
             <QMascotImage pose="proud" size={256} alt="Q presenting CrediQ Pass" />
@@ -3029,12 +3056,14 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
             {isStuck ? "Keep your study momentum." : "Unlock everything on CrediQ."}
           </div>
 
-          {/* 3-Plan Selector Inside Hero Card */}
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:4,background:"rgba(255,252,243,0.1)",borderRadius:16,padding:4,marginBottom:14}}>
+          {/* Exam Track Selector */}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:4,background:"rgba(255,252,243,0.1)",borderRadius:16,padding:4,marginBottom:10}}>
             {Object.values(CREDIQ_PASS_PLANS).map((s)=>{
               const on = planKey === s.id;
+              const headlinePrice = s.season ? s.season.shortPrice : s.monthly.shortPrice;
+              const headlineSub = s.season ? "or " + s.monthly.shortPrice + "/mo" : "per month";
               return (
-                <button key={s.id} type="button" onClick={()=>setPlanKey(s.id)}
+                <button key={s.id} type="button" onClick={()=>{setPlanKey(s.id); if(!s.season) setBilling("monthly");}}
                   style={{
                     border:"none",borderRadius:12,padding:"8px 6px",cursor:"pointer",
                     background:on?"#FAB008":"transparent",
@@ -3043,20 +3072,47 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
                     transition:"all 150ms ease",
                   }}>
                   <div style={{fontSize:12.5,fontWeight:800}}>{s.label}</div>
-                  <div style={{fontSize:12,fontWeight:900,marginTop:1}}>{s.shortPrice}</div>
-                  <div style={{fontSize:9.5,opacity:on?0.85:0.72,marginTop:1}}>{s.sub}</div>
+                  <div style={{fontSize:12,fontWeight:900,marginTop:1}}>{headlinePrice}</div>
+                  <div style={{fontSize:9.5,opacity:on?0.85:0.72,marginTop:1}}>{headlineSub}</div>
                 </button>
               );
             })}
           </div>
 
+          {/* Billing Toggle (Till Exam Day vs Monthly) when track supports both */}
+          {trackPlan.season && (
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:14}}>
+              {[
+                { id:"season", title:"Till Exam Day", price:trackPlan.season.shortPrice, tag:"Best value" },
+                { id:"monthly", title:"Monthly (30d)", price:trackPlan.monthly.shortPrice, tag:"Flexible" },
+              ].map((opt)=>{
+                const on = billing === opt.id;
+                return (
+                  <button key={opt.id} type="button" onClick={()=>setBilling(opt.id)}
+                    style={{
+                      border:on?"1.5px solid #FAB008":"1px solid rgba(255,252,243,0.18)",
+                      borderRadius:12,padding:"7px 10px",cursor:"pointer",textAlign:"left",
+                      background:on?"rgba(250,176,8,0.16)":"rgba(255,252,243,0.06)",
+                      color:"#FFFCF3",fontFamily:"'Onest',sans-serif",
+                    }}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:4}}>
+                      <span style={{fontSize:11.5,fontWeight:800}}>{opt.title}</span>
+                      <span style={{fontSize:10,fontWeight:800,color:on?"#FAB008":"rgba(255,252,243,0.65)"}}>{opt.tag}</span>
+                    </div>
+                    <div style={{fontSize:13.5,fontWeight:900,color:on?"#FAB008":"#FFFFFF",marginTop:2}}>{opt.price}</div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
             <div style={{display:"flex",alignItems:"baseline",gap:5}}>
               <span style={{fontSize:36,fontWeight:800,color:"#FAB008",letterSpacing:"-0.03em",lineHeight:1}}>₦{priceNaira.toLocaleString()}</span>
-              <span style={{fontSize:12.5,fontWeight:600,color:"rgba(255,252,243,0.78)"}}>{plan.billingNote}</span>
+              <span style={{fontSize:12.5,fontWeight:600,color:"rgba(255,252,243,0.78)"}}>{activeTier.billingNote}</span>
             </div>
             <span style={{fontSize:11.5,fontWeight:700,color:"#6EE7B7"}}>
-              {plan.badgeNote}
+              {activeTier.badgeNote}
             </span>
           </div>
         </div>
@@ -3074,8 +3130,8 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
           type="button"
           className="cq-nbs-cta"
           onClick={()=>{
-            track("payment_started",{uid:user?.uid,reason:reason||"generic",planKey,priceNaira});
-            onUpgrade&&onUpgrade({amountKobo,purpose,examTrack:plan.examTrack});
+            track("payment_started",{uid:user?.uid,reason:reason||"generic",planKey,billing,priceNaira});
+            onUpgrade&&onUpgrade({amountKobo,purpose,examTrack:trackPlan.examTrack});
           }}
           style={{marginBottom:8}}
         >
@@ -15869,10 +15925,11 @@ export default function App() {
       return;
     }
     const isDual=(user?.examTracks||[]).length>1||user?.preparationMode==="BOTH";
-    const defaultPlan=isDual?CREDIQ_PASS_PLANS.dual:(user?.examTrack==="JUPEB"?CREDIQ_PASS_PLANS.jupeb:CREDIQ_PASS_PLANS.jamb);
-    const amountKobo=Number(planOpts?.amountKobo)||defaultPlan.amountKobo;
-    const purpose=planOpts?.purpose||defaultPlan.purpose;
-    const checkoutTrack=planOpts?.examTrack||defaultPlan.examTrack||user.examTrack||"JUPEB";
+    const trackPlan=isDual?CREDIQ_PASS_PLANS.dual:(user?.examTrack==="JUPEB"?CREDIQ_PASS_PLANS.jupeb:CREDIQ_PASS_PLANS.jamb);
+    const defaultTier=trackPlan.season||trackPlan.monthly;
+    const amountKobo=Number(planOpts?.amountKobo)||defaultTier.amountKobo;
+    const purpose=planOpts?.purpose||defaultTier.purpose;
+    const checkoutTrack=planOpts?.examTrack||trackPlan.examTrack||user.examTrack||"JUPEB";
     localStorage.setItem("cq_pending_purpose",purpose);
     recordFunnelStepToSupabase("checkout_started",{learnerId:user?.uid,examTrack:checkoutTrack,metadata:{purpose,amountKobo}});
 

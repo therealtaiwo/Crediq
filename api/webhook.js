@@ -246,8 +246,10 @@ export default async function handler(req, res) {
   const examTrack = tx.metadata?.examTrack || "JUPEB";
   const minimumAmounts = {
     premium_jamb_season: 250000,
+    premium_jamb_monthly: 100000,
     premium_jupeb_monthly: 100000,
     premium_dual_season: 350000,
+    premium_dual_monthly: 150000,
     premium_upgrade: 70100,
     premium_standard_single: 70100,
     premium_standard_combo: 90400,
@@ -320,7 +322,7 @@ export default async function handler(req, res) {
       purpose === "subject_change" ? "subject_change" : "premium";
     const isSeasonPass = purpose === "premium_jamb_season" || purpose === "premium_dual_season";
     const isMonthlyPass = entitlementType === "premium" && !isSeasonPass &&
-      (purpose === "premium_jupeb_monthly" || isRecurringPlanCharge || (amount >= 70000 && amount < 200000));
+      (purpose === "premium_jupeb_monthly" || purpose === "premium_jamb_monthly" || purpose === "premium_dual_monthly" || isRecurringPlanCharge || (amount >= 70000 && amount < 200000));
     const resolvedExpiryTrack =
       purpose === "premium_dual_season" ? "JUPEB" :
       purpose === "premium_jamb_season" ? "JAMB" :

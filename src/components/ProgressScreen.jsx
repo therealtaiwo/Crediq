@@ -723,6 +723,9 @@ export default function ProgressScreen({
   onReviewMistakes,
   onPracticeSubject,
   onOpenStudyTopic,
+  justFinishedFirstCheck = false,
+  onDismissFirstCheck,
+  onEnableReminders,
 }) {
   const activeTrack = user?.examTrack || "JAMB";
   const configuredTracks = user?.examTracks || [activeTrack];
@@ -1884,6 +1887,147 @@ export default function ProgressScreen({
           microSignals={microSignals}
           streakDays={streakDays}
         />
+
+        {/* 3b. CREDIQ-NATIVE OPEN LOOP (X OF 4 SUBJECTS TESTED) + PEAK-DOPAMINE REMINDER PROMPT */}
+        {(() => {
+          const testedSet = new Set(
+            examHistory.map((h) => h.subject).filter(Boolean)
+          );
+          const testedCount = trackSubjects.filter((s) => testedSet.has(s)).length;
+          const untestedSubjects = trackSubjects.filter((s) => !testedSet.has(s));
+          const nextUntested = untestedSubjects[0] || null;
+          const totalSubjects = Math.max(1, trackSubjects.length);
+          const unlockPct = Math.round((testedCount / totalSubjects) * 100);
+
+          if (!justFinishedFirstCheck && !(testedCount > 0 && untestedSubjects.length > 0)) {
+            return null;
+          }
+
+          return (
+            <section
+              style={{
+                background: "linear-gradient(155deg, #0B4644 0%, #073331 100%)",
+                borderRadius: "24px",
+                padding: "18px 18px 16px",
+                marginBottom: "18px",
+                color: "#FFFDF8",
+                border: "1px solid rgba(250, 176, 8, 0.3)",
+                boxShadow: "0 12px 28px rgba(11, 70, 68, 0.16)",
+              }}
+            >
+              {justFinishedFirstCheck && (
+                <div style={{ marginBottom: nextUntested ? "14px" : "0px", paddingBottom: nextUntested ? "14px" : "0px", borderBottom: nextUntested ? "1px solid rgba(255,255,255,0.12)" : "none" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                    <div>
+                      <div style={{ fontSize: "10.5px", fontWeight: 800, color: "#FAB008", letterSpacing: "0.09em", textTransform: "uppercase" }}>
+                        STARTING SCORE UNLOCKED
+                      </div>
+                      <div style={{ fontSize: "16.5px", fontWeight: 850, marginTop: "4px", lineHeight: 1.25 }}>
+                        Want Q to remind you daily so you hit your {activeTrack} target?
+                      </div>
+                    </div>
+                    {onDismissFirstCheck && (
+                      <button
+                        type="button"
+                        onClick={onDismissFirstCheck}
+                        aria-label="Dismiss"
+                        style={{ background: "rgba(255,255,255,0.12)", border: "none", color: "#FFFDF8", width: 28, height: 28, borderRadius: "50%", cursor: "pointer", fontWeight: 800, flexShrink: 0 }}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "12px" }}>
+                    {onEnableReminders && (
+                      <button
+                        type="button"
+                        onClick={onEnableReminders}
+                        style={{
+                          padding: "10px 14px",
+                          borderRadius: "12px",
+                          border: "none",
+                          background: "#FAB008",
+                          color: "#0B4644",
+                          fontFamily: "'Onest', sans-serif",
+                          fontSize: "13px",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Turn On Daily Q Reminders →
+                      </button>
+                    )}
+                    <a
+                      href="https://chat.whatsapp.com/EpM8Ia2CVkH3EHlFko62IE?s=cl&p=a&iam=2"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        padding: "10px 13px",
+                        borderRadius: "12px",
+                        border: "1px solid rgba(255,255,255,0.22)",
+                        background: "rgba(255,255,255,0.08)",
+                        color: "#FFFDF8",
+                        fontFamily: "'Onest', sans-serif",
+                        fontSize: "12.5px",
+                        fontWeight: 700,
+                        textDecoration: "none",
+                        display: "inline-flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      Join WhatsApp Study Group
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {testedCount > 0 && nextUntested && (
+                <div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                    <span style={{ fontSize: "11px", fontWeight: 800, color: "#FAB008", letterSpacing: "0.07em", textTransform: "uppercase" }}>
+                      {testedCount} OF {totalSubjects} {activeTrack} SUBJECTS TESTED ({unlockPct}%)
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "13.5px", color: "rgba(255,253,248,0.86)", lineHeight: 1.45, marginBottom: "10px" }}>
+                    Your projected {activeTrack} score gets sharper with every subject you test. Knock out 5 quick questions in <strong>{nextUntested}</strong> next.
+                  </div>
+                  <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px" }}>
+                    {trackSubjects.map((sub) => {
+                      const done = testedSet.has(sub);
+                      return (
+                        <span
+                          key={sub}
+                          style={{
+                            padding: "4px 10px",
+                            borderRadius: "999px",
+                            fontSize: "11.5px",
+                            fontWeight: 800,
+                            background: done ? "rgba(27, 158, 90, 0.25)" : "rgba(255,255,255,0.1)",
+                            border: `1px solid ${done ? "#6EE7B7" : "rgba(255,255,255,0.18)"}`,
+                            color: done ? "#6EE7B7" : "rgba(255,253,248,0.78)",
+                          }}
+                        >
+                          {done ? "✓ " : "○ "}{sub}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {onPracticeSubject && (
+                    <button
+                      type="button"
+                      onClick={() => onPracticeSubject(nextUntested)}
+                      className="cq-nbs-cta"
+                      style={{ width: "100%" }}
+                    >
+                      <span>Test {nextUntested} Next (5 Questions)</span>
+                      <span>→</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })()}
 
         {/* 4. UNIFIED SUBJECT BREAKDOWN + EMBEDDED TOPICS TO FIX */}
         <section

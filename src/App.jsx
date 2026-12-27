@@ -8378,7 +8378,7 @@ function TheoryQuestionCard({q,onSelect}){
   );
 }
 
-function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resumeSession,onResumeConsumed,initialSubject}) {
+function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resumeSession,onResumeConsumed,initialSubject,questionCount=10,isOnboardingCheck=false,onComplete,onViewProgress}) {
   const userSubjects=user.subjects||[];
   const[selSub,setSelSub]=useState(initialSubject||userSubjects[0]||"");
   const[session,setSession]=useState(null); // array of questions once started
@@ -8398,29 +8398,58 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   const[showNotes,setShowNotes]=useState(false);
   const[showFormulaBank,setShowFormulaBank]=useState(false);
   const autoStartedRef=useRef(false);
+  const sessionStartMsRef=useRef(Date.now());
+  const completedSavedRef=useRef(false);
   const qbLoaded=Object.keys(QB).length>0;
 
-  // Real JAMB Use of English allocates ~17-20% (10/60) to Prescribed Text (Wounds to Wings).
-  const pickGuidedSession=(all,subj,count=10)=>{
+  // Spread questions across distinct topics first (so a 5-Q or 10-Q Guided Practice
+  // samples multiple topics in the subject and immediately maps strengths & gaps).
+  const pickGuidedSession=(all,subj,count=questionCount||10)=>{
     const shuffle=arr=>[...arr].sort(()=>Math.random()-0.5);
+    const pickMixedByTopic=(pool,n)=>{
+      const byTopic=new Map();
+      for(const q of shuffle(pool)){
+        const tKey=String(q?.topic||"General").trim().toLowerCase()||"general";
+        if(!byTopic.has(tKey))byTopic.set(tKey,[]);
+        byTopic.get(tKey).push(q);
+      }
+      const topicBuckets=shuffle(Array.from(byTopic.values()));
+      const picked=[];
+      let round=0;
+      while(picked.length<n&&topicBuckets.length>0){
+        let addedThisRound=false;
+        for(const b of topicBuckets){
+          if(b[round]){
+            picked.push(b[round]);
+            addedThisRound=true;
+            if(picked.length>=n)break;
+          }
+        }
+        if(!addedThisRound)break;
+        round+=1;
+      }
+      return shuffle(picked);
+    };
     if(subj==="Use of English"){
       const isNovel=q=>/prescribed text|wounds to wings/i.test(q.topic||"");
       const novelQs=shuffle(all.filter(isNovel));
-      const otherQs=shuffle(all.filter(q=>!isNovel(q)));
-      const novelQuota=Math.min(novelQs.length,Math.max(2,Math.round(count*0.2)));
-      const combined=[...novelQs.slice(0,novelQuota),...otherQs.slice(0,count-novelQuota)];
+      const otherQs=all.filter(q=>!isNovel(q));
+      const novelQuota=Math.min(novelQs.length,Math.max(1,Math.round(count*0.2)));
+      const combined=[...novelQs.slice(0,novelQuota),...pickMixedByTopic(otherQs,count-novelQuota)];
       return shuffle(combined).slice(0,count);
     }
-    return shuffle(all).slice(0,count);
+    return pickMixedByTopic(all,count);
   };
 
-  // Auto-start guided session immediately if launched from Study or Tests with a subject
+  // Auto-start guided session immediately if launched from Onboarding, Progress, Study, or Tests
   useEffect(()=>{
     if(initialSubject&&qbLoaded&&!session&&!resumeSession&&!autoStartedRef.current){
       const all=getAllQuestionsForSubject(QB,initialSubject);
       if(all&&all.length>0){
         autoStartedRef.current=true;
-        const shuffled=pickGuidedSession(all,initialSubject,10);
+        completedSavedRef.current=false;
+        sessionStartMsRef.current=Date.now();
+        const shuffled=pickGuidedSession(all,initialSubject,questionCount||10);
         setSelSub(initialSubject);
         setSession(shuffled);
         setIdx(0);
@@ -8430,7 +8459,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
         setShowSummary(false);
       }
     }
-  },[initialSubject,qbLoaded,QB,session,resumeSession]);
+  },[initialSubject,qbLoaded,QB,session,resumeSession,questionCount]);
 
   // Session-level "remaining AI Tutor uses today" — fetched ONCE per session
   // start, not per question. AiTutorButton used to re-fetch this on every
@@ -8485,7 +8514,9 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   const startSession=()=>{
     const all=getAllQuestionsForSubject(QB,selSub);
     if(!all||all.length===0)return;
-    const shuffled=pickGuidedSession(all,selSub,10);
+    const shuffled=pickGuidedSession(all,selSub,questionCount||10);
+    completedSavedRef.current=false;
+    sessionStartMsRef.current=Date.now();
     setSession(shuffled);setIdx(0);setSelectedOpt(null);setRevealed(false);setAnswersByIndex({});setShowSummary(false);
   };
 
@@ -8546,7 +8577,47 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   };
 
   const next=()=>{
-    if(idx+1>=session.length){clearResumeSnapshot();setShowSummary(true);window.scrollTo({top:0,behavior:"smooth"});return;}
+    if(idx+1>=session.length){
+      clearResumeSnapshot();
+      if(!completedSavedRef.current && onComplete){
+        completedSavedRef.current=true;
+        const total=session.length;
+        const topicBreakdown={};
+        const wrongTopics=[];
+        const qResults=session.map((item,i)=>{
+          const chosen=answersByIndex[i]||null;
+          const isRight=answersMatch(chosen,item.correctAnswer);
+          const topic=item.topic||"General";
+          if(!topicBreakdown[topic])topicBreakdown[topic]={correct:0,total:0};
+          topicBreakdown[topic].total+=1;
+          if(isRight)topicBreakdown[topic].correct+=1;
+          else if(!wrongTopics.includes(topic))wrongTopics.push(topic);
+          return {id:item.id,topic,correct:isRight,chosen,answer:item.correctAnswer};
+        });
+        const correct=qResults.filter(r=>r.correct).length;
+        const pct=total>0?Math.round((correct/total)*100):0;
+        const duration=Math.max(15,Math.round((Date.now()-(sessionStartMsRef.current||Date.now()))/1000));
+        onComplete({
+          subject:selSub,
+          mode:"guided",
+          score:correct,
+          correct,
+          total,
+          pct,
+          duration,
+          topicBreakdown,
+          wrongTopics,
+          qResults,
+          isOnboardingCheck,
+          date:new Date().toISOString(),
+        });
+      }
+      if(!isOnboardingCheck){
+        setShowSummary(true);
+      }
+      window.scrollTo({top:0,behavior:"smooth"});
+      return;
+    }
     const nextIdx=idx+1;
     setIdx(nextIdx);
     setSelectedOpt(answersByIndex[nextIdx]??null);
@@ -8578,9 +8649,12 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
             <div style={{height:9,background:"#F0F2ED",borderRadius:99,overflow:"hidden",marginTop:18}}><div style={{height:"100%",width:(Math.round(correct/session.length*100))+"%",background:"#16684A",borderRadius:99}}/></div>
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
-            <BtnPrimary onClick={()=>{startSession();window.scrollTo({top:0,behavior:"smooth"});}}>Practice 10 more {selSub} →</BtnPrimary>
-            <button className="btn-press" onClick={()=>{endSession();onBack&&onBack();}} style={{height:48,borderRadius:14,border:"1.5px solid #0B4644",background:"#FFFFFF",color:"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>Done · Back to Tests</button>
-            <button className="btn-press" onClick={()=>{setIdx(0);setSelectedOpt(answersByIndex[0]??null);setRevealed(answersByIndex[0]!=null);setShowSummary(false);window.scrollTo({top:0,behavior:"smooth"});}} style={{height:46,borderRadius:14,border:"1.5px solid #DDE5DE",background:"transparent",color:"#56645E",fontFamily:"Onest,sans-serif",fontSize:13.5,fontWeight:700,cursor:"pointer"}}>Review answers</button>
+            {onViewProgress&&(
+              <BtnPrimary onClick={()=>{endSession();onViewProgress();}}>See Updated Readiness Score →</BtnPrimary>
+            )}
+            <button className="btn-press" onClick={()=>{startSession();window.scrollTo({top:0,behavior:"smooth"});}} style={{height:48,borderRadius:14,border:"1.5px solid #0B4644",background:"#FFFFFF",color:"#0B4644",fontFamily:"Onest,sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>Practice {questionCount||10} more {selSub} →</button>
+            <button className="btn-press" onClick={()=>{endSession();onBack&&onBack();}} style={{height:46,borderRadius:14,border:"1.5px solid #DDE5DE",background:"transparent",color:"#56645E",fontFamily:"Onest,sans-serif",fontSize:13.5,fontWeight:700,cursor:"pointer"}}>Done · Back to Tests</button>
+            <button className="btn-press" onClick={()=>{setIdx(0);setSelectedOpt(answersByIndex[0]??null);setRevealed(answersByIndex[0]!=null);setShowSummary(false);window.scrollTo({top:0,behavior:"smooth"});}} style={{height:44,borderRadius:14,border:"none",background:"transparent",color:"#64748B",fontFamily:"Onest,sans-serif",fontSize:13,fontWeight:700,cursor:"pointer"}}>Review answers</button>
           </div>
         </div>
       </div>
@@ -15185,6 +15259,66 @@ export default function App() {
   };
 
   const [startingQuickDiag,setStartingQuickDiag]=useState(false);
+  const [tutorQuestionCount,setTutorQuestionCount]=useState(10);
+  const [tutorOnboardingCheck,setTutorOnboardingCheck]=useState(false);
+  const [justFinishedFirstCheck,setJustFinishedFirstCheck]=useState(false);
+
+  const handleGuidedPracticeComplete=async(result)=>{
+    if(!result)return;
+    const activeTrack=user?.examTrack||getStoredActiveTrack()||"JUPEB";
+    const sessionRecord={
+      id:`guided_${Date.now()}`,
+      userId:user?.uid||null,
+      examTrack:activeTrack,
+      learningPathId:user?.learningPathIds?.[activeTrack]||null,
+      subject:result.subject,
+      mode:"guided",
+      score:result.correct,
+      total:result.total,
+      pct:result.pct,
+      duration:result.duration||0,
+      topicBreakdown:result.topicBreakdown||{},
+      wrongTopics:result.wrongTopics||[],
+      date:result.date||new Date().toISOString(),
+    };
+    const nextHist=[...history,sessionRecord];
+    setHistory(nextHist);
+    recordFunnelStepToSupabase("first_test_completed",{
+      learnerId:user?.isGuest?null:user?.uid,
+      examTrack:activeTrack,
+      metadata:{mode:"guided",subject:result.subject,score:result.correct,total:result.total},
+    });
+    if(result.subject){
+      import("./services/nbsEngine").then(({clearStudiedAwaitingPractice})=>clearStudiedAwaitingPractice(result.subject,activeTrack)).catch(()=>{});
+    }
+    if(user?.uid&&!user?.isGuest){
+      try{
+        const newStreak=Streak.bump();
+        setStreak({count:newStreak,studiedToday:true});
+        await saveSession(user.uid,sessionRecord).catch(()=>{});
+        const allWeak=calcWeakTopics(nextHist);
+        updateLearnerProfileFields(user.uid,{
+          weakTopics:allWeak,
+          streak:newStreak,
+          lastSessionDate:new Date().toISOString().split("T")[0],
+        }).catch(()=>{});
+        if(result.subject&&result.subject!=="mixed"){
+          upsertSubjectMasteryInSupabase(user.uid,result.subject,result.correct,result.total,calcMastery,user.mastery||{},activeTrack).catch(()=>{});
+        }
+        setUser(u=>u?({...u,weakTopics:allWeak}):u);
+      }catch(e){
+        console.warn("[Guided Practice save]",e);
+      }
+    }
+    if(result.isOnboardingCheck){
+      setTutorOnboardingCheck(false);
+      setTutorQuestionCount(10);
+      setTutorSubject(null);
+      setJustFinishedFirstCheck(true);
+      setScreen("analytics");
+      show(`Starting Readiness Score unlocked (${result.correct}/${result.total} in ${result.subject})!`,"success");
+    }
+  };
 
   const handleStartQuickDiagnostic=async()=>{
     if(!user||startingQuickDiag)return;
@@ -15247,7 +15381,13 @@ export default function App() {
       loadQuestions(updatedUser.subjects,updatedUser.examTrack);
     }
     if(!wasSubjectEdit&&history.length===0){
-      setScreen("postonboard");
+      const firstSub=updatedUser?.subjects?.[0]||(updatedUser?.examTrack==="JAMB"?"Use of English":"Physics");
+      recordFunnelStepToSupabase("first_test_started",{learnerId:updatedUser?.isGuest?null:updatedUser?.uid,examTrack:updatedUser?.examTrack,metadata:{source:"onboarding_guided_5q",subject:firstSub}});
+      setTutorResume(null);
+      setTutorSubject(firstSub);
+      setTutorQuestionCount(5);
+      setTutorOnboardingCheck(true);
+      setScreen("tutor");
     }else{
       setScreen("dashboard");
     }
@@ -16142,9 +16282,21 @@ export default function App() {
               history={history}
               onSwitchTrack={handleSwitchExamTrack}
               onReviewMistakes={()=>setScreen("mistakes")}
+              justFinishedFirstCheck={justFinishedFirstCheck}
+              onDismissFirstCheck={()=>setJustFinishedFirstCheck(false)}
+              onEnableReminders={()=>setShowReminderPrompt(true)}
               onPracticeSubject={(sub)=>{
+                if(isGuestAccount(user)){
+                  openAuthFlow("signup","Create a free account or log in to save your Guided Practice and Readiness Score.");
+                  return;
+                }
                 if(!Object.keys(QB).length&&user?.subjects)loadQuestions(user.subjects);
-                setScreen("setup");
+                setTutorResume(null);
+                setTutorSubject(sub||user?.subjects?.[0]||null);
+                setTutorQuestionCount(5);
+                setTutorOnboardingCheck(false);
+                recordFunnelStepToSupabase("first_test_started",{learnerId:user?.uid,examTrack:user?.examTrack,metadata:{source:"progress_open_loop",subject:sub||""}});
+                setScreen("tutor");
               }}
               onOpenStudyTopic={(sub,top)=>{
                 track("learning_activity_started",{uid:user?.uid,type:"study_topic",subject:sub,topic:top});
@@ -16193,7 +16345,7 @@ export default function App() {
             />
           )}
           {screen==="drill"&&user&&<DrillScreen user={user} history={history} QB={QB} onEnd={handleExamEnd} onBack={()=>setScreen("setup")} dark={dark} setDark={setDark} T={T} showToast={show} onUpgrade={()=>setShowPremiumGate(true)} resumeSession={drillResume} onResumeConsumed={()=>setDrillResume(null)}/>}
-          {screen==="tutor"&&user&&<TutorScreen user={user} QB={QB} initialSubject={tutorSubject} onBack={()=>{if(tutorSubject){import("./services/nbsEngine").then(({clearStudiedAwaitingPractice})=>clearStudiedAwaitingPractice(tutorSubject,user?.examTrack||"JUPEB")).catch(()=>{});}setTutorSubject(null);setScreen("setup");}} onOpenStudy={(sub,top)=>{setStudyFocus({subject:sub,topic:top});setScreen("notes");}} dark={dark} setDark={setDark} T={T} onUpgrade={reason=>setShowPremiumGate(reason||true)} resumeSession={tutorResume} onResumeConsumed={()=>setTutorResume(null)}/>}
+          {screen==="tutor"&&user&&<TutorScreen user={user} QB={QB} initialSubject={tutorSubject} questionCount={tutorQuestionCount} isOnboardingCheck={tutorOnboardingCheck} onComplete={handleGuidedPracticeComplete} onViewProgress={()=>{setTutorSubject(null);setTutorQuestionCount(10);setTutorOnboardingCheck(false);setScreen("analytics");}} onBack={()=>{if(tutorSubject){import("./services/nbsEngine").then(({clearStudiedAwaitingPractice})=>clearStudiedAwaitingPractice(tutorSubject,user?.examTrack||"JUPEB")).catch(()=>{});}const wasCheck=tutorOnboardingCheck;setTutorSubject(null);setTutorQuestionCount(10);setTutorOnboardingCheck(false);setScreen(wasCheck?"dashboard":"setup");}} onOpenStudy={(sub,top)=>{setStudyFocus({subject:sub,topic:top});setScreen("notes");}} dark={dark} setDark={setDark} T={T} onUpgrade={reason=>setShowPremiumGate(reason||true)} resumeSession={tutorResume} onResumeConsumed={()=>setTutorResume(null)}/>}
           {screen==="formulabank"&&user&&<ReferenceBankScreen user={user} onBack={()=>setScreen("tutor")} dark={dark} setDark={setDark} T={T}/>}
           {screen==="notes"&&user&&(
             <StudyScreen

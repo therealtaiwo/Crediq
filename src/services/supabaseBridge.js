@@ -823,19 +823,30 @@ export async function updateLearnerProfileFields(uid, fields = {}) {
 export async function saveCompletedSessionToSupabase(uid, sessionData, examTrack = "JUPEB", learningPathId = null) {
   if (!uid || !sessionData) return null;
   const track = examTrack === "JAMB" ? "JAMB" : "JUPEB";
-  const nowIso = new Date().toISOString();
+  const nowIso = sessionData.date || new Date().toISOString();
+  const endedMs = new Date(nowIso).getTime() || Date.now();
   const durationSec = Number(sessionData.duration) || 0;
-  const startedIso = new Date(Date.now() - durationSec * 1000).toISOString();
+  const startedIso = new Date(endedMs - durationSec * 1000).toISOString();
+  const modeStr = String(sessionData.mode || "practice").toLowerCase();
+  const subjStr = String(sessionData.subject || "Practice");
+  const scoreNum = Number(sessionData.score) || 0;
+  const totalNum = Number(sessionData.total) || 0;
+
+  // Deterministic recovery_key prevents offline-sync or reopen retries from
+  // inserting duplicate rows for the same completed session.
+  const recoveryKey =
+    sessionData.recoveryKey ||
+    `sess:${track}:${modeStr}:${subjStr}:${scoreNum}/${totalNum}:${durationSec}:${Math.floor(endedMs / 60000)}`;
 
   const provenance = {
-    domain: sessionData.mode === "mock" || sessionData.mode === "exam" ? "ASSESSMENT" : "STUDY",
+    domain: modeStr === "mock" || modeStr === "exam" ? "ASSESSMENT" : "STUDY",
     examTrack: track,
     examCode: track,
     learningPathId: learningPathId || null,
-    subject: sessionData.subject,
+    subject: subjStr,
     mode: sessionData.mode || "practice",
-    score: Number(sessionData.score) || 0,
-    total: Number(sessionData.total) || 0,
+    score: scoreNum,
+    total: totalNum,
     duration: durationSec,
     topicBreakdown: sessionData.topicBreakdown || {},
     cognitiveSignals: sessionData.cognitiveSignals || null,
@@ -843,13 +854,17 @@ export async function saveCompletedSessionToSupabase(uid, sessionData, examTrack
 
   const { data, error } = await supabase
     .from("learning_sessions")
-    .insert({
-      learner_id: uid,
-      status: "completed",
-      started_at: startedIso,
-      ended_at: nowIso,
-      provenance,
-    })
+    .upsert(
+      {
+        learner_id: uid,
+        status: "completed",
+        started_at: startedIso,
+        ended_at: nowIso,
+        recovery_key: recoveryKey,
+        provenance,
+      },
+      { onConflict: "learner_id,recovery_key", ignoreDuplicates: true }
+    )
     .select("*")
     .maybeSingle();
 
@@ -859,7 +874,7 @@ export async function saveCompletedSessionToSupabase(uid, sessionData, examTrack
   }
 
   return {
-    id: data?.id || `local_${Date.now()}`,
+    id: data?.id || `local_${endedMs}`,
     examTrack: track,
     learningPathId,
     subject: provenance.subject,

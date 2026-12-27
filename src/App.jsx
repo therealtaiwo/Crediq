@@ -105,6 +105,7 @@ import {
   updateLearnerProfileFields,
   saveCompletedSessionToSupabase,
   upsertSubjectMasteryInSupabase,
+  recordFunnelStepToSupabase,
   filterHistoryForTrack,
   getStoredActiveTrack,
   setStoredActiveTrack,
@@ -15188,6 +15189,7 @@ export default function App() {
   const handleStartQuickDiagnostic=async()=>{
     if(!user||startingQuickDiag)return;
     setStartingQuickDiag(true);
+    recordFunnelStepToSupabase("first_test_started",{learnerId:user?.isGuest?null:user?.uid,examTrack:user?.examTrack,metadata:{source:"post_onboarding_quick_check"}});
     try{
       const track=user.examTrack==="JUPEB"?"JUPEB":"JAMB";
       const sub=user.subjects?.[0]||(track==="JAMB"?"Use of English":"Physics");
@@ -15240,6 +15242,7 @@ export default function App() {
       }catch{}
     }
     try{localStorage.setItem("cq_onboarding_done","1");}catch{}
+    recordFunnelStepToSupabase("onboarding_completed",{learnerId:updatedUser?.isGuest?null:updatedUser?.uid,examTrack:updatedUser?.examTrack});
     if(updatedUser?.subjects?.length){
       loadQuestions(updatedUser.subjects,updatedUser.examTrack);
     }
@@ -15283,6 +15286,7 @@ export default function App() {
 
   const handleExamEnd=async result=>{
     const activeTrack=user?.examTrack||getStoredActiveTrack()||"JUPEB";
+    recordFunnelStepToSupabase("first_test_completed",{learnerId:user?.isGuest?null:user?.uid,examTrack:activeTrack,metadata:{mode:result?.mode||"practice",subject:result?.subject||""}});
     if(result?.subject){
       import("./services/nbsEngine").then(({clearStudiedAwaitingPractice})=>clearStudiedAwaitingPractice(result.subject,activeTrack)).catch(()=>{});
     }
@@ -15398,6 +15402,7 @@ export default function App() {
       openAuthFlow("signup","Create a free account or log in to start this test and save your scores.");
       return;
     }
+    recordFunnelStepToSupabase("first_test_started",{learnerId:user?.uid,examTrack:user?.examTrack,metadata:{mode:cfg?.mode||"practice",subject:cfg?.subject||""}});
     // No daily limit gate — free users can always do a full diagnostic (mock exam)
     // The only premium gate is drills (handled in DrillScreen/handleNav)
     if(!Object.keys(QB).length&&user?.subjects){
@@ -15729,6 +15734,7 @@ export default function App() {
     const purpose=planOpts?.purpose||defaultPlan.purpose;
     const checkoutTrack=planOpts?.examTrack||defaultPlan.examTrack||user.examTrack||"JUPEB";
     localStorage.setItem("cq_pending_purpose",purpose);
+    recordFunnelStepToSupabase("checkout_started",{learnerId:user?.uid,examTrack:checkoutTrack,metadata:{purpose,amountKobo}});
 
     // Server-initialized Paystack Hosted Checkout (100% Cloudflare + Vercel + Mobile + TWA compatible)
     try{
@@ -15771,6 +15777,29 @@ export default function App() {
   const screenHistoryRef=useRef([]);
   const lastBackPressRef=useRef(0);
   const skipPushRef=useRef(false);
+
+  useEffect(()=>{
+    recordFunnelStepToSupabase("site_visit");
+  },[]);
+
+  useEffect(()=>{
+    const uid = user?.isGuest ? null : (user?.uid || null);
+    if(screen==="onboard") recordFunnelStepToSupabase("onboarding_started",{learnerId:uid,examTrack:user?.examTrack});
+    else if(screen==="auth") recordFunnelStepToSupabase("auth_prompt_shown",{learnerId:uid,examTrack:user?.examTrack});
+    else if(screen==="dashboard") recordFunnelStepToSupabase("home_viewed",{learnerId:uid,examTrack:user?.examTrack});
+  },[screen,user?.uid,user?.isGuest,user?.examTrack]);
+
+  useEffect(()=>{
+    if(showPremiumGate){
+      recordFunnelStepToSupabase("paywall_viewed",{learnerId:user?.isGuest?null:user?.uid,examTrack:user?.examTrack,metadata:{reason:String(showPremiumGate)}});
+    }
+  },[showPremiumGate,user?.uid,user?.isGuest,user?.examTrack]);
+
+  useEffect(()=>{
+    if(user?.uid && !user?.isGuest){
+      recordFunnelStepToSupabase("signup_completed",{learnerId:user.uid,examTrack:user.examTrack});
+    }
+  },[user?.uid,user?.isGuest,user?.examTrack]);
 
   useEffect(()=>{
     try{

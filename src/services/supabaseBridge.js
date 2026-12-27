@@ -908,6 +908,68 @@ export async function recordMeaningfulActivityToSupabase(
   }
 }
 
+const VISITOR_ID_KEY = "cq_visitor_id_v1";
+const recordedFunnelStepsInMem = new Set();
+
+function getOrCreateVisitorId() {
+  if (typeof window === "undefined") return null;
+  try {
+    let vid = window.localStorage.getItem(VISITOR_ID_KEY);
+    if (!vid || vid.length < 8) {
+      vid = (typeof crypto !== "undefined" && crypto.randomUUID)
+        ? `v_${crypto.randomUUID()}`
+        : `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(VISITOR_ID_KEY, vid);
+    }
+    return vid;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Records a privacy-safe anonymous/authenticated funnel step into `public.funnel_events`.
+ * Deduplicated per (visitor_id, step_name, Africa/Lagos day) so refreshes never inflate counts.
+ */
+export function recordFunnelStepToSupabase(
+  stepName,
+  { learnerId = null, refCode = null, examTrack = null, metadata = {} } = {}
+) {
+  if (!stepName || typeof window === "undefined") return;
+  const visitorId = getOrCreateVisitorId();
+  if (!visitorId) return;
+
+  const lagosDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+  const memKey = `${visitorId}:${stepName}:${lagosDay}`;
+  if (recordedFunnelStepsInMem.has(memKey)) return;
+  recordedFunnelStepsInMem.add(memKey);
+
+  let resolvedRef = refCode;
+  if (!resolvedRef) {
+    try {
+      const urlRef = new URLSearchParams(window.location.search).get("ref");
+      resolvedRef = urlRef || window.localStorage.getItem("cq_ref") || null;
+    } catch {}
+  }
+
+  supabase
+    .from("funnel_events")
+    .upsert(
+      {
+        visitor_id: visitorId,
+        learner_id: learnerId || null,
+        step_name: stepName,
+        ref_code: resolvedRef ? String(resolvedRef).trim().toUpperCase().slice(0, 40) : null,
+        exam_track: examTrack === "JAMB" || examTrack === "JUPEB" ? examTrack : null,
+        event_day: lagosDay,
+        metadata: metadata && typeof metadata === "object" ? metadata : {},
+      },
+      { onConflict: "visitor_id,step_name,event_day", ignoreDuplicates: true }
+    )
+    .then(() => {})
+    .catch(() => {});
+}
+
 /**
  * Updates per-subject mastery in `public.student_mastery` scoped to the active exam track.
  */

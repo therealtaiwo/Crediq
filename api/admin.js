@@ -567,14 +567,20 @@ export default async function handler(req, res) {
           }
         }
 
-        const { data: analytics, error: rpcErr } = await callSupabaseRpc(
-          "get_founder_retention_analytics_v1",
-          {
+        const [
+          { data: analytics, error: rpcErr },
+          { data: visitorFunnel },
+        ] = await Promise.all([
+          callSupabaseRpc("get_founder_retention_analytics_v1", {
             p_start_date: startDate,
             p_end_date: endDate,
             p_include_test: includeTest,
-          }
-        );
+          }),
+          callSupabaseRpc("get_founder_visitor_funnel_v1", {
+            p_start_date: startDate,
+            p_end_date: endDate,
+          }).catch(() => ({ data: null })),
+        ]);
 
         if (rpcErr) {
           return res.status(500).json({
@@ -585,6 +591,7 @@ export default async function handler(req, res) {
         return res.status(200).json({
           preset,
           ...(analytics || {}),
+          visitorFunnel: visitorFunnel || null,
         });
       }
 

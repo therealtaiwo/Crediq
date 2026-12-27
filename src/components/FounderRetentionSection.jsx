@@ -114,6 +114,19 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
   const dualTrackActivePeriod = Number(data?.examTracks?.dualTrackActivePeriod || 0);
   const insights = data?.insights || {};
   const pa = data?.productAnalytics || {};
+  const vf = data?.visitorFunnel || null;
+  const vfSteps = vf?.steps || {};
+  const vfSources = Array.isArray(vf?.bySource) ? vf.bySource : [];
+  const visitorJourney = [
+    { label: "Visited CrediQ", count: Number(vfSteps.site_visit || 0), color: "#64748B" },
+    { label: "Started Setup", count: Number(vfSteps.onboarding_started || 0), color: "#94A3B8" },
+    { label: "Saw Home Screen", count: Number(vfSteps.home_viewed || 0), color: "#0E7490" },
+    { label: "Signed Up", count: Number(vfSteps.signup_completed || 0), color: "#FAB008" },
+    { label: "Started a Test", count: Number(vfSteps.first_test_started || 0), color: "#1B9E5A" },
+    { label: "Finished a Test", count: Number(vfSteps.first_test_completed || 0), color: "#0B4644" },
+    { label: "Opened Pricing", count: Number(vfSteps.paywall_viewed || 0), color: "#D97706" },
+    { label: "Tapped Paystack", count: Number(vfSteps.checkout_started || 0), color: "#073331" },
+  ];
 
   const activeBucketMeta = STUDENT_BUCKETS.find((b) => b.id === bucket) || STUDENT_BUCKETS[0];
   const activeBucketList = Array.isArray(insights[bucket]) ? insights[bucket] : [];
@@ -252,6 +265,58 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
               <MiniMetric label="This Month" value={ov.mal ?? 0} sub="Active learners" />
               <MiniMetric label="Came Back" value={ov.returningStudents ?? 0} sub="After signup day" />
             </div>
+          </div>
+
+          {/* ── 2B. VISITOR-TO-TEST FUNNEL (CLICK -> HOME -> SIGNUP -> TEST) ─ */}
+          <div style={R.card}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div>
+                <div style={R.cardTitle}>Visitor Journey (Link Click → Home → Signup → Test)</div>
+                <div style={R.cardSub}>
+                  {vf?.trackingStartedAt
+                    ? `Live anonymous visitor funnel since ${fmtShortDate(String(vf.trackingStartedAt).slice(0, 10))}`
+                    : "Live tracking just activated — fills automatically as visitors open CrediQ."}
+                </div>
+              </div>
+            </div>
+            {visitorJourney[0].count === 0 && visitorJourney.every((s) => s.count === 0) ? (
+              <div style={R.emptyBox}>
+                Waiting for first tracked visitors (starts counting from today forward).
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+                {visitorJourney.map((step) => {
+                  const base = Math.max(1, ...visitorJourney.map((s) => s.count));
+                  const pct = Math.round((step.count / base) * 100);
+                  return (
+                    <div key={step.label}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 800, color: "#0B4644", marginBottom: 3 }}>
+                        <span>{step.label}</span>
+                        <span>{step.count} ({pct}%)</span>
+                      </div>
+                      <div style={{ height: 8, borderRadius: 99, background: "#EDF2EE", overflow: "hidden" }}>
+                        <div style={{ width: `${pct}%`, height: "100%", borderRadius: 99, background: step.color }} />
+                      </div>
+                    </div>
+                  );
+                })}
+                {vfSources.length > 0 && (
+                  <div style={{ marginTop: 8, paddingTop: 10, borderTop: "1px solid #EDF0EB" }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "#56645E", marginBottom: 6 }}>By Referral Link / Source</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      {vfSources.map((src) => (
+                        <div key={src.source} style={R.compactRow}>
+                          <strong style={{ fontSize: 12.5, color: "#0B4644" }}>{src.source}</strong>
+                          <span style={{ fontSize: 12, color: "#56645E", fontWeight: 700 }}>
+                            {src.visited} visited → {src.saw_home} home → {src.signed_up} signed up → {src.finished_test} finished test
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* ── 3. STUDENT LISTS (TAP ANY CATEGORY, TAP ANY STUDENT) ──────── */}

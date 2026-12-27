@@ -2936,24 +2936,68 @@ function ConfirmQuit({onConfirm,onCancel,answered,total}) {
   );
 }
 
-// ─── PREMIUM GATE (Single Tier: ₦790/mo Single Exam · ₦890/mo Dual JAMB+JUPEB) ─
+// ─── PREMIUM GATE (JAMB ₦2,500 till exam · JUPEB ₦1,000/mo · Dual ₦3,500 till exam) ─
 function isExamWeek(examTrack){
   return isWithinExamWindow(examTrack || getStoredActiveTrack() || "JUPEB");
 }
 const CREDIQ_STUDENT_COUNT=460;
 
+const CREDIQ_PASS_PLANS = {
+  jamb: {
+    id: "jamb",
+    label: "JAMB",
+    shortPrice: "₦2,500",
+    sub: "Till exam day",
+    priceNaira: 2500,
+    amountKobo: 250000,
+    purpose: "premium_jamb_season",
+    billingNote: "one-time · till JAMB exam day",
+    badgeNote: "Pay once · No renewal",
+    examTrack: "JAMB",
+    scopeLine: "Full JAMB UTME access all the way to exam day",
+  },
+  jupeb: {
+    id: "jupeb",
+    label: "JUPEB",
+    shortPrice: "₦1,000",
+    sub: "Per month",
+    priceNaira: 1000,
+    amountKobo: 100000,
+    purpose: "premium_jupeb_monthly",
+    billingNote: "/ 30 days",
+    badgeNote: "~₦33/day · No auto-debit",
+    examTrack: "JUPEB",
+    scopeLine: "Full JUPEB OBJ + Theory access for 30 days",
+  },
+  dual: {
+    id: "dual",
+    label: "Both",
+    shortPrice: "₦3,500",
+    sub: "Till exam day",
+    priceNaira: 3500,
+    amountKobo: 350000,
+    purpose: "premium_dual_season",
+    billingNote: "one-time · JAMB + JUPEB till exam day",
+    badgeNote: "Both exams · Pay once",
+    examTrack: "JUPEB",
+    scopeLine: "Full access to both JAMB UTME & JUPEB till exam day",
+  },
+};
+
 function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
   const [restoreReference,setRestoreReference] = useState("");
   const configured = user?.examTracks || [user?.examTrack || "JAMB"];
   const isDualDefault = configured.length > 1 || user?.preparationMode === "BOTH";
-  const [scope, setScope] = useState(isDualDefault ? "combo" : "single"); // single | combo
+  const defaultPlanKey = isDualDefault ? "dual" : (user?.examTrack === "JUPEB" ? "jupeb" : "jamb");
+  const [planKey, setPlanKey] = useState(defaultPlanKey);
   const isStuck = reason === "ai_tutor_stuck";
-  const priceNaira = scope === "combo" ? 890 : 790;
-  const amountKobo = priceNaira * 100;
-  const purpose = scope === "combo" ? "premium_combo_monthly" : "premium_single_monthly";
+  const plan = CREDIQ_PASS_PLANS[planKey] || CREDIQ_PASS_PLANS.jamb;
+  const priceNaira = plan.priceNaira;
+  const amountKobo = plan.amountKobo;
+  const purpose = plan.purpose;
 
   const features = [
-    scope === "combo" ? "Full access to both JAMB UTME & JUPEB" : "Full access to your chosen exam (JAMB or JUPEB)",
+    plan.scopeLine,
     "Unlimited Q AI Breakdowns, Explain Simply & 24/7 Tutor Chat",
     "Unlimited Study Chapters, Diagrams & Full Exam Mocks",
     "Unlimited Weak-Topic Drills & JUPEB Theory Marking",
@@ -2967,8 +3011,8 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
         {/* Signature Perched Q + Speech Bubble Above CrediQ Pass Hero Card */}
         <div className="cq-mascot-perch" style={{paddingRight:14,marginBottom:-14,marginTop:4}}>
           <div className="cq-speech-bubble" style={{maxWidth:190,fontSize:13.5,padding:"9px 14px"}}>
-            <div>{isStuck ? "Keep your momentum" : "Full 30-day access,"}</div>
-            <div style={{fontWeight:800}}>{isStuck ? "going strong!" : "zero auto-debit."}</div>
+            <div>{isStuck ? "Keep your momentum" : planKey === "jupeb" ? "Full 30-day access," : "Pay once, study all"}</div>
+            <div style={{fontWeight:800}}>{isStuck ? "going strong!" : planKey === "jupeb" ? "zero auto-debit." : "the way to exam day."}</div>
           </div>
           <div className="cq-mascot-crop" style={{width:116,height:108}}>
             <QMascotImage pose="proud" size={256} alt="Q presenting CrediQ Pass" />
@@ -2984,36 +3028,34 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
             {isStuck ? "Keep your study momentum." : "Unlock everything on CrediQ."}
           </div>
 
-          {/* Clean Exam Scope Toggle Inside Hero Card */}
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",background:"rgba(255,252,243,0.1)",borderRadius:999,padding:4,marginBottom:14}}>
-            {[
-              { id: "single", label: "1 Exam · ₦790", sub: "JAMB or JUPEB" },
-              { id: "combo", label: "Dual · ₦890", sub: "JAMB + JUPEB" },
-            ].map((s)=>{
-              const on = scope === s.id;
+          {/* 3-Plan Selector Inside Hero Card */}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:4,background:"rgba(255,252,243,0.1)",borderRadius:16,padding:4,marginBottom:14}}>
+            {Object.values(CREDIQ_PASS_PLANS).map((s)=>{
+              const on = planKey === s.id;
               return (
-                <button key={s.id} type="button" onClick={()=>setScope(s.id)}
+                <button key={s.id} type="button" onClick={()=>setPlanKey(s.id)}
                   style={{
-                    border:"none",borderRadius:999,padding:"7px 10px",cursor:"pointer",
+                    border:"none",borderRadius:12,padding:"8px 6px",cursor:"pointer",
                     background:on?"#FAB008":"transparent",
                     color:on?"#0B4644":"#FFFCF3",
                     fontFamily:"'Onest',sans-serif",
                     transition:"all 150ms ease",
                   }}>
-                  <div style={{fontSize:13,fontWeight:800}}>{s.label}</div>
-                  <div style={{fontSize:10.5,opacity:on?0.85:0.72}}>{s.sub}</div>
+                  <div style={{fontSize:12.5,fontWeight:800}}>{s.label}</div>
+                  <div style={{fontSize:12,fontWeight:900,marginTop:1}}>{s.shortPrice}</div>
+                  <div style={{fontSize:9.5,opacity:on?0.85:0.72,marginTop:1}}>{s.sub}</div>
                 </button>
               );
             })}
           </div>
 
-          <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8}}>
+          <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
             <div style={{display:"flex",alignItems:"baseline",gap:5}}>
-              <span style={{fontSize:38,fontWeight:800,color:"#FAB008",letterSpacing:"-0.03em",lineHeight:1}}>₦{priceNaira}</span>
-              <span style={{fontSize:13.5,fontWeight:600,color:"rgba(255,252,243,0.72)"}}>/ 30 days</span>
+              <span style={{fontSize:36,fontWeight:800,color:"#FAB008",letterSpacing:"-0.03em",lineHeight:1}}>₦{priceNaira.toLocaleString()}</span>
+              <span style={{fontSize:12.5,fontWeight:600,color:"rgba(255,252,243,0.78)"}}>{plan.billingNote}</span>
             </div>
-            <span style={{fontSize:12,fontWeight:700,color:"#6EE7B7"}}>
-              ~₦{Math.round(priceNaira / 30)}/day · No auto-debit
+            <span style={{fontSize:11.5,fontWeight:700,color:"#6EE7B7"}}>
+              {plan.badgeNote}
             </span>
           </div>
         </div>
@@ -3031,12 +3073,12 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
           type="button"
           className="cq-nbs-cta"
           onClick={()=>{
-            track("payment_started",{uid:user?.uid,reason:reason||"generic",scope,priceNaira});
-            onUpgrade&&onUpgrade({amountKobo,purpose});
+            track("payment_started",{uid:user?.uid,reason:reason||"generic",planKey,priceNaira});
+            onUpgrade&&onUpgrade({amountKobo,purpose,examTrack:plan.examTrack});
           }}
           style={{marginBottom:8}}
         >
-          <span>Pay ₦{priceNaira} via Paystack</span>
+          <span>Pay ₦{priceNaira.toLocaleString()} via Paystack</span>
           <span>→</span>
         </button>
 
@@ -3238,7 +3280,7 @@ function SideNav({active,onChange,user,dark,setDark,T,onUpgrade,onLogout,onProfi
             <GoldStarIcon size={16}/>
             <div>
               <div style={{fontFamily:"'Onest',sans-serif",fontSize:13,color:"#0B4644",fontWeight:800}}>CrediQ Pass</div>
-              <div style={{fontFamily:"'Onest',sans-serif",fontSize:11,color:"#56645E",marginTop:1}}>₦790/mo · Unlimited Q & Theory</div>
+              <div style={{fontFamily:"'Onest',sans-serif",fontSize:11,color:"#56645E",marginTop:1}}>JAMB ₦2,500 · JUPEB ₦1,000/mo</div>
             </div>
           </button>
         )}
@@ -3432,44 +3474,53 @@ function LandingScreen({onGetStarted,onLogin,T}) {
 }
 
 // ─── POST-ONBOARDING HOOK SCREEN ─────────────────────────────────────────────
-function PostOnboardingHookScreen({user,T,onStart,onLater}){
-  const course=user?.course?.split("/")?.[0]?.trim()||"your course";
-  const uni=user?.targetUniversity||"your university";
+function PostOnboardingHookScreen({user,T,onStart,onLater,starting}){
+  const track = user?.examTrack === "JUPEB" ? "JUPEB" : "JAMB";
+  const firstSub = user?.subjects?.[0] || (track === "JAMB" ? "Use of English" : "Physics");
+  const scaleLabel = track === "JAMB" ? "/400" : "/16";
   return(
-    <div style={{minHeight:"100dvh",background:"linear-gradient(160deg,#020D08 0%,#061410 40%,#0A1C12 70%,#040D07 100%)",
-      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
-      padding:"32px 24px",textAlign:"center"}}>
-      <div style={{width:"100%",maxWidth:380}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"rgba(184,151,62,0.5)",
-          letterSpacing:"0.22em",marginBottom:20}}>SETUP COMPLETE</div>
-
-        <div style={{fontFamily:"'Playfair Display',serif",fontSize:28,fontWeight:900,
-          color:"#F7F3EC",lineHeight:1.15,marginBottom:14}}>
-          Your JUPEB score is unknown right now.
+    <div style={{minHeight:"100dvh",background:"#FFFCF3",color:"#0B4644",fontFamily:"'Onest',sans-serif",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"28px 20px"}}>
+      <div style={{width:"100%",maxWidth:400}}>
+        <div className="cq-mascot-perch" style={{paddingRight:12,marginBottom:-14}}>
+          <div className="cq-speech-bubble" style={{maxWidth:205,fontSize:13.5,padding:"10px 14px"}}>
+            <div>5 quick questions,</div>
+            <div style={{fontWeight:800}}>instant {scaleLabel} score!</div>
+          </div>
+          <div className="cq-mascot-crop" style={{width:118,height:110}}>
+            <QMascotImage pose="proud" size={256} alt="Q inviting you to a 2-minute quick check" />
+          </div>
         </div>
 
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:"rgba(247,243,236,0.4)",
-          lineHeight:1.9,marginBottom:10,maxWidth:320,margin:"0 auto 10px"}}>
-          Every {uni} {course} student who walks in confident did one thing — they found their gaps early and fixed them.
-        </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:"rgba(247,243,236,0.4)",
-          lineHeight:1.9,marginBottom:36,maxWidth:320,margin:"0 auto 36px"}}>
-          Your first session takes 15 minutes. It shows you exactly where you stand.
+        <div className="cq-nbs-card" style={{padding:"24px 22px 22px",textAlign:"left",marginBottom:16}}>
+          <div style={{fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.09em",textTransform:"uppercase",marginBottom:8}}>
+            SETUP COMPLETE · 2-MINUTE CHECK
+          </div>
+          <div style={{fontSize:25,fontWeight:850,color:"#FFFFFF",lineHeight:1.18,letterSpacing:"-0.02em",marginBottom:10}}>
+            Let&apos;s find your starting {track} score right now.
+          </div>
+          <div style={{fontSize:14,color:"rgba(255,252,243,0.82)",lineHeight:1.55,marginBottom:18}}>
+            Answer just <strong style={{color:"#FAB008"}}>5 real past questions</strong> in <strong>{firstSub}</strong>. Takes under 2 minutes and unlocks your projected <strong>{track} ({scaleLabel})</strong> score.
+          </div>
+
+          <button
+            type="button"
+            disabled={starting}
+            onClick={onStart}
+            className="cq-nbs-cta"
+            style={{width:"100%"}}
+          >
+            <span>{starting ? "Preparing your 5 questions…" : "Start 5-Question Quick Check"}</span>
+            <span>→</span>
+          </button>
         </div>
 
-        <button onClick={onStart}
-          style={{width:"100%",padding:"17px 0",border:"none",borderRadius:14,
-            background:"linear-gradient(135deg,#004B3B,#8A6A1E)",color:"#F7F3EC",
-            fontFamily:"'Playfair Display',serif",fontSize:17,fontWeight:700,cursor:"pointer",
-            boxShadow:"0 8px 32px rgba(0,75,59,0.45)",letterSpacing:"0.01em",marginBottom:14}}>
-          Start My First Session Now →
-        </button>
-
-        <button onClick={onLater}
-          style={{background:"none",border:"none",color:"rgba(247,243,236,0.2)",
-            fontFamily:"'DM Mono',monospace",fontSize:9,cursor:"pointer",letterSpacing:"0.12em",
-            padding:"8px 0",width:"100%"}}>
-          I'LL DO IT LATER
+        <button
+          type="button"
+          disabled={starting}
+          onClick={onLater}
+          style={{width:"100%",padding:"10px 0",border:"none",background:"transparent",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:700,cursor:"pointer"}}
+        >
+          Skip to Home
         </button>
       </div>
     </div>
@@ -4369,7 +4420,7 @@ function IntelligenceScreen({user,history,onBack,onNav,T,onUpgrade}){
                 background:"#FAB008",
                 color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:15,
                 fontWeight:800,cursor:"pointer"}}>
-              Unlock CrediQ Pass — ₦790/mo →
+              Unlock CrediQ Pass →
             </button>
             <div style={{fontSize:12,color:"#56645E",textAlign:"center",marginTop:8}}>
               30-day student pass · No forced auto-debit
@@ -7355,7 +7406,7 @@ function TopicNotesButton({user,subject,topic,T,courseCode,courseName,courseDesc
     return(
       <div style={{marginTop:10,padding:16,borderRadius:18,background:"#FFFDF6",border:"1.5px solid #FAB008",textAlign:"center"}}>
         <div style={{fontSize:13.5,fontWeight:600,color:"#0B4644",lineHeight:1.45,marginBottom:12}}>
-          Deep syllabus chapters & simple explanations unlock with CrediQ Pass (₦790/mo).
+          Deep syllabus chapters & simple explanations unlock with CrediQ Pass.
         </div>
         <button onClick={()=>onUpgrade&&onUpgrade("notes_paywall")} className="btn-press"
           style={{width:"100%",height:48,padding:"0 16px",borderRadius:14,border:"2px solid #0B4644",
@@ -8642,7 +8693,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
             <div style={{background:"#FFFDF6",border:"1.5px solid #FAB008",borderRadius:20,padding:22,textAlign:"center"}}>
               <div style={{fontSize:18,fontWeight:800,color:"#0B4644",marginBottom:6}}>Unlock Theory Walkthrough<span className="cq-gold-dot">.</span></div>
               <div style={{fontSize:14,color:"#56645E",lineHeight:1.5,marginBottom:16}}>
-                Discuss real past JUPEB theory questions part-by-part with Q using your CrediQ Pass (₦790/mo).
+                Discuss real past JUPEB theory questions part-by-part with Q using your CrediQ Pass (₦1,000/mo).
               </div>
               <button onClick={()=>onUpgrade&&onUpgrade("theory_chat_paywall")} className="btn-press"
                 style={{width:"100%",height:50,borderRadius:14,border:"2px solid #0B4644",
@@ -9421,7 +9472,7 @@ function ResultsScreen({result,user,history,onHome,onRetry,onDrill,dark,setDark,
           {hitLimit&&(
             <div style={{background:"#FFFDF6",border:"1.5px solid #FAB008",borderRadius:16,padding:"14px 16px",marginBottom:14,textAlign:"center"}}>
               <div style={{fontSize:13,fontWeight:800,color:"#0B4644",marginBottom:3}}>Daily free drill limit reached</div>
-              <div style={{fontSize:12.5,color:"#56645E"}}>Activate CrediQ Pass (₦790/mo) for unlimited daily drills.</div>
+              <div style={{fontSize:12.5,color:"#56645E"}}>Activate CrediQ Pass for unlimited daily drills.</div>
             </div>
           )}
 
@@ -10411,14 +10462,14 @@ function WhyPremiumScreen({user,onBack,onUpgrade}) {
           <div style={{background:"#FFFDF6",border:"2px solid #FAB008",borderRadius:20,padding:"18px 15px",position:"relative"}}>
             <div style={{position:"absolute",top:-10,right:12,background:"#FAB008",border:"1px solid #0B4644",borderRadius:999,padding:"2px 10px",fontSize:10,color:"#0B4644",fontWeight:800}}>PASS</div>
             <div style={{fontSize:11,fontWeight:800,color:"#D99B00",letterSpacing:"0.07em",marginBottom:4}}>CREDIQ PASS</div>
-            <div style={{fontSize:22,fontWeight:800,color:"#0B4644",marginBottom:12}}>₦790<span style={{fontSize:12,fontWeight:600,color:"#56645E"}}>/mo</span></div>
+            <div style={{fontSize:18,fontWeight:800,color:"#0B4644",marginBottom:12}}>From ₦1,000<span style={{fontSize:11.5,fontWeight:600,color:"#56645E"}}> · Exam Pass</span></div>
             <div style={{display:"flex",flexDirection:"column",gap:9}}>
               {[
-                "Everything in Free",
-                "Unlimited Q Study & Explain Simply",
-                "Unlimited targeted weak-topic drills",
+                "JAMB: ₦2,500 one-time till exam day",
+                "JUPEB: ₦1,000/mo (no auto-debit)",
+                "Both Exams: ₦3,500 till exam day",
+                "Unlimited Q Study, Drills & AI Tutor",
                 "Full JUPEB Theory & instant marking",
-                "₦900/mo Combo covers JAMB + JUPEB",
               ].map((t,i)=>(
                 <div key={i} style={{display:"flex",alignItems:"flex-start",gap:7}}>
                   <span style={{color:"#16684A",fontSize:13,fontWeight:800,flexShrink:0}}>✓</span>
@@ -13445,7 +13496,7 @@ function TheoryScreen({user,initialConfig=null,onEnd,onBack,T,onUpgrade}){
                                 <button type="button" onClick={()=>onUpgrade("theory_locked")}
                                   style={{width:"100%",padding:"11px",borderRadius:12,border:"1.5px solid #0B4644",background:"#FAB008",
                                     color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,cursor:"pointer"}}>
-                                  Unlock Q Theory Marker · ₦790/mo →
+                                  Unlock Q Theory Marker · ₦1,000/mo →
                                 </button>
                               )}
                             </div>
@@ -15132,11 +15183,50 @@ export default function App() {
     }
   };
 
+  const [startingQuickDiag,setStartingQuickDiag]=useState(false);
+
+  const handleStartQuickDiagnostic=async()=>{
+    if(!user||startingQuickDiag)return;
+    setStartingQuickDiag(true);
+    try{
+      const track=user.examTrack==="JUPEB"?"JUPEB":"JAMB";
+      const sub=user.subjects?.[0]||(track==="JAMB"?"Use of English":"Physics");
+      let pool=(QB[sub]||[]).filter(q=>q&&q.type!=="theory"&&q.examType!=="THEORY"&&q.options&&Object.keys(q.options).length>=3);
+      if(pool.length<5){
+        const fetched=await fetchQuestionsFromSupabase(sub,track).catch(()=>[]);
+        pool=(fetched||[]).filter(q=>q&&q.type!=="theory"&&q.examType!=="THEORY"&&q.options&&Object.keys(q.options).length>=3);
+        if(fetched?.length){
+          setQB(prev=>({...prev,[sub]:fetched}));
+        }
+      }
+      if(pool.length>0){
+        const picked=[...pool].sort(()=>Math.random()-0.5).slice(0,5);
+        setExamInitial(null);
+        setExamConfig({
+          questions:picked,
+          subject:sub,
+          year:"all",
+          mode:"quick",
+          timeLimit:3*60,
+          startTime:Date.now(),
+        });
+        setScreen("exam");
+      }else{
+        setScreen("dashboard");
+      }
+    }catch{
+      setScreen("dashboard");
+    }finally{
+      setStartingQuickDiag(false);
+    }
+  };
+
   const handleOnboard=async updatedUser=>{
     setUser(updatedUser);
     UserCache.set(updatedUser);
     setOnboardStartWithWelcome(false);
-    if(isSubjectEditFlowRef.current&&!isGuestAccount(updatedUser)){
+    const wasSubjectEdit=isSubjectEditFlowRef.current;
+    if(wasSubjectEdit&&!isGuestAccount(updatedUser)){
       isSubjectEditFlowRef.current=false;
       try{
         const {data:{user:authUser}}=await supabase.auth.getUser();
@@ -15150,9 +15240,13 @@ export default function App() {
       }catch{}
     }
     try{localStorage.setItem("cq_onboarding_done","1");}catch{}
-    setScreen("dashboard");
     if(updatedUser?.subjects?.length){
       loadQuestions(updatedUser.subjects,updatedUser.examTrack);
+    }
+    if(!wasSubjectEdit&&history.length===0){
+      setScreen("postonboard");
+    }else{
+      setScreen("dashboard");
     }
   };
 
@@ -15630,8 +15724,10 @@ export default function App() {
       return;
     }
     const isDual=(user?.examTracks||[]).length>1||user?.preparationMode==="BOTH";
-    const amountKobo=Number(planOpts?.amountKobo)||(isDual?90400:70100);
-    const purpose=planOpts?.purpose||(amountKobo>=90000?"premium_standard_combo":"premium_standard_single");
+    const defaultPlan=isDual?CREDIQ_PASS_PLANS.dual:(user?.examTrack==="JUPEB"?CREDIQ_PASS_PLANS.jupeb:CREDIQ_PASS_PLANS.jamb);
+    const amountKobo=Number(planOpts?.amountKobo)||defaultPlan.amountKobo;
+    const purpose=planOpts?.purpose||defaultPlan.purpose;
+    const checkoutTrack=planOpts?.examTrack||defaultPlan.examTrack||user.examTrack||"JUPEB";
     localStorage.setItem("cq_pending_purpose",purpose);
 
     // Server-initialized Paystack Hosted Checkout (100% Cloudflare + Vercel + Mobile + TWA compatible)
@@ -15648,7 +15744,7 @@ export default function App() {
         },
         body:JSON.stringify({
           purpose,
-          examTrack:user.examTrack||"JUPEB",
+          examTrack:checkoutTrack,
           callbackUrl:window.location.origin+"/"
         })
       });
@@ -15960,7 +16056,8 @@ export default function App() {
             />
           )}
           {screen==="postonboard"&&user&&<PostOnboardingHookScreen user={user} T={T}
-            onStart={()=>{if(user.subjects)loadQuestions(user.subjects);setScreen("setup");}}
+            starting={startingQuickDiag}
+            onStart={handleStartQuickDiagnostic}
             onLater={()=>setScreen("dashboard")}/>}
           {screen==="apply-ambassador"&&user&&<AmbassadorApplicationScreen user={user} T={T} onBack={()=>setScreen("profile")} showToast={show}/>}
           {screen==="intelligence"&&user&&<IntelligenceScreen user={user} history={history} T={T} onBack={()=>setScreen("profile")} onNav={handleNav} onUpgrade={()=>setShowPremiumGate(true)}/>}

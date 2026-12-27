@@ -8,6 +8,24 @@ import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/se
 import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 const PURPOSE_CONFIG = {
+  // Current 2027 pricing
+  premium_jamb_season: {
+    minAmountKobo: 250000, // ₦2,500 one-time — JAMB Pass till exam day
+    entitlementType: "premium",
+    durationDays: null,
+    expiryTrack: "JAMB",
+  },
+  premium_jupeb_monthly: {
+    minAmountKobo: 100000, // ₦1,000/month — JUPEB Monthly Pass
+    entitlementType: "premium",
+    durationDays: 31,
+  },
+  premium_dual_season: {
+    minAmountKobo: 350000, // ₦3,500 one-time — JAMB + JUPEB Dual Pass till exam day
+    entitlementType: "premium",
+    durationDays: null,
+    expiryTrack: "JUPEB",
+  },
   premium_monthly: {
     minAmountKobo: 79000, // ₦790/month — single unified CrediQ Pass (JAMB & JUPEB)
     entitlementType: "premium",
@@ -239,12 +257,12 @@ export default async function handler(req, res) {
     // 5. Record verified payment and grant entitlement via existing Supabase SECURITY DEFINER RPC
     const startsAt = new Date().toISOString();
     const isMonthlyPass =
-      Boolean(purposeSpec.durationDays) || (paidKobo >= 70000 && paidKobo < 200000);
+      Boolean(purposeSpec.durationDays) || (!purposeSpec.expiryTrack && paidKobo >= 70000 && paidKobo < 200000);
     const expiresAt =
       purposeSpec.entitlementType === "premium"
         ? isMonthlyPass
-          ? new Date(Date.now() + 31 * 86400000).toISOString()
-          : computeServerPremiumExpiryIso(verifiedExamTrack)
+          ? new Date(Date.now() + (purposeSpec.durationDays || 31) * 86400000).toISOString()
+          : computeServerPremiumExpiryIso(purposeSpec.expiryTrack || verifiedExamTrack)
         : new Date(Date.now() + 24 * 3600 * 1000).toISOString();
 
     const { data: rpcResult, error: rpcError } = await callSupabaseRpc(

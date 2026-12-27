@@ -117,11 +117,14 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
   const vf = data?.visitorFunnel || null;
   const vfSteps = vf?.steps || {};
   const vfSources = Array.isArray(vf?.bySource) ? vf.bySource : [];
+  const vfPartnerLinks = Array.isArray(vf?.partnerLinks) ? vf.partnerLinks : [];
+  const totalPartnerClicks = Number(vf?.totalPartnerClicks || 0);
   const visitorJourney = [
     { label: "Visited CrediQ", count: Number(vfSteps.site_visit || 0), color: "#64748B" },
-    { label: "Started Setup", count: Number(vfSteps.onboarding_started || 0), color: "#94A3B8" },
-    { label: "Saw Home Screen", count: Number(vfSteps.home_viewed || 0), color: "#0E7490" },
+    { label: "Started Onboarding", count: Number(vfSteps.onboarding_started || 0), color: "#94A3B8" },
+    { label: "Completed Onboarding", count: Number(vfSteps.onboarding_completed || 0), color: "#0284C7" },
     { label: "Signed Up", count: Number(vfSteps.signup_completed || 0), color: "#FAB008" },
+    { label: "Saw Home Screen", count: Number(vfSteps.home_viewed || 0), color: "#0E7490" },
     { label: "Started a Test", count: Number(vfSteps.first_test_started || 0), color: "#1B9E5A" },
     { label: "Finished a Test", count: Number(vfSteps.first_test_completed || 0), color: "#0B4644" },
     { label: "Opened Pricing", count: Number(vfSteps.paywall_viewed || 0), color: "#D97706" },
@@ -267,21 +270,42 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
             </div>
           </div>
 
-          {/* ── 2B. VISITOR-TO-TEST FUNNEL (CLICK -> HOME -> SIGNUP -> TEST) ─ */}
+          {/* ── 2B. VISITOR-TO-TEST FUNNEL (CLICKS -> ONBOARDING -> SIGNUP -> TEST) ─ */}
           <div style={R.card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <div>
-                <div style={R.cardTitle}>Visitor Journey (Link Click → Home → Signup → Test)</div>
+                <div style={R.cardTitle}>Visitor Journey (Clicks → Onboarding → Signup → Test)</div>
                 <div style={R.cardSub}>
+                  {totalPartnerClicks > 0 ? `${totalPartnerClicks} tracked partner link clicks · ` : ""}
                   {vf?.trackingStartedAt
-                    ? `Live anonymous visitor funnel since ${fmtShortDate(String(vf.trackingStartedAt).slice(0, 10))}`
-                    : "Live tracking just activated — fills automatically as visitors open CrediQ."}
+                    ? `Live step funnel since ${fmtShortDate(String(vf.trackingStartedAt).slice(0, 10))}`
+                    : "Live step tracking active from today forward."}
                 </div>
               </div>
             </div>
-            {visitorJourney[0].count === 0 && visitorJourney.every((s) => s.count === 0) ? (
+
+            {/* Historical & Live Partner Link Clicks -> Signups -> Onboarded -> Finished Test */}
+            {vfPartnerLinks.length > 0 && (
+              <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "#FFFBF0", border: "1px solid #F5DF9D" }}>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: "#8A5300", marginBottom: 6 }}>
+                  TRACKED LINK CLICKS ({totalPartnerClicks} total)
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {vfPartnerLinks.map((pl) => (
+                    <div key={pl.code} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12.5 }}>
+                      <strong style={{ color: "#0B4644" }}>{pl.partner_name} ({pl.code})</strong>
+                      <span style={{ color: "#56645E", fontWeight: 700 }}>
+                        {pl.clicks} clicks → {pl.signups} signups → {pl.onboarded} onboarded → {pl.finished_test} finished test
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {visitorJourney.every((s) => s.count === 0) ? (
               <div style={R.emptyBox}>
-                Waiting for first tracked visitors (starts counting from today forward).
+                Waiting for first tracked visitors (starts counting every step from today forward).
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
@@ -302,13 +326,13 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
                 })}
                 {vfSources.length > 0 && (
                   <div style={{ marginTop: 8, paddingTop: 10, borderTop: "1px solid #EDF0EB" }}>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: "#56645E", marginBottom: 6 }}>By Referral Link / Source</div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "#56645E", marginBottom: 6 }}>Live Funnel by Source</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                       {vfSources.map((src) => (
                         <div key={src.source} style={R.compactRow}>
                           <strong style={{ fontSize: 12.5, color: "#0B4644" }}>{src.source}</strong>
                           <span style={{ fontSize: 12, color: "#56645E", fontWeight: 700 }}>
-                            {src.visited} visited → {src.saw_home} home → {src.signed_up} signed up → {src.finished_test} finished test
+                            {src.visited} visited → {src.completed_onboarding} onboarded → {src.signed_up} signed up → {src.finished_test} finished test
                           </span>
                         </div>
                       ))}

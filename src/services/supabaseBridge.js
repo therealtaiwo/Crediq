@@ -874,6 +874,41 @@ export async function saveCompletedSessionToSupabase(uid, sessionData, examTrack
 }
 
 /**
+ * Records a deduplicated meaningful learning activity (e.g., completed Study lesson,
+ * study check, or class test) into `public.learner_activity_events`.
+ * Never called on passive app opens/logins; `dedupeKey` prevents double-counting.
+ */
+export async function recordMeaningfulActivityToSupabase(
+  uid,
+  { activityType, examTrack = null, subject = null, topic = null, dedupeKey, metadata = {} } = {}
+) {
+  if (!uid || !activityType || !dedupeKey) return false;
+  const cleanTrack = examTrack === "JAMB" || examTrack === "JUPEB" ? examTrack : null;
+  try {
+    const { error } = await supabase
+      .from("learner_activity_events")
+      .upsert(
+        {
+          learner_id: uid,
+          activity_type: activityType,
+          is_meaningful: true,
+          exam_track: cleanTrack,
+          subject: subject ? String(subject).slice(0, 120) : null,
+          topic: topic ? String(topic).slice(0, 160) : null,
+          dedupe_key: String(dedupeKey).slice(0, 200),
+          metadata: metadata && typeof metadata === "object" ? metadata : {},
+          occurred_at: new Date().toISOString(),
+        },
+        { onConflict: "learner_id,dedupe_key", ignoreDuplicates: true }
+      );
+    if (error) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Updates per-subject mastery in `public.student_mastery` scoped to the active exam track.
  */
 export async function upsertSubjectMasteryInSupabase(uid, subject, score, total, calcMasteryFn, curMastery = {}, examTrack = "JUPEB") {

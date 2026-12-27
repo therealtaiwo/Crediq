@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import supabase from "../config/supabase";
+import FounderRetentionSection from "./FounderRetentionSection";
 
 const FOUNDER_EMAIL = "taiwooloyedewrites@gmail.com";
 
@@ -17,8 +18,10 @@ export default function FounderHQScreen({ onExit }) {
   // Users + Test Account state
   const [users, setUsers] = useState([]);
   const [userSearch, setUserSearch] = useState("");
+  const [userFilter, setUserFilter] = useState("all");
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [showRawStudentJson, setShowRawStudentJson] = useState(false);
   const [loadingStudent, setLoadingStudent] = useState(false);
   const [studentLoadResult, setStudentLoadResult] = useState(null);
   const [grantEmail, setGrantEmail] = useState("");
@@ -136,6 +139,7 @@ export default function FounderHQScreen({ onExit }) {
   const loadStudent = async (learnerId) => {
     setLoadingStudent(true);
     setSelectedStudent(null);
+    setShowRawStudentJson(false);
     setStudentLoadResult({ status: "loading", learnerId, message: "Requesting student record…" });
     try {
       const token = session?.access_token;
@@ -668,6 +672,7 @@ export default function FounderHQScreen({ onExit }) {
         <div style={S.tabRow}>
           {[
             { id: "overview", label: "Pulse & Health" },
+            { id: "retention", label: "Retention & Engagement" },
             { id: "users", label: "Students & QA" },
             { id: "payments", label: "Payments" },
             { id: "partners", label: "Partners & Referrals" },
@@ -743,6 +748,15 @@ export default function FounderHQScreen({ onExit }) {
               )}
             </div>
           </div>
+        )}
+
+        {/* ── TAB 1B: STUDENT RETENTION & ENGAGEMENT ──────────────────────── */}
+        {tab === "retention" && (
+          <FounderRetentionSection
+            apiCall={apiCall}
+            onSelectStudent={loadStudent}
+            loadingStudent={loadingStudent}
+          />
         )}
 
         {/* ── TAB 2: STUDENTS, PREMIUM GRANTS & TEST ACCOUNTS ─────────────── */}
@@ -839,21 +853,74 @@ export default function FounderHQScreen({ onExit }) {
 
             {/* Student Directory */}
             <div style={S.card}>
-              <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+              <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
                 <input
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") loadUsers(userSearch); }}
                   placeholder="Search students by name or email…"
-                  style={{ ...S.input, flex: 1 }}
+                  style={{ ...S.input, flex: "1 1 200px", minWidth: 0 }}
                 />
                 <button type="button" onClick={() => loadUsers(userSearch)} style={S.primaryBtn}>
                   {loadingUsers ? "…" : "Search"}
                 </button>
               </div>
 
+              {/* Category Filter Pills */}
+              {(() => {
+                const counts = {
+                  all: users.length,
+                  jamb: users.filter((u) => (u.examTracks || []).includes("JAMB")).length,
+                  jupeb: users.filter((u) => (u.examTracks || []).includes("JUPEB")).length,
+                  both: users.filter((u) => (u.examTracks || []).length >= 2).length,
+                  pro: users.filter((u) => Boolean(u.activePass)).length,
+                  active: users.filter((u) => (u.sessionsCount || 0) > 0).length,
+                  inactive: users.filter((u) => (u.sessionsCount || 0) === 0).length,
+                  referred: users.filter((u) => Boolean(u.referred_by)).length,
+                  test: users.filter((u) => Boolean(u.is_test_account)).length,
+                };
+                const pills = [
+                  { id: "all", label: `All (${counts.all})` },
+                  { id: "jamb", label: `JAMB (${counts.jamb})` },
+                  { id: "jupeb", label: `JUPEB (${counts.jupeb})` },
+                  { id: "both", label: `Dual Track (${counts.both})` },
+                  { id: "pro", label: `PRO (${counts.pro})` },
+                  { id: "active", label: `Active (${counts.active})` },
+                  { id: "inactive", label: `0 Sessions (${counts.inactive})` },
+                  { id: "referred", label: `Referred (${counts.referred})` },
+                  { id: "test", label: `Test (${counts.test})` },
+                ];
+                return (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+                    {pills.map((p) => {
+                      const active = userFilter === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setUserFilter(p.id)}
+                          style={{
+                            padding: "6px 11px",
+                            borderRadius: 999,
+                            border: `1.5px solid ${active ? "#0B4644" : "#D5E0D7"}`,
+                            background: active ? "#0B4644" : "#F9FAF8",
+                            color: active ? "#FFFDF8" : "#0B4644",
+                            fontSize: 12,
+                            fontWeight: 800,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+
               {studentLoadResult && (
                 <div role="status" aria-live="polite" style={{
-                  marginTop: 14, padding: 14, borderRadius: 12,
+                  marginBottom: 14, padding: 14, borderRadius: 12,
                   background: studentLoadResult.status === "error" ? "#FEF2F2" : studentLoadResult.status === "success" ? "#E6F4EC" : "#F4F6F3",
                   border: `1px solid ${studentLoadResult.status === "error" ? "#FECACA" : studentLoadResult.status === "success" ? "#B7E1C8" : "#D5E0D7"}`,
                   color: studentLoadResult.status === "error" ? "#991B1B" : "#0B4644", fontSize: 13,
@@ -869,95 +936,139 @@ export default function FounderHQScreen({ onExit }) {
                   )}
                 </div>
               )}
-              {selectedStudent && (
-                <div
-                  role="presentation"
-                  onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedStudent(null); }}
-                  style={S.modalBackdrop}
-                >
-                  <section role="dialog" aria-modal="true" aria-labelledby="student-modal-title" style={S.studentModal}>
-                    <header style={S.modalHeader}>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={S.modalEyebrow}>CREDIQ · STUDENT PROFILE</div>
-                        <h2 id="student-modal-title" style={S.modalTitle}>{selectedStudent.profile?.display_name || selectedStudent.profile?.email || "Student record"}</h2>
-                        <div style={S.modalSub}>{selectedStudent.profile?.email || selectedStudent.auth?.email || "No email address"} · {selectedStudent.profile?.learner_group || selectedStudent.profile?.course || "Student"}</div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {(() => {
+                  const filteredUsers = users.filter((u) => {
+                    const tracks = u.examTracks || [];
+                    if (userFilter === "jamb") return tracks.includes("JAMB");
+                    if (userFilter === "jupeb") return tracks.includes("JUPEB");
+                    if (userFilter === "both") return tracks.length >= 2;
+                    if (userFilter === "pro") return Boolean(u.activePass);
+                    if (userFilter === "active") return (u.sessionsCount || 0) > 0;
+                    if (userFilter === "inactive") return (u.sessionsCount || 0) === 0;
+                    if (userFilter === "referred") return Boolean(u.referred_by);
+                    if (userFilter === "test") return Boolean(u.is_test_account);
+                    return true;
+                  });
+                  if (!loadingUsers && filteredUsers.length === 0) {
+                    return (
+                      <div style={{ textAlign: "center", color: "#56645E", padding: 20 }}>
+                        No students match this filter.
                       </div>
-                      <button type="button" aria-label="Close student details" onClick={() => setSelectedStudent(null)} style={S.modalClose}>×</button>
-                    </header>
+                    );
+                  }
+                  return filteredUsers.map((u) => {
+                    const tracks = u.examTracks || [];
+                    const subjectList = Array.isArray(u.subjects)
+                      ? u.subjects
+                      : u.subjects && typeof u.subjects === "object"
+                      ? [...(u.subjects.JAMB || []), ...(u.subjects.JUPEB || [])]
+                      : [];
+                    const uniqSubjects = Array.from(new Set(subjectList)).filter(Boolean);
+                    return (
+                      <div key={u.id} style={S.studentCard}>
+                        {/* Top Header Row: Name + Exam & Plan Badges */}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                          <div style={{ fontWeight: 850, color: "#0B4644", fontSize: 15.5, lineHeight: 1.25, overflowWrap: "anywhere" }}>
+                            {u.display_name || "Unnamed Scholar"}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                            {tracks.length > 0 ? (
+                              tracks.map((tr) => (
+                                <span
+                                  key={tr}
+                                  style={tr === "JUPEB" ? S.badgeTrackJupeb : S.badgeTrackJamb}
+                                >
+                                  {tr}
+                                </span>
+                              ))
+                            ) : (
+                              <span style={S.badgeNeutral}>No Track</span>
+                            )}
+                            {u.activePass && (
+                              <span style={S.badgeGold}>
+                                PRO · {u.activePass.expires_at ? new Date(u.activePass.expires_at).toLocaleDateString() : "Lifetime"}
+                              </span>
+                            )}
+                            {u.is_test_account && <span style={S.badgeTest}>TEST</span>}
+                          </div>
+                        </div>
 
-                    <div style={S.modalActions}>
-                      <button type="button" disabled={busy} onClick={() => handleRevokePremium(selectedStudent.profile.id)} style={S.smallDangerBtn}>Revoke active passes</button>
-                      <button type="button" disabled={busy} onClick={() => handleGrantPremium({ learnerId: selectedStudent.profile.id, days: 31 })} style={S.smallGreenBtn}>Grant 31-day pass</button>
-                      <button type="button" disabled={busy} onClick={() => handleToggleTestAccount(selectedStudent.profile.id, Boolean(selectedStudent.profile.is_test_account))} style={S.smallGhostBtn}>{selectedStudent.profile.is_test_account ? "Unmark test account" : "Mark test account"}</button>
-                    </div>
+                        {/* Email & Core Identity (Full Width, Never Squished) */}
+                        <div style={{ fontSize: 13, color: "#334740", overflowWrap: "anywhere", lineHeight: 1.4 }}>
+                          {u.email || "No email"}
+                          {u.learner_group ? ` · ${u.learner_group}` : ""}
+                          {u.course ? ` · ${u.course}` : ""}
+                          {u.target_university ? ` · ${u.target_university}` : ""}
+                        </div>
 
-                    <div style={S.modalBody}>
-                      <StudentDataSection title="Authentication & sign-in" subtitle="Account identity and sign-in timestamps" data={selectedStudent.auth || {}} />
-                      <StudentDataSection title="Learner profile" subtitle="Student details and study information" data={selectedStudent.profile || {}} />
-                      <StudentDataSection title={`Premium entitlements · ${selectedStudent.entitlements?.length || 0}`} data={{ records: selectedStudent.entitlements || [] }} />
-                      <StudentDataSection title={`Payments · ${selectedStudent.payments?.length || 0}`} data={{ records: selectedStudent.payments || [] }} />
-                      <StudentDataSection title={`Learning sessions · ${selectedStudent.sessions?.length || 0}`} data={{ records: selectedStudent.sessions || [] }} />
-                    </div>
-                    <footer style={S.modalFooter}>
-                      <span>Student ID: <code>{selectedStudent.profile?.id || "—"}</code></span>
-                      <button type="button" onClick={() => setSelectedStudent(null)} style={S.primaryBtn}>Done</button>
-                    </footer>
-                  </section>
-                </div>
-              )}
-
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {users.map((u) => (
-                  <div key={u.id} style={S.rowCard}>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 800, color: "#0B4644", fontSize: 15, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                        <span>{u.display_name || "Unnamed Scholar"}</span>
-                        {u.is_test_account && <span style={S.badgeTest}>TEST</span>}
-                        {u.activePass && (
-                          <span style={S.badgeGold}>
-                            PRO · {u.activePass.expires_at ? new Date(u.activePass.expires_at).toLocaleDateString() : "Lifetime"}
+                        {/* Activity & Category Metadata Chips */}
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 11.5, color: "#56645E", fontWeight: 700 }}>
+                          <span style={S.metaChip}>
+                            {u.sessionsCount || 0} completed session{u.sessionsCount === 1 ? "" : "s"}
                           </span>
+                          <span style={S.metaChip}>
+                            Joined {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
+                          </span>
+                          {u.lastActiveAt && (
+                            <span style={{ ...S.metaChip, background: "#E6F4EC", color: "#0B4644" }}>
+                              Active {new Date(u.lastActiveAt).toLocaleDateString()}
+                            </span>
+                          )}
+                          {u.referred_by && (
+                            <span style={{ ...S.metaChip, background: "#FEF3D9", color: "#8A5300" }}>
+                              Ref: {u.referred_by}
+                            </span>
+                          )}
+                          {u.legacy_firebase_uid && (
+                            <span style={S.metaChip}>Legacy</span>
+                          )}
+                        </div>
+
+                        {uniqSubjects.length > 0 && (
+                          <div style={{ fontSize: 12, color: "#64748B", lineHeight: 1.4 }}>
+                            <strong>Subjects:</strong> {uniqSubjects.join(", ")}
+                          </div>
                         )}
+
+                        {/* Action Bar */}
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 6, borderTop: "1px solid #EDF0EB" }}>
+                          <button type="button" disabled={loadingStudent} onClick={() => loadStudent(u.id)} style={S.smallPrimaryBtn}>
+                            {loadingStudent ? "Loading…" : "View Data"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleToggleTestAccount(u.id, u.is_test_account)}
+                            style={S.smallGhostBtn}
+                          >
+                            {u.is_test_account ? "Unmark Test" : "Mark Test"}
+                          </button>
+                          {!u.activePass ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleGrantPremium({ learnerId: u.id, days: 31 })}
+                              style={S.smallGreenBtn}
+                            >
+                              +31d Pass
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleRevokePremium(u.id)}
+                              style={S.smallDangerBtn}
+                            >
+                              Revoke
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <div style={{ fontSize: 12.5, color: "#56645E", wordBreak: "break-all", marginTop: 2 }}>
-                        {u.email || "No email"} · {u.learner_group || u.course || "Student"}
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap" }}>
-                      <button type="button" disabled={loadingStudent} onClick={() => loadStudent(u.id)} style={S.smallGhostBtn}>{loadingStudent ? "Loading…" : "View Data"}</button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleToggleTestAccount(u.id, u.is_test_account)}
-                        style={S.smallGhostBtn}
-                      >
-                        {u.is_test_account ? "Unmark Test" : "Mark Test"}
-                      </button>
-                      {!u.activePass ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleGrantPremium({ learnerId: u.id, days: 31 })}
-                          style={S.smallGreenBtn}
-                        >
-                          +31d Pass
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleRevokePremium(u.id)}
-                          style={S.smallDangerBtn}
-                        >
-                          Revoke
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {!loadingUsers && users.length === 0 && (
-                  <div style={{ textAlign: "center", color: "#56645E", padding: 20 }}>No students found.</div>
-                )}
+                    );
+                  });
+                })()}
               </div>
 
             </div>
@@ -1640,6 +1751,291 @@ export default function FounderHQScreen({ onExit }) {
             </div>
           </div>
         )}
+        {/* Shared Student Profile Modal (accessible from both Students & QA and Retention & Engagement) */}
+        {selectedStudent && (() => {
+          const prof = selectedStudent.profile || {};
+          const auth = selectedStudent.auth || {};
+          const paths = selectedStudent.learningPaths || [];
+          const ents = selectedStudent.entitlements || [];
+          const pays = selectedStudent.payments || [];
+          const sessions = selectedStudent.sessions || [];
+          const events = selectedStudent.activityEvents || [];
+          const pushSubs = selectedStudent.pushSubscriptions || [];
+          const notifs = selectedStudent.notifications || [];
+
+          const EXAM_UUID_MAP = {
+            "1325dbc8-5ce8-501c-8431-0a7b505006aa": "JAMB",
+            "fee3c77e-ec15-5f5f-ba7b-09d7cd463db4": "JUPEB",
+          };
+          const trackNames = Array.from(
+            new Set(
+              paths
+                .filter((p) => p.status === "ACTIVE")
+                .map((p) => EXAM_UUID_MAP[p.exam_id] || p.provenance?.track || p.exam_id)
+                .filter(Boolean)
+            )
+          );
+          const completedSessions = sessions.filter((s) => s.status === "completed");
+          const activeEnt = ents.find(
+            (e) => e.entitlement_type === "premium" && e.status === "active" && (!e.expires_at || new Date(e.expires_at).getTime() > Date.now())
+          );
+
+          const fmtDT = (v) => (v ? new Date(v).toLocaleString() : "—");
+          const subjectsObj = prof.subjects && typeof prof.subjects === "object" && !Array.isArray(prof.subjects)
+            ? prof.subjects
+            : null;
+          const flatSubjects = Array.isArray(prof.subjects) ? prof.subjects : [];
+
+          return (
+            <div
+              role="presentation"
+              onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedStudent(null); }}
+              style={S.modalBackdrop}
+            >
+              <section role="dialog" aria-modal="true" aria-labelledby="student-modal-title" style={S.studentModal}>
+                <header style={S.modalHeader}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                      <span style={S.modalEyebrow}>CREDIQ · STUDENT INSPECTOR</span>
+                      {trackNames.map((tr) => (
+                        <span key={tr} style={tr === "JUPEB" ? S.badgeTrackJupeb : S.badgeTrackJamb}>{tr}</span>
+                      ))}
+                      {activeEnt ? <span style={S.badgeGold}>PRO ACTIVE</span> : <span style={S.badgeNeutral}>FREE</span>}
+                      {prof.is_test_account && <span style={S.badgeTest}>TEST</span>}
+                    </div>
+                    <h2 id="student-modal-title" style={S.modalTitle}>
+                      {prof.display_name || prof.email || "Student record"}
+                    </h2>
+                    <div style={S.modalSub}>
+                      {prof.email || auth.email || "No email"}
+                      {prof.learner_group ? ` · ${prof.learner_group}` : ""}
+                      {prof.course ? ` · ${prof.course}` : ""}
+                    </div>
+                  </div>
+                  <button type="button" aria-label="Close student details" onClick={() => setSelectedStudent(null)} style={S.modalClose}>×</button>
+                </header>
+
+                <div style={S.modalActions}>
+                  <button type="button" disabled={busy} onClick={() => handleGrantPremium({ learnerId: prof.id, days: 31 })} style={S.smallGreenBtn}>+31d Pass</button>
+                  <button type="button" disabled={busy} onClick={() => handleRevokePremium(prof.id)} style={S.smallDangerBtn}>Revoke Passes</button>
+                  <button type="button" disabled={busy} onClick={() => handleToggleTestAccount(prof.id, Boolean(prof.is_test_account))} style={S.smallGhostBtn}>
+                    {prof.is_test_account ? "Unmark Test" : "Mark Test"}
+                  </button>
+                  <button type="button" onClick={() => setShowRawStudentJson((v) => !v)} style={S.smallGhostBtn}>
+                    {showRawStudentJson ? "Hide Raw JSON" : "Raw JSON"}
+                  </button>
+                </div>
+
+                <div style={S.modalBody}>
+                  {/* Executive Summary Strip */}
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(115px, 1fr))", gap: 8 }}>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Exam Track</div>
+                      <div style={S.modalStatVal}>{trackNames.length ? trackNames.join(" + ") : "Not set"}</div>
+                    </div>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Completed CBT</div>
+                      <div style={S.modalStatVal}>{completedSessions.length}</div>
+                    </div>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Study Events</div>
+                      <div style={S.modalStatVal}>{events.length}</div>
+                    </div>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Push Devices</div>
+                      <div style={S.modalStatVal}>{pushSubs.filter((p) => p.enabled !== false).length}</div>
+                    </div>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Payments</div>
+                      <div style={S.modalStatVal}>{pays.length}</div>
+                    </div>
+                  </div>
+
+                  {/* 1. Exam Tracks & Subjects */}
+                  <section style={S.dataSection}>
+                    <h3 style={S.dataSectionTitle}>Exam Tracks &amp; Subjects</h3>
+                    <p style={S.dataSectionSub}>Active learning paths and enrolled subjects</p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                      {subjectsObj ? (
+                        Object.entries(subjectsObj).map(([tr, subs]) => (
+                          <div key={tr} style={S.dataField}>
+                            <div style={S.dataLabel}>{tr} Subjects</div>
+                            <div style={S.dataValue}>
+                              {Array.isArray(subs) && subs.length ? subs.join(", ") : "None selected"}
+                            </div>
+                          </div>
+                        ))
+                      ) : flatSubjects.length > 0 ? (
+                        <div style={S.dataField}>
+                          <div style={S.dataLabel}>Subjects</div>
+                          <div style={S.dataValue}>{flatSubjects.join(", ")}</div>
+                        </div>
+                      ) : (
+                        <div style={S.emptyData}>No subjects selected yet.</div>
+                      )}
+                      {paths.length > 0 && (
+                        <div style={S.dataGrid}>
+                          {paths.map((lp) => (
+                            <div key={lp.id} style={S.dataField}>
+                              <div style={S.dataLabel}>
+                                {EXAM_UUID_MAP[lp.exam_id] || lp.provenance?.track || "Exam Path"} · {lp.status}
+                              </div>
+                              <div style={S.dataValue}>
+                                Subjects linked: {Array.isArray(lp.subject_ids) ? lp.subject_ids.length : 0}
+                                {lp.goal ? ` · Goal: ${lp.goal}` : ""}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* 2. Identity, Contact & Acquisition */}
+                  <StudentDataSection
+                    title="Identity, Contact & Acquisition"
+                    subtitle="Account details, sign-in timestamps, and referral attribution"
+                    data={{
+                      email: prof.email || auth.email || "—",
+                      email_verified: auth.confirmed ? "Yes" : "No",
+                      whatsapp: prof.whatsapp || "—",
+                      learner_group: prof.learner_group || "—",
+                      course: prof.course || "—",
+                      target_university: prof.target_university || "—",
+                      target_points: prof.target_points ?? "—",
+                      referral_code: prof.referral_code || "—",
+                      referred_by: prof.referred_by || "Direct / Organic",
+                      referral_source: prof.referral_source || "—",
+                      account_origin: prof.legacy_firebase_uid ? "Legacy Firebase Migrated" : "Native Supabase",
+                      joined_at: fmtDT(prof.created_at),
+                      last_sign_in: fmtDT(auth.lastSignInAt),
+                    }}
+                  />
+
+                  {/* 3. Completed Sessions & Tracked Learning Activity */}
+                  <section style={S.dataSection}>
+                    <h3 style={S.dataSectionTitle}>Learning Sessions &amp; Activity ({sessions.length + events.length})</h3>
+                    <p style={S.dataSectionSub}>Completed CBT tests, theory practice, and tracked study lessons</p>
+                    {sessions.length === 0 && events.length === 0 ? (
+                      <div style={{ ...S.emptyData, marginTop: 10 }}>No learning sessions or study completions recorded yet.</div>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                        {sessions.slice(0, 20).map((s) => {
+                          const p = s.provenance || {};
+                          const pct = Number(p.total) > 0 ? Math.round((Number(p.score || 0) / Number(p.total)) * 100) : null;
+                          return (
+                            <div key={s.id} style={S.modalListRow}>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ fontWeight: 800, fontSize: 13, color: "#0B4644", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                                  <span>{p.subject || "Practice Session"}</span>
+                                  {(p.examTrack || p.examCode) && (
+                                    <span style={(p.examTrack || p.examCode) === "JUPEB" ? S.badgeTrackJupeb : S.badgeTrackJamb}>
+                                      {p.examTrack || p.examCode}
+                                    </span>
+                                  )}
+                                  <span style={S.badgeNeutral}>{p.mode || s.status}</span>
+                                </div>
+                                <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
+                                  {fmtDT(s.ended_at || s.started_at || s.created_at)}
+                                  {p.duration ? ` · ${Math.round(Number(p.duration) / 60)}m` : ""}
+                                </div>
+                              </div>
+                              <div style={{ fontWeight: 900, fontSize: 13.5, color: "#0B4644", whiteSpace: "nowrap" }}>
+                                {pct !== null ? `${p.score}/${p.total} (${pct}%)` : s.status}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {events.slice(0, 15).map((ev) => (
+                          <div key={ev.id} style={S.modalListRow}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontWeight: 800, fontSize: 13, color: "#0B4644", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                                <span>{ev.topic || ev.subject || ev.activity_type}</span>
+                                {ev.exam_track && (
+                                  <span style={ev.exam_track === "JUPEB" ? S.badgeTrackJupeb : S.badgeTrackJamb}>{ev.exam_track}</span>
+                                )}
+                                <span style={S.badgeNeutral}>{String(ev.activity_type || "").replace(/_/g, " ")}</span>
+                              </div>
+                              <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
+                                {ev.subject ? `${ev.subject} · ` : ""}{fmtDT(ev.occurred_at)}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* 4. Entitlements & Payments */}
+                  <section style={S.dataSection}>
+                    <h3 style={S.dataSectionTitle}>Passes &amp; Payments ({ents.length} passes · {pays.length} payments)</h3>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                      {ents.length === 0 ? (
+                        <div style={S.emptyData}>No CrediQ Pass entitlements granted.</div>
+                      ) : (
+                        ents.map((e) => (
+                          <div key={e.id} style={S.modalListRow}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontWeight: 800, fontSize: 13, color: "#0B4644" }}>
+                                {e.entitlement_type || "premium"} · <span style={{ textTransform: "uppercase" }}>{e.status}</span> ({e.source || "unknown"})
+                              </div>
+                              <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
+                                Starts: {fmtDT(e.starts_at)} · Expires: {e.expires_at ? fmtDT(e.expires_at) : "Lifetime"}
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                      {pays.map((p) => (
+                        <div key={p.id} style={S.modalListRow}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontWeight: 800, fontSize: 13, color: "#0B4644" }}>
+                              ₦{Number(p.amount || 0).toLocaleString()} · {p.status || "verified"} ({p.provider || "paystack"})
+                            </div>
+                            <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 2, overflowWrap: "anywhere" }}>
+                              Ref: <code>{p.provider_transaction_id || "—"}</code> · {fmtDT(p.verified_at || p.created_at)}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  {/* 5. Recent Notifications */}
+                  {notifs.length > 0 && (
+                    <section style={S.dataSection}>
+                      <h3 style={S.dataSectionTitle}>Recent Notifications Sent ({notifs.length})</h3>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
+                        {notifs.slice(0, 8).map((n) => (
+                          <div key={n.id} style={S.modalListRow}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontWeight: 800, fontSize: 12.5, color: "#0B4644" }}>{n.title}</div>
+                              <div style={{ fontSize: 11.5, color: "#56645E", marginTop: 2 }}>{n.body}</div>
+                              <div style={{ fontSize: 11, color: "#7A8981", marginTop: 2 }}>{fmtDT(n.created_at)}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Optional Raw JSON Debug View */}
+                  {showRawStudentJson && (
+                    <section style={S.dataSection}>
+                      <h3 style={S.dataSectionTitle}>Raw Database Record (JSON)</h3>
+                      <pre style={S.dataBlock}>{JSON.stringify(selectedStudent, null, 2)}</pre>
+                    </section>
+                  )}
+                </div>
+
+                <footer style={S.modalFooter}>
+                  <span style={{ overflowWrap: "anywhere" }}>ID: <code>{prof.id || "—"}</code></span>
+                  <button type="button" onClick={() => setSelectedStudent(null)} style={S.primaryBtn}>Done</button>
+                </footer>
+              </section>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
@@ -1692,6 +2088,291 @@ function KpiCard({ label, value, warn = false }) {
       </div>
       <div style={{ fontSize: 24, fontWeight: 800, marginTop: 6, color: warn ? "#B45309" : "#0B4644" }}>
         {value}
+        {/* Shared Student Profile Modal (accessible from both Students & QA and Retention & Engagement) */}
+        {selectedStudent && (() => {
+          const prof = selectedStudent.profile || {};
+          const auth = selectedStudent.auth || {};
+          const paths = selectedStudent.learningPaths || [];
+          const ents = selectedStudent.entitlements || [];
+          const pays = selectedStudent.payments || [];
+          const sessions = selectedStudent.sessions || [];
+          const events = selectedStudent.activityEvents || [];
+          const pushSubs = selectedStudent.pushSubscriptions || [];
+          const notifs = selectedStudent.notifications || [];
+
+          const EXAM_UUID_MAP = {
+            "1325dbc8-5ce8-501c-8431-0a7b505006aa": "JAMB",
+            "fee3c77e-ec15-5f5f-ba7b-09d7cd463db4": "JUPEB",
+          };
+          const trackNames = Array.from(
+            new Set(
+              paths
+                .filter((p) => p.status === "ACTIVE")
+                .map((p) => EXAM_UUID_MAP[p.exam_id] || p.provenance?.track || p.exam_id)
+                .filter(Boolean)
+            )
+          );
+          const completedSessions = sessions.filter((s) => s.status === "completed");
+          const activeEnt = ents.find(
+            (e) => e.entitlement_type === "premium" && e.status === "active" && (!e.expires_at || new Date(e.expires_at).getTime() > Date.now())
+          );
+
+          const fmtDT = (v) => (v ? new Date(v).toLocaleString() : "—");
+          const subjectsObj = prof.subjects && typeof prof.subjects === "object" && !Array.isArray(prof.subjects)
+            ? prof.subjects
+            : null;
+          const flatSubjects = Array.isArray(prof.subjects) ? prof.subjects : [];
+
+          return (
+            <div
+              role="presentation"
+              onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedStudent(null); }}
+              style={S.modalBackdrop}
+            >
+              <section role="dialog" aria-modal="true" aria-labelledby="student-modal-title" style={S.studentModal}>
+                <header style={S.modalHeader}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                      <span style={S.modalEyebrow}>CREDIQ · STUDENT INSPECTOR</span>
+                      {trackNames.map((tr) => (
+                        <span key={tr} style={tr === "JUPEB" ? S.badgeTrackJupeb : S.badgeTrackJamb}>{tr}</span>
+                      ))}
+                      {activeEnt ? <span style={S.badgeGold}>PRO ACTIVE</span> : <span style={S.badgeNeutral}>FREE</span>}
+                      {prof.is_test_account && <span style={S.badgeTest}>TEST</span>}
+                    </div>
+                    <h2 id="student-modal-title" style={S.modalTitle}>
+                      {prof.display_name || prof.email || "Student record"}
+                    </h2>
+                    <div style={S.modalSub}>
+                      {prof.email || auth.email || "No email"}
+                      {prof.learner_group ? ` · ${prof.learner_group}` : ""}
+                      {prof.course ? ` · ${prof.course}` : ""}
+                    </div>
+                  </div>
+                  <button type="button" aria-label="Close student details" onClick={() => setSelectedStudent(null)} style={S.modalClose}>×</button>
+                </header>
+
+                <div style={S.modalActions}>
+                  <button type="button" disabled={busy} onClick={() => handleGrantPremium({ learnerId: prof.id, days: 31 })} style={S.smallGreenBtn}>+31d Pass</button>
+                  <button type="button" disabled={busy} onClick={() => handleRevokePremium(prof.id)} style={S.smallDangerBtn}>Revoke Passes</button>
+                  <button type="button" disabled={busy} onClick={() => handleToggleTestAccount(prof.id, Boolean(prof.is_test_account))} style={S.smallGhostBtn}>
+                    {prof.is_test_account ? "Unmark Test" : "Mark Test"}
+                  </button>
+                  <button type="button" onClick={() => setShowRawStudentJson((v) => !v)} style={S.smallGhostBtn}>
+                    {showRawStudentJson ? "Hide Raw JSON" : "Raw JSON"}
+                  </button>
+                </div>
+
+                <div style={S.modalBody}>
+                  {/* Executive Summary Strip */}
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(115px, 1fr))", gap: 8 }}>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Exam Track</div>
+                      <div style={S.modalStatVal}>{trackNames.length ? trackNames.join(" + ") : "Not set"}</div>
+                    </div>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Completed CBT</div>
+                      <div style={S.modalStatVal}>{completedSessions.length}</div>
+                    </div>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Study Events</div>
+                      <div style={S.modalStatVal}>{events.length}</div>
+                    </div>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Push Devices</div>
+                      <div style={S.modalStatVal}>{pushSubs.filter((p) => p.enabled !== false).length}</div>
+                    </div>
+                    <div style={S.modalStatBox}>
+                      <div style={S.modalStatLabel}>Payments</div>
+                      <div style={S.modalStatVal}>{pays.length}</div>
+                    </div>
+                  </div>
+
+                  {/* 1. Exam Tracks & Subjects */}
+                  <section style={S.dataSection}>
+                    <h3 style={S.dataSectionTitle}>Exam Tracks &amp; Subjects</h3>
+                    <p style={S.dataSectionSub}>Active learning paths and enrolled subjects</p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                      {subjectsObj ? (
+                        Object.entries(subjectsObj).map(([tr, subs]) => (
+                          <div key={tr} style={S.dataField}>
+                            <div style={S.dataLabel}>{tr} Subjects</div>
+                            <div style={S.dataValue}>
+                              {Array.isArray(subs) && subs.length ? subs.join(", ") : "None selected"}
+                            </div>
+                          </div>
+                        ))
+                      ) : flatSubjects.length > 0 ? (
+                        <div style={S.dataField}>
+                          <div style={S.dataLabel}>Subjects</div>
+                          <div style={S.dataValue}>{flatSubjects.join(", ")}</div>
+                        </div>
+                      ) : (
+                        <div style={S.emptyData}>No subjects selected yet.</div>
+                      )}
+                      {paths.length > 0 && (
+                        <div style={S.dataGrid}>
+                          {paths.map((lp) => (
+                            <div key={lp.id} style={S.dataField}>
+                              <div style={S.dataLabel}>
+                                {EXAM_UUID_MAP[lp.exam_id] || lp.provenance?.track || "Exam Path"} · {lp.status}
+                              </div>
+                              <div style={S.dataValue}>
+                                Subjects linked: {Array.isArray(lp.subject_ids) ? lp.subject_ids.length : 0}
+                                {lp.goal ? ` · Goal: ${lp.goal}` : ""}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* 2. Identity, Contact & Acquisition */}
+                  <StudentDataSection
+                    title="Identity, Contact & Acquisition"
+                    subtitle="Account details, sign-in timestamps, and referral attribution"
+                    data={{
+                      email: prof.email || auth.email || "—",
+                      email_verified: auth.confirmed ? "Yes" : "No",
+                      whatsapp: prof.whatsapp || "—",
+                      learner_group: prof.learner_group || "—",
+                      course: prof.course || "—",
+                      target_university: prof.target_university || "—",
+                      target_points: prof.target_points ?? "—",
+                      referral_code: prof.referral_code || "—",
+                      referred_by: prof.referred_by || "Direct / Organic",
+                      referral_source: prof.referral_source || "—",
+                      account_origin: prof.legacy_firebase_uid ? "Legacy Firebase Migrated" : "Native Supabase",
+                      joined_at: fmtDT(prof.created_at),
+                      last_sign_in: fmtDT(auth.lastSignInAt),
+                    }}
+                  />
+
+                  {/* 3. Completed Sessions & Tracked Learning Activity */}
+                  <section style={S.dataSection}>
+                    <h3 style={S.dataSectionTitle}>Learning Sessions &amp; Activity ({sessions.length + events.length})</h3>
+                    <p style={S.dataSectionSub}>Completed CBT tests, theory practice, and tracked study lessons</p>
+                    {sessions.length === 0 && events.length === 0 ? (
+                      <div style={{ ...S.emptyData, marginTop: 10 }}>No learning sessions or study completions recorded yet.</div>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                        {sessions.slice(0, 20).map((s) => {
+                          const p = s.provenance || {};
+                          const pct = Number(p.total) > 0 ? Math.round((Number(p.score || 0) / Number(p.total)) * 100) : null;
+                          return (
+                            <div key={s.id} style={S.modalListRow}>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ fontWeight: 800, fontSize: 13, color: "#0B4644", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                                  <span>{p.subject || "Practice Session"}</span>
+                                  {(p.examTrack || p.examCode) && (
+                                    <span style={(p.examTrack || p.examCode) === "JUPEB" ? S.badgeTrackJupeb : S.badgeTrackJamb}>
+                                      {p.examTrack || p.examCode}
+                                    </span>
+                                  )}
+                                  <span style={S.badgeNeutral}>{p.mode || s.status}</span>
+                                </div>
+                                <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
+                                  {fmtDT(s.ended_at || s.started_at || s.created_at)}
+                                  {p.duration ? ` · ${Math.round(Number(p.duration) / 60)}m` : ""}
+                                </div>
+                              </div>
+                              <div style={{ fontWeight: 900, fontSize: 13.5, color: "#0B4644", whiteSpace: "nowrap" }}>
+                                {pct !== null ? `${p.score}/${p.total} (${pct}%)` : s.status}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {events.slice(0, 15).map((ev) => (
+                          <div key={ev.id} style={S.modalListRow}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontWeight: 800, fontSize: 13, color: "#0B4644", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                                <span>{ev.topic || ev.subject || ev.activity_type}</span>
+                                {ev.exam_track && (
+                                  <span style={ev.exam_track === "JUPEB" ? S.badgeTrackJupeb : S.badgeTrackJamb}>{ev.exam_track}</span>
+                                )}
+                                <span style={S.badgeNeutral}>{String(ev.activity_type || "").replace(/_/g, " ")}</span>
+                              </div>
+                              <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
+                                {ev.subject ? `${ev.subject} · ` : ""}{fmtDT(ev.occurred_at)}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* 4. Entitlements & Payments */}
+                  <section style={S.dataSection}>
+                    <h3 style={S.dataSectionTitle}>Passes &amp; Payments ({ents.length} passes · {pays.length} payments)</h3>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+                      {ents.length === 0 ? (
+                        <div style={S.emptyData}>No CrediQ Pass entitlements granted.</div>
+                      ) : (
+                        ents.map((e) => (
+                          <div key={e.id} style={S.modalListRow}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontWeight: 800, fontSize: 13, color: "#0B4644" }}>
+                                {e.entitlement_type || "premium"} · <span style={{ textTransform: "uppercase" }}>{e.status}</span> ({e.source || "unknown"})
+                              </div>
+                              <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>
+                                Starts: {fmtDT(e.starts_at)} · Expires: {e.expires_at ? fmtDT(e.expires_at) : "Lifetime"}
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                      {pays.map((p) => (
+                        <div key={p.id} style={S.modalListRow}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontWeight: 800, fontSize: 13, color: "#0B4644" }}>
+                              ₦{Number(p.amount || 0).toLocaleString()} · {p.status || "verified"} ({p.provider || "paystack"})
+                            </div>
+                            <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 2, overflowWrap: "anywhere" }}>
+                              Ref: <code>{p.provider_transaction_id || "—"}</code> · {fmtDT(p.verified_at || p.created_at)}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  {/* 5. Recent Notifications */}
+                  {notifs.length > 0 && (
+                    <section style={S.dataSection}>
+                      <h3 style={S.dataSectionTitle}>Recent Notifications Sent ({notifs.length})</h3>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
+                        {notifs.slice(0, 8).map((n) => (
+                          <div key={n.id} style={S.modalListRow}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontWeight: 800, fontSize: 12.5, color: "#0B4644" }}>{n.title}</div>
+                              <div style={{ fontSize: 11.5, color: "#56645E", marginTop: 2 }}>{n.body}</div>
+                              <div style={{ fontSize: 11, color: "#7A8981", marginTop: 2 }}>{fmtDT(n.created_at)}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Optional Raw JSON Debug View */}
+                  {showRawStudentJson && (
+                    <section style={S.dataSection}>
+                      <h3 style={S.dataSectionTitle}>Raw Database Record (JSON)</h3>
+                      <pre style={S.dataBlock}>{JSON.stringify(selectedStudent, null, 2)}</pre>
+                    </section>
+                  )}
+                </div>
+
+                <footer style={S.modalFooter}>
+                  <span style={{ overflowWrap: "anywhere" }}>ID: <code>{prof.id || "—"}</code></span>
+                  <button type="button" onClick={() => setSelectedStudent(null)} style={S.primaryBtn}>Done</button>
+                </footer>
+              </section>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
@@ -1787,14 +2468,24 @@ const S = {
   modalFooter: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "14px 24px", borderTop: "1px solid #E4E8E3", background: "#FFFFFF", color: "#7A8981", fontSize: 11.5 },
   dataBlock: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 260, overflowY: "auto", padding: 12, borderRadius: 10, background: "#F4F6F3", color: "#263B35", fontSize: 11.5, margin: "6px 0 14px" },
   rowCard: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: "#F9FAF8", border: "1px solid #E4E8E3", flexWrap: "wrap" },
+  studentCard: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: 8, padding: "14px 15px", borderRadius: 16, background: "#F9FAF8", border: "1px solid #E4E8E3" },
+  metaChip: { display: "inline-block", padding: "3px 8px", borderRadius: 8, background: "#EEF2EE", color: "#475953", fontSize: 11.5, fontWeight: 700 },
+  modalStatBox: { padding: "10px 12px", borderRadius: 12, background: "#FFFFFF", border: "1px solid #E4E8E3" },
+  modalStatLabel: { fontSize: 10.5, fontWeight: 800, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.05em" },
+  modalStatVal: { fontSize: 15, fontWeight: 900, color: "#0B4644", marginTop: 3 },
+  modalListRow: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 11, background: "#F7F9F6", border: "1px solid #EDF0EB", flexWrap: "wrap" },
   input: { height: 42, borderRadius: 12, border: "1px solid #D5E0D7", padding: "0 12px", fontSize: 14, color: "#0B4644", background: "#FFFFFF", outline: "none" },
   primaryBtn: { height: 42, padding: "0 16px", borderRadius: 12, border: "none", background: "#0B4644", color: "#FFFDF8", fontWeight: 800, fontSize: 13.5, cursor: "pointer" },
   goldBtn: { height: 42, padding: "0 16px", borderRadius: 12, border: "none", background: "#FAB008", color: "#0B4644", fontWeight: 800, fontSize: 13.5, cursor: "pointer" },
   ghostBtn: { height: 38, padding: "0 14px", borderRadius: 12, border: "1px solid #D5E0D7", background: "#FFFFFF", color: "#0B4644", fontWeight: 700, fontSize: 13, cursor: "pointer" },
+  smallPrimaryBtn: { padding: "7px 12px", borderRadius: 10, border: "none", background: "#0B4644", color: "#FFFDF8", fontWeight: 800, fontSize: 12, cursor: "pointer" },
   smallGreenBtn: { padding: "7px 12px", borderRadius: 10, border: "none", background: "#1B9E5A", color: "#FFFFFF", fontWeight: 800, fontSize: 12.5, cursor: "pointer" },
   smallDangerBtn: { padding: "7px 12px", borderRadius: 10, border: "none", background: "#FEE2E2", color: "#991B1B", fontWeight: 800, fontSize: 12.5, cursor: "pointer" },
   smallGhostBtn: { padding: "7px 11px", borderRadius: 10, border: "1px solid #D5E0D7", background: "#FFFFFF", color: "#0B4644", fontWeight: 700, fontSize: 12, cursor: "pointer" },
   badgeGold: { display: "inline-block", padding: "2px 8px", borderRadius: 999, background: "#FDF3D7", color: "#0B4644", fontSize: 11, fontWeight: 800 },
   badgeGreen: { display: "inline-block", padding: "4px 10px", borderRadius: 999, background: "#E6F4EC", color: "#16684A", fontSize: 12, fontWeight: 800 },
+  badgeTrackJamb: { display: "inline-block", padding: "2px 8px", borderRadius: 999, background: "#FEF3C7", color: "#92400E", fontSize: 10.5, fontWeight: 800 },
+  badgeTrackJupeb: { display: "inline-block", padding: "2px 8px", borderRadius: 999, background: "#D8F3E5", color: "#0B4644", fontSize: 10.5, fontWeight: 800 },
+  badgeNeutral: { display: "inline-block", padding: "2px 8px", borderRadius: 999, background: "#EEF2EE", color: "#56645E", fontSize: 10.5, fontWeight: 800 },
   badgeTest: { display: "inline-block", padding: "2px 7px", borderRadius: 999, background: "#E0E7FF", color: "#3730A3", fontSize: 10.5, fontWeight: 800 },
 };

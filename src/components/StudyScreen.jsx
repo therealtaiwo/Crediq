@@ -13,7 +13,7 @@ import {
   BrandTargetIcon,
 } from "./CrediQIcons";
 import { getCurriculumForSubject } from "../data/studyCurriculum";
-import { filterHistoryForTrack } from "../services/supabaseBridge";
+import { filterHistoryForTrack, recordMeaningfulActivityToSupabase } from "../services/supabaseBridge";
 import TopicVisualDiagram from "./TopicVisualDiagram";
 import { ClassroomSketchLoader } from "./MotionPrimitives";
 import ContentRenderer, { InlineContent } from "./ContentRenderer";
@@ -1288,6 +1288,17 @@ export default function StudyScreen({
               goToSlide(slideIdx + 1);
             } else {
               saveSlideProgress(activeTrack, selectedSubject, topic.id, slideIdx);
+              if (user?.uid && !user?.isGuest) {
+                const lagosDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+                recordMeaningfulActivityToSupabase(user.uid, {
+                  activityType: "study_lesson_completed",
+                  examTrack: activeTrack,
+                  subject: selectedSubject,
+                  topic: topic.title || topic.id,
+                  dedupeKey: `study_lesson:${activeTrack}:${selectedSubject}:${topic.id}:${lagosDay}`,
+                  metadata: { topicId: topic.id, slidesCount: slides.length },
+                });
+              }
               import("../services/nbsEngine")
                 .then(({ recordCompletedStudyTopic }) =>
                   recordCompletedStudyTopic({
@@ -1511,6 +1522,17 @@ export default function StudyScreen({
                 goToSlide(slideIdx + 1);
               } else {
                 saveSlideProgress(activeTrack, selectedSubject, topic.id, slideIdx);
+                if (user?.uid && !user?.isGuest) {
+                  const lagosDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+                  recordMeaningfulActivityToSupabase(user.uid, {
+                    activityType: "study_lesson_completed",
+                    examTrack: activeTrack,
+                    subject: selectedSubject,
+                    topic: topic.title || topic.id,
+                    dedupeKey: `study_lesson:${activeTrack}:${selectedSubject}:${topic.id}:${lagosDay}`,
+                    metadata: { topicId: topic.id, slidesCount: slides.length },
+                  });
+                }
                 import("../services/nbsEngine")
                   .then(({ recordCompletedStudyTopic }) =>
                     recordCompletedStudyTopic({

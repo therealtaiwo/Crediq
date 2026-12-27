@@ -148,13 +148,59 @@ export default async function handler(req, res) {
         const [profiles, ents] = await Promise.all([
           sbSelect(
             "learner_profiles",
-            `select=id,display_name,email,course,learner_group,subjects,target_university,whatsapp,is_test_account,created_at&order=created_at.desc&limit=80${filter}`
+            `select=id,display_name,email,course,learner_group,subjects,target_university,target_points,whatsapp,referred_by,referral_source,is_test_account,legacy_firebase_uid,created_at&order=created_at.desc&limit=100${filter}`
           ),
           sbSelect(
             "entitlements",
             "select=id,learner_id,status,source,expires_at,created_at&entitlement_type=eq.premium&status=eq.active&limit=1000"
           ),
         ]);
+
+        const ids = (profiles || []).map((p) => p.id).filter(Boolean);
+        let pathsRows = [];
+        let sessionsRows = [];
+        let activityRows = [];
+        if (ids.length > 0) {
+          const inList = ids.join(",");
+          [pathsRows, sessionsRows, activityRows] = await Promise.all([
+            sbSelect("learning_paths", `select=learner_id,exam_id,status,subject_ids&learner_id=in.(${inList})&limit=500`).catch(() => []),
+            sbSelect("learning_sessions", `select=learner_id,status,started_at,ended_at,provenance&learner_id=in.(${inList})&status=eq.completed&order=started_at.desc&limit=1000`).catch(() => []),
+            sbSelect("learner_activity_events", `select=learner_id,exam_track,activity_type,occurred_at&learner_id=in.(${inList})&is_meaningful=eq.true&order=occurred_at.desc&limit=1000`).catch(() => []),
+          ]);
+        }
+
+        const EXAM_UUID_MAP = {
+          "1325dbc8-5ce8-501c-8431-0a7b505006aa": "JAMB",
+          "fee3c77e-ec15-5f5f-ba7b-09d7cd463db4": "JUPEB",
+          JAMB: "JAMB",
+          JUPEB: "JUPEB",
+        };
+
+        const tracksByUser = {};
+        for (const lp of pathsRows || []) {
+          if (lp.status !== "ACTIVE") continue;
+          const code = EXAM_UUID_MAP[lp.exam_id] || null;
+          if (!code) continue;
+          if (!tracksByUser[lp.learner_id]) tracksByUser[lp.learner_id] = new Set();
+          tracksByUser[lp.learner_id].add(code);
+        }
+
+        const statsByUser = {};
+        const touchUser = (uid, ts, track) => {
+          if (!statsByUser[uid]) statsByUser[uid] = { sessionsCount: 0, lastActiveAt: null, activeTracks: new Set() };
+          statsByUser[uid].sessionsCount += 1;
+          if (track) statsByUser[uid].activeTracks.add(track);
+          if (ts && (!statsByUser[uid].lastActiveAt || ts > statsByUser[uid].lastActiveAt)) {
+            statsByUser[uid].lastActiveAt = ts;
+          }
+        };
+        for (const s of sessionsRows || []) {
+          const track = s.provenance?.examTrack || s.provenance?.examCode || null;
+          touchUser(s.learner_id, s.ended_at || s.started_at, track);
+        }
+        for (const a of activityRows || []) {
+          touchUser(a.learner_id, a.occurred_at, a.exam_track);
+        }
 
         const nowMs = Date.now();
         const entByUser = {};
@@ -164,10 +210,22 @@ export default async function handler(req, res) {
           }
         }
 
-        const users = (profiles || []).map((p) => ({
-          ...p,
-          activePass: entByUser[p.id] || null,
-        }));
+        const users = (profiles || []).map((p) => {
+          const trackSet = new Set([...(tracksByUser[p.id] || [])]);
+          const st = statsByUser[p.id];
+          if (st?.activeTracks) st.activeTracks.forEach((t) => trackSet.add(t));
+          if (trackSet.size === 0 && p.subjects && typeof p.subjects === "object" && !Array.isArray(p.subjects)) {
+            if (Array.isArray(p.subjects.JAMB) && p.subjects.JAMB.length) trackSet.add("JAMB");
+            if (Array.isArray(p.subjects.JUPEB) && p.subjects.JUPEB.length) trackSet.add("JUPEB");
+          }
+          return {
+            ...p,
+            examTracks: Array.from(trackSet).sort(),
+            sessionsCount: st?.sessionsCount || 0,
+            lastActiveAt: st?.lastActiveAt || null,
+            activePass: entByUser[p.id] || null,
+          };
+        });
         return res.status(200).json({ users });
       }
 
@@ -179,11 +237,25 @@ export default async function handler(req, res) {
           try { return { data: await sbSelect(table, query), error: null }; }
           catch (e) { return { data: [], error: e.message }; }
         };
-        const [profileResult, entitlementResult, paymentResult, sessionResult, authResult] = await Promise.all([
+        const [
+          profileResult,
+          pathsResult,
+          entitlementResult,
+          paymentResult,
+          sessionResult,
+          activityResult,
+          pushResult,
+          notifResult,
+          authResult,
+        ] = await Promise.all([
           safeSelect("learner_profiles", `select=*&id=eq.${encodeURIComponent(learnerId)}&limit=1`),
+          safeSelect("learning_paths", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=20`),
           safeSelect("entitlements", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=100`),
           safeSelect("payments", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=100`),
-          safeSelect("learning_sessions", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=50`),
+          safeSelect("learning_sessions", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=60`),
+          safeSelect("learner_activity_events", `select=*&learner_id=eq.${encodeURIComponent(learnerId)}&order=occurred_at.desc&limit=60`),
+          safeSelect("push_subscriptions", `select=id,enabled,created_at,updated_at&learner_id=eq.${encodeURIComponent(learnerId)}&limit=20`),
+          safeSelect("user_notifications", `select=id,title,body,tag,created_at,read_at&user_id=eq.${encodeURIComponent(learnerId)}&order=created_at.desc&limit=20`),
           fetch(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(learnerId)}`, { headers: sbHeaders() }).catch((e) => ({ ok: false, json: async () => null, error: e.message })),
         ]);
         if (profileResult.error) return res.status(500).json({ error: `Could not load learner profile: ${profileResult.error}` });
@@ -191,10 +263,14 @@ export default async function handler(req, res) {
         const authUser = authResult.ok ? await authResult.json().catch(() => null) : null;
         return res.status(200).json({
           profile: profileResult.data[0],
+          learningPaths: pathsResult.data || [],
           auth: authUser ? { id: authUser.id, email: authUser.email, emailConfirmedAt: authUser.email_confirmed_at, lastSignInAt: authUser.last_sign_in_at, createdAt: authUser.created_at, bannedUntil: authUser.banned_until, confirmed: Boolean(authUser.email_confirmed_at) } : null,
           entitlements: entitlementResult.data || [],
           payments: paymentResult.data || [],
           sessions: sessionResult.data || [],
+          activityEvents: activityResult.data || [],
+          pushSubscriptions: pushResult.data || [],
+          notifications: notifResult.data || [],
           sectionErrors: { entitlements: entitlementResult.error, payments: paymentResult.error, sessions: sessionResult.error, auth: authResult.ok ? null : (authResult.error || `Auth lookup failed (${authResult.status})`) },
         });
       }
@@ -446,6 +522,69 @@ export default async function handler(req, res) {
           ghostProAccounts,
           aiSpikes: aiUsageRows || [],
           selfReferralFlags,
+        });
+      }
+
+      if (view === "retention") {
+        const preset = String(req.query?.preset || "30d").toLowerCase();
+        const includeTest = String(req.query?.includeTest || "false").toLowerCase() === "true";
+        const isoDateRe = /^\d{4}-\d{2}-\d{2}$/;
+
+        // Compute current calendar date in Africa/Lagos (UTC+1, no DST)
+        const lagosToday = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Africa/Lagos",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date());
+
+        const shiftIsoDate = (isoDate, deltaDays) => {
+          const [y, m, d] = isoDate.split("-").map(Number);
+          const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+          return dt.toISOString().slice(0, 10);
+        };
+
+        let startDate = shiftIsoDate(lagosToday, -29);
+        let endDate = lagosToday;
+
+        if (preset === "7d") {
+          startDate = shiftIsoDate(lagosToday, -6);
+        } else if (preset === "30d") {
+          startDate = shiftIsoDate(lagosToday, -29);
+        } else if (preset === "90d") {
+          startDate = shiftIsoDate(lagosToday, -89);
+        } else if (preset === "all") {
+          startDate = "2026-05-01";
+        } else if (preset === "custom") {
+          const qStart = String(req.query?.startDate || "").trim();
+          const qEnd = String(req.query?.endDate || "").trim();
+          if (isoDateRe.test(qStart)) startDate = qStart;
+          if (isoDateRe.test(qEnd)) endDate = qEnd;
+          if (startDate > endDate) {
+            const tmp = startDate;
+            startDate = endDate;
+            endDate = tmp;
+          }
+        }
+
+        const { data: analytics, error: rpcErr } = await callSupabaseRpc(
+          "get_founder_retention_analytics_v1",
+          {
+            p_start_date: startDate,
+            p_end_date: endDate,
+            p_include_test: includeTest,
+          }
+        );
+
+        if (rpcErr) {
+          return res.status(500).json({
+            error: `Retention analytics query failed: ${rpcErr.message || "RPC error"}`,
+          });
+        }
+
+        return res.status(200).json({
+          preset,
+          ...(analytics || {}),
         });
       }
 

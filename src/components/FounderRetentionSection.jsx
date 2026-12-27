@@ -52,6 +52,31 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
   const [bucket, setBucket] = useState("tookSession");
   const [showMore, setShowMore] = useState(false);
   const [moreTab, setMoreTab] = useState("funnel");
+  const [copiedExport, setCopiedExport] = useState(false);
+
+  const handleExportJson = () => {
+    if (!data) return;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `crediq-analytics-${meta.startDate || "start"}-to-${meta.endDate || "end"}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopySummary = async () => {
+    if (!data) return;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+      setCopiedExport(true);
+      setTimeout(() => setCopiedExport(false), 2600);
+    } catch {
+      handleExportJson();
+    }
+  };
 
   const loadRetention = useCallback(async () => {
     setLoading(true);
@@ -142,6 +167,16 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
               <input type="checkbox" checked={includeTest} onChange={(e) => setIncludeTest(e.target.checked)} />
               +Test
             </label>
+            {data && (
+              <>
+                <button type="button" onClick={handleCopySummary} style={R.ghostBtn} title="Copy full analytics JSON to clipboard">
+                  {copiedExport ? "Copied ✓" : "Copy Data"}
+                </button>
+                <button type="button" onClick={handleExportJson} style={R.ghostBtn} title="Download full analytics JSON file">
+                  Export JSON
+                </button>
+              </>
+            )}
             <button type="button" onClick={loadRetention} disabled={loading} style={R.primaryBtn}>
               {loading ? "…" : "Refresh"}
             </button>

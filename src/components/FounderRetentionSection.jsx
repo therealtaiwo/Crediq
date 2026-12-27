@@ -1,22 +1,48 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 
 const PRESETS = [
-  { id: "7d", label: "Last 7 days" },
-  { id: "30d", label: "Last 30 days" },
-  { id: "90d", label: "Last 90 days" },
+  { id: "7d", label: "7 days" },
+  { id: "30d", label: "30 days" },
+  { id: "90d", label: "90 days" },
   { id: "all", label: "All time" },
   { id: "custom", label: "Custom" },
 ];
 
 const INSIGHT_TABS = [
-  { id: "neverActive", label: "Registered, Never Active", countKey: "neverActiveCount", desc: "Registered in the selected period but have 0 completed meaningful learning activities." },
-  { id: "oneSessionNeverReturned", label: "1 Session, Never Returned", countKey: "oneSessionNeverReturnedCount", desc: "Completed exactly 1 meaningful session and have not returned on any later day." },
-  { id: "recentlyActiveNowInactive", label: "Recently Active → Inactive", countKey: "recentlyActiveNowInactiveCount", desc: "Were active within the last 30 days, but have been quiet for 7+ days." },
-  { id: "consistentlyActive", label: "Consistently Active", countKey: "consistentlyActiveCount", desc: "Completed meaningful learning on 2+ distinct Lagos days in the last 14 days (or 3+ days in period)." },
+  {
+    id: "neverActive",
+    label: "Never Started",
+    countKey: "neverActiveCount",
+    desc: "Signed up in this period, but have not finished even 1 test or study lesson yet.",
+  },
+  {
+    id: "oneSessionNeverReturned",
+    label: "Tried Once & Left",
+    countKey: "oneSessionNeverReturnedCount",
+    desc: "Finished 1 session and have not come back on any later day.",
+  },
+  {
+    id: "recentlyActiveNowInactive",
+    label: "Went Quiet (7d+)",
+    countKey: "recentlyActiveNowInactiveCount",
+    desc: "Were active recently, but have not studied in 7 to 30 days.",
+  },
+  {
+    id: "consistentlyActive",
+    label: "Regulars",
+    countKey: "consistentlyActiveCount",
+    desc: "Studied on 2+ different days in the last 2 weeks (or 3+ days in this period).",
+  },
+];
+
+const DEEP_TABS = [
+  { id: "charts", label: "Charts" },
+  { id: "cohorts", label: "Weekly Cohorts" },
+  { id: "drivers", label: "What Brings Them Back" },
 ];
 
 function fmtPct(val) {
-  if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "Waiting";
   return `${Number(val).toFixed(1)}%`;
 }
 
@@ -39,6 +65,7 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [insightTab, setInsightTab] = useState("neverActive");
+  const [deepTab, setDeepTab] = useState("charts");
   const [showMethod, setShowMethod] = useState(false);
 
   const loadRetention = useCallback(async () => {
@@ -81,13 +108,39 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
   const activeInsightList = Array.isArray(insights[insightTab]) ? insights[insightTab] : [];
 
   const funnel = pa.dropoffFunnel || {};
+  const registeredInPeriod = Number(funnel.registered || 0);
+  const triedFirst = Number(funnel.completed_1st_session || 0);
+  const didSecond = Number(funnel.completed_2nd_session || 0);
+  const cameBackDay2 = Number(funnel.returned_2nd_day || 0);
+  const regular3Days = Number(funnel.consistent_3plus_days || 0);
+  const neverStartedCount = Math.max(0, registeredInPeriod - triedFirst);
+  const activationPct = registeredInPeriod > 0 ? Math.round((triedFirst / registeredInPeriod) * 100) : 0;
+
   const funnelSteps = [
-    { label: "Registered (Period)", count: Number(funnel.registered || 0) },
-    { label: "1st Meaningful Session", count: Number(funnel.completed_1st_session || 0) },
-    { label: "2nd Meaningful Session", count: Number(funnel.completed_2nd_session || 0) },
-    { label: "Returned on 2nd Day", count: Number(funnel.returned_2nd_day || 0) },
-    { label: "3+ Active Days", count: Number(funnel.consistent_3plus_days || 0) },
+    { label: "Signed up", count: registeredInPeriod, color: "#94A3B8" },
+    { label: "Finished 1st test or lesson", count: triedFirst, color: "#FAB008" },
+    { label: "Finished a 2nd session", count: didSecond, color: "#1B9E5A" },
+    { label: "Came back on another day", count: cameBackDay2, color: "#0B4644" },
+    { label: "Studied on 3+ days", count: regular3Days, color: "#073331" },
   ];
+
+  // Auto plain-English headline diagnosis from real numbers
+  const diagnosisText = useMemo(() => {
+    if (!data) return "";
+    if (registeredInPeriod === 0) {
+      return "No new student signups in this date range.";
+    }
+    if (triedFirst === 0) {
+      return `Biggest leak: none of the ${registeredInPeriod} new signups finished a test or lesson yet.`;
+    }
+    if (neverStartedCount > triedFirst) {
+      return `Biggest leak: ${neverStartedCount} of ${registeredInPeriod} new signups never finished even 1 session.`;
+    }
+    if (cameBackDay2 === 0) {
+      return `Students try CrediQ (${triedFirst} finished a session), but none have returned on a second day yet.`;
+    }
+    return `${cameBackDay2} of ${triedFirst} active new students came back on another day on their own.`;
+  }, [data, registeredInPeriod, triedFirst, neverStartedCount, cameBackDay2]);
 
   const voluntary = pa.voluntaryReturns || {};
   const scoreImp = pa.scoreImprovement || {};
@@ -96,28 +149,36 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {/* ── DATE FILTER & METHODOLOGY HEADER ──────────────────────────────── */}
+      {/* ── DATE FILTER BAR (CLEAN & COMPACT) ─────────────────────────────── */}
       <div style={R.card}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-          <div>
-            <div style={R.cardTitle}>Student Retention &amp; Engagement</div>
-            <div style={R.cardSub}>
-              Truthful cohort &amp; active-learner analytics based on real Supabase records · Timezone:{" "}
-              <strong>{meta.timezone || "Africa/Lagos"}</strong>
-              {meta.startDate && meta.endDate ? ` (${meta.startDate} → ${meta.endDate})` : ""}
-            </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            {PRESETS.map((p) => {
+              const active = preset === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPreset(p.id)}
+                  style={{
+                    padding: "7px 13px",
+                    borderRadius: 999,
+                    border: `1.5px solid ${active ? "#0B4644" : "#D5E0D7"}`,
+                    background: active ? "#0B4644" : "#FFFFFF",
+                    color: active ? "#FFFDF8" : "#0B4644",
+                    fontWeight: 800,
+                    fontSize: 12.5,
+                    cursor: "pointer",
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700, color: "#475953", cursor: "pointer" }}>
-              <input
-                type="checkbox"
-                checked={includeTest}
-                onChange={(e) => setIncludeTest(e.target.checked)}
-              />
-              Include test accounts ({meta.excludedTestAccounts ?? 0})
-            </label>
             <button type="button" onClick={() => setShowMethod((v) => !v)} style={R.ghostBtn}>
-              {showMethod ? "Hide Definitions" : "Definitions"}
+              {showMethod ? "Hide How It Works" : "How It Works"}
             </button>
             <button type="button" onClick={loadRetention} disabled={loading} style={R.primaryBtn}>
               {loading ? "Loading…" : "Refresh"}
@@ -125,424 +186,161 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
           </div>
         </div>
 
-        {/* Date preset pills */}
-        <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 14, alignItems: "center" }}>
-          {PRESETS.map((p) => {
-            const active = preset === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setPreset(p.id)}
-                style={{
-                  padding: "7px 13px",
-                  borderRadius: 999,
-                  border: `1.5px solid ${active ? "#0B4644" : "#D5E0D7"}`,
-                  background: active ? "#0B4644" : "#FFFFFF",
-                  color: active ? "#FFFDF8" : "#0B4644",
-                  fontWeight: 800,
-                  fontSize: 12.5,
-                  cursor: "pointer",
-                }}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-          {preset === "custom" && (
-            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-              <input
-                type="date"
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-                style={R.dateInput}
-                aria-label="Start date"
-              />
-              <span style={{ fontSize: 12, color: "#56645E", fontWeight: 700 }}>to</span>
-              <input
-                type="date"
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                style={R.dateInput}
-                aria-label="End date"
-              />
-              <button
-                type="button"
-                disabled={loading || !customStart || !customEnd}
-                onClick={loadRetention}
-                style={R.goldBtn}
-              >
-                Apply
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Truthful data-boundary callout */}
-        {meta.earliestReliableActivityDay && (
-          <div style={R.infoBanner}>
-            <strong>Data integrity note:</strong> Completed CBT/practice/theory sessions have reliable timestamps starting{" "}
-            <strong>{meta.earliestReliableActivityDay}</strong>. Study lesson completions are tracked going forward in{" "}
-            <code>learner_activity_events</code>.{" "}
-            {Number(meta.legacyFirebaseProfiles || 0) > 0 && (
-              <>
-                ({meta.legacyFirebaseProfiles} legacy Firebase profiles from May–Aug 2026 did not migrate historical sessions;{" "}
-                <strong>{meta.nativeSupabaseProfiles}</strong> native Supabase students are tracked end-to-end.)
-              </>
-            )}
+        {preset === "custom" && (
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
+            <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} style={R.dateInput} aria-label="Start date" />
+            <span style={{ fontSize: 12, color: "#56645E", fontWeight: 700 }}>to</span>
+            <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} style={R.dateInput} aria-label="End date" />
+            <button type="button" disabled={loading || !customStart || !customEnd} onClick={loadRetention} style={R.goldBtn}>
+              Apply
+            </button>
           </div>
         )}
 
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 10, fontSize: 12, color: "#56645E" }}>
+          <span>
+            Showing <strong>{meta.startDate || "—"}</strong> to <strong>{meta.endDate || "—"}</strong> (Lagos time)
+          </span>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700, cursor: "pointer" }}>
+            <input type="checkbox" checked={includeTest} onChange={(e) => setIncludeTest(e.target.checked)} />
+            Include test accounts ({meta.excludedTestAccounts ?? 0} hidden)
+          </label>
+        </div>
+
         {showMethod && (
           <div style={R.methodBox}>
-            <div><strong>Meaningful Learning Activity:</strong> Only completed CBT/practice/mock/theory sessions (<code>learning_sessions.status = &apos;completed&apos;</code>) and deduplicated meaningful learning events (<code>learner_activity_events</code>). Passive app opens, logins, and incomplete sessions are excluded.</div>
-            <div style={{ marginTop: 6 }}><strong>Consistent Bounded Cohort Windows ({meta.timezone || "Africa/Lagos"}):</strong></div>
+            <div><strong>What counts as real studying?</strong> Only finishing a CBT test, practice session, theory question, or Study lesson. Just opening the app or logging in does NOT count.</div>
+            <div style={{ marginTop: 6 }}><strong>What do Day 1, Day 7, Day 30 mean?</strong></div>
             <ul style={{ margin: "4px 0 0 18px", padding: 0, lineHeight: 1.55 }}>
-              <li><strong>Day 1 Retention:</strong> % of mature students (<code>signup_day ≤ today - 1</code>) who complete meaningful activity on <code>signup_day + 1</code>.</li>
-              <li><strong>Day 7 Retention:</strong> % of mature students (<code>signup_day ≤ today - 7</code>) who return within <code>[signup_day + 1 .. signup_day + 7]</code>.</li>
-              <li><strong>Day 30 Retention:</strong> % of mature students (<code>signup_day ≤ today - 30</code>) who return within <code>[signup_day + 1 .. signup_day + 30]</code>.</li>
-              <li><strong>DAL / WAL / MAL:</strong> Unique <code>learner_id</code>s with meaningful learning activity on the period end day (1d), trailing 7 days, or trailing 30 days.</li>
+              <li><strong>Next Day (Day 1):</strong> Out of students who joined at least 1 day ago, how many came back and studied the very next day.</li>
+              <li><strong>Within 7 Days (Day 7):</strong> Out of students who joined at least 7 days ago, how many came back and studied during days 1–7.</li>
+              <li><strong>Within 30 Days (Day 30):</strong> Out of students who joined at least 30 days ago, how many came back during days 1–30.</li>
             </ul>
+            {meta.earliestReliableActivityDay && (
+              <div style={{ marginTop: 6, color: "#56645E" }}>
+                Real session tracking starts <strong>{meta.earliestReliableActivityDay}</strong> ({meta.nativeSupabaseProfiles} native accounts; {meta.legacyFirebaseProfiles} older Firebase accounts did not have old sessions migrated).
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* ── ERROR / LOADING STATES ────────────────────────────────────────── */}
       {error && (
         <div style={R.errorBox}>
-          <strong>Could not load retention analytics:</strong> {error}
+          <strong>Could not load retention data:</strong> {error}
         </div>
       )}
 
       {loading && !data && (
-        <div style={{ ...R.card, textAlign: "center", padding: 36, color: "#56645E", fontWeight: 700 }}>
-          Calculating real retention cohorts in Africa/Lagos timezone…
+        <div style={{ ...R.card, textAlign: "center", padding: 34, color: "#56645E", fontWeight: 700 }}>
+          Loading real student retention numbers…
         </div>
       )}
 
       {data && (
         <>
-          {/* ── OVERVIEW RETENTION & ACTIVE LEARNER CARDS ─────────────────── */}
-          <div style={R.kpiGrid}>
-            <MetricCard
-              label="Day 1 Retention"
-              value={fmtPct(ov.d1?.rate)}
-              sub={
-                ov.d1?.eligible > 0
-                  ? `${ov.d1.retained} of ${ov.d1.eligible} mature`
-                  : "No mature D1 cohort in range"
-              }
-              tip="Students who returned with meaningful learning on the day after signup (signup_day + 1)."
-              highlight
-            />
-            <MetricCard
-              label="Day 7 Retention"
-              value={fmtPct(ov.d7?.rate)}
-              sub={
-                ov.d7?.eligible > 0
-                  ? `${ov.d7.retained} of ${ov.d7.eligible} mature`
-                  : "Cohort still maturing (< 7d)"
-              }
-              tip="Students who returned with meaningful learning within days 1–7 after signup. Immature cohorts excluded."
-              highlight
-            />
-            <MetricCard
-              label="Day 30 Retention"
-              value={fmtPct(ov.d30?.rate)}
-              sub={
-                ov.d30?.eligible > 0
-                  ? `${ov.d30.retained} of ${ov.d30.eligible} mature`
-                  : "Cohort still maturing (< 30d)"
-              }
-              tip="Students who returned with meaningful learning within days 1–30 after signup. Immature cohorts excluded."
-              highlight
-            />
-            <MetricCard
-              label="DAL (Daily Active)"
-              value={ov.dal ?? 0}
-              sub={`On ${meta.endDate || "today"} (Lagos)`}
-              tip="Unique learners with meaningful learning activity on the period end date."
-            />
-            <MetricCard
-              label="WAL (Weekly Active)"
-              value={ov.wal ?? 0}
-              sub="Trailing 7 Lagos days"
-              tip="Unique learners with meaningful learning activity in the last 7 Lagos days."
-            />
-            <MetricCard
-              label="MAL (Monthly Active)"
-              value={ov.mal ?? 0}
-              sub="Trailing 30 Lagos days"
-              tip="Unique learners with meaningful learning activity in the last 30 Lagos days."
-            />
-          </div>
-
-          <div style={R.kpiGrid}>
-            <MetricCard
-              label="Total Registered"
-              value={Number(ov.totalRegisteredStudents || 0).toLocaleString()}
-              sub={`${meta.nativeSupabaseProfiles ?? 0} native · ${meta.legacyFirebaseProfiles ?? 0} legacy`}
-              tip="All unique non-test registered learner profiles in Supabase."
-            />
-            <MetricCard
-              label="New Students (Period)"
-              value={ov.newStudents ?? 0}
-              sub={`${meta.startDate} → ${meta.endDate}`}
-              tip="Unique students who registered during the selected Lagos date range."
-            />
-            <MetricCard
-              label="Returning Students"
-              value={ov.returningStudents ?? 0}
-              sub="Active after signup day"
-              tip="Unique learners who performed meaningful activity during the period on a day strictly after their signup day."
-            />
-            <MetricCard
-              label="Avg Sessions / Active"
-              value={ov.avgSessionsPerActive ?? 0}
-              sub={`${ov.sessionsInPeriod ?? 0} sessions / ${ov.activeInPeriod ?? 0} active`}
-              tip="Average deduplicated meaningful learning sessions per active student in the selected period."
-            />
-            <MetricCard
-              label="Avg Active Days / Active"
-              value={ov.avgActiveDaysPerActive ?? 0}
-              sub="Distinct Lagos days"
-              tip="Average number of distinct calendar days each active student studied during the selected period."
-            />
-          </div>
-
-          {/* ── CHARTS (2x2 GRID, REAL DATA ONLY) ─────────────────────────── */}
-          <div style={R.twoCol}>
-            {/* Chart 1: Daily New Active vs Returning Learners */}
-            <div style={R.card}>
-              <div style={R.cardTitle}>Daily New vs Returning Learners</div>
-              <div style={R.cardSub}>Meaningful learners split by signup-day (new) vs post-signup-day (returning)</div>
-              <StackedDailyBarChart
-                series={dailySeries}
-                seriesAKey="newActiveLearners"
-                seriesALabel="New Active (Day 0)"
-                seriesAColor="#FAB008"
-                seriesBKey="returningLearners"
-                seriesBLabel="Returning (> Day 0)"
-                seriesBColor="#0B4644"
-                emptyText="No meaningful learner activity recorded in this date range yet."
-              />
+          {/* ── 1. PLAIN-ENGLISH STORY CARD (READ THIS IN 5 SECONDS) ──────── */}
+          <div style={R.storyCard}>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "#FAB008", textTransform: "uppercase" }}>
+              THE HONEST PICTURE ({preset.toUpperCase()})
             </div>
-
-            {/* Chart 2: Active Learners Over Time */}
-            <div style={R.card}>
-              <div style={R.cardTitle}>Active Learners Over Time</div>
-              <div style={R.cardSub}>Unique learners completing meaningful activity per Lagos calendar day</div>
-              <LineTrendChart
-                series={dailySeries}
-                valueKey="activeLearners"
-                stroke="#0B4644"
-                fill="rgba(11, 70, 68, 0.12)"
-                unit="learners"
-                emptyText="No active learner days recorded in this date range yet."
-              />
+            <div style={{ fontSize: 19, fontWeight: 850, lineHeight: 1.35, marginTop: 8, color: "#FFFDF8" }}>
+              Out of <span style={{ color: "#FAB008" }}>{registeredInPeriod}</span> new students,{" "}
+              <span style={{ color: "#FAB008" }}>{triedFirst}</span> finished a real session ({activationPct}%), and{" "}
+              <span style={{ color: "#FAB008" }}>{cameBackDay2}</span> came back on another day.
             </div>
-
-            {/* Chart 3: Retention by Signup Cohort */}
-            <div style={R.card}>
-              <div style={R.cardTitle}>Retention by Signup Cohort</div>
-              <div style={R.cardSub}>Mature weekly cohorts only (immature windows omitted to avoid distortion)</div>
-              <CohortRetentionBarChart cohorts={weeklyCohorts} />
+            <div style={{ fontSize: 13.5, color: "rgba(255, 253, 248, 0.85)", marginTop: 10, lineHeight: 1.5 }}>
+              {diagnosisText}
             </div>
-
-            {/* Chart 4: Engagement Trends */}
-            <div style={R.card}>
-              <div style={R.cardTitle}>Engagement Trends (Sessions vs Signups)</div>
-              <div style={R.cardSub}>Daily meaningful learning sessions compared against daily new registrations</div>
-              <StackedDailyBarChart
-                series={dailySeries}
-                seriesAKey="newSignups"
-                seriesALabel="New Signups"
-                seriesAColor="#94A3B8"
-                seriesBKey="meaningfulSessions"
-                seriesBLabel="Meaningful Sessions"
-                seriesBColor="#1B9E5A"
-                emptyText="No signups or meaningful sessions in this period."
-              />
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
+              <span style={R.storyChip}>Studied today: <strong>{ov.dal ?? 0}</strong></span>
+              <span style={R.storyChip}>Studied this week: <strong>{ov.wal ?? 0}</strong></span>
+              <span style={R.storyChip}>Studied this month: <strong>{ov.mal ?? 0}</strong></span>
             </div>
           </div>
 
-          {/* ── WEEKLY SIGNUP COHORT TABLE ────────────────────────────────── */}
+          {/* ── 2. ARE STUDENTS COMING BACK? (3 CLEAR CARDS) ──────────────── */}
           <div style={R.card}>
-            <div style={R.cardTitle}>Weekly Signup Cohort Analysis</div>
-            <div style={R.cardSub}>
-              Grouped by registration week (Monday start, Africa/Lagos). Cells marked <strong>Pending</strong> have not yet completed their 7-day or 30-day window.
+            <div style={R.cardTitle}>1. Are new students coming back?</div>
+            <div style={R.cardSub}>Only counts students who have been here long enough for each window (no fake numbers).</div>
+            <div style={R.threeCol}>
+              <SimpleStatCard
+                title="Came back next day"
+                badge="Day 1"
+                value={fmtPct(ov.d1?.rate)}
+                detail={
+                  ov.d1?.eligible > 0
+                    ? `${ov.d1.retained} out of ${ov.d1.eligible} students`
+                    : "Waiting for 1 full day"
+                }
+                accent="#FAB008"
+              />
+              <SimpleStatCard
+                title="Came back in 7 days"
+                badge="Day 7"
+                value={fmtPct(ov.d7?.rate)}
+                detail={
+                  ov.d7?.eligible > 0
+                    ? `${ov.d7.retained} out of ${ov.d7.eligible} students`
+                    : "Too early (< 7 days old)"
+                }
+                accent="#1B9E5A"
+              />
+              <SimpleStatCard
+                title="Came back in 30 days"
+                badge="Day 30"
+                value={fmtPct(ov.d30?.rate)}
+                detail={
+                  ov.d30?.eligible > 0
+                    ? `${ov.d30.retained} out of ${ov.d30.eligible} students`
+                    : "Too early (< 30 days old)"
+                }
+                accent="#0B4644"
+              />
             </div>
-            {weeklyCohorts.length === 0 ? (
-              <div style={R.emptyBox}>No registrations in this selected period.</div>
-            ) : (
-              <div style={{ overflowX: "auto", marginTop: 12 }}>
-                <table style={R.table}>
-                  <thead>
-                    <tr>
-                      <th style={R.th}>Signup Week</th>
-                      <th style={R.thRight}>Students</th>
-                      <th style={R.thRight}>Activated</th>
-                      <th style={R.thRight}>Day 1</th>
-                      <th style={R.thRight}>Day 7</th>
-                      <th style={R.thRight}>Day 30</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {weeklyCohorts.map((c) => (
-                      <tr key={c.cohortWeek} style={{ borderTop: "1px solid #EDF0EB" }}>
-                        <td style={R.tdStrong}>{fmtShortDate(c.cohortWeek)} ({c.cohortWeek})</td>
-                        <td style={R.tdRight}>{c.cohortSize}</td>
-                        <td style={R.tdRight}>
-                          {c.activatedCount}{" "}
-                          <span style={{ color: "#64748B", fontSize: 11.5 }}>
-                            ({c.cohortSize > 0 ? Math.round((c.activatedCount / c.cohortSize) * 100) : 0}%)
-                          </span>
-                        </td>
-                        <CohortCell mature={c.d1Mature} rate={c.d1Rate} retained={c.d1Retained} eligible={c.d1Eligible} />
-                        <CohortCell mature={c.d7Mature} rate={c.d7Rate} retained={c.d7Retained} eligible={c.d7Eligible} />
-                        <CohortCell mature={c.d30Mature} rate={c.d30Rate} retained={c.d30Retained} eligible={c.d30Eligible} />
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+
+            {/* Clean compact summary strip for the remaining activity numbers */}
+            <div style={R.stripRow}>
+              <StripItem label="Total Registered" value={Number(ov.totalRegisteredStudents || 0).toLocaleString()} />
+              <StripItem label="New in Period" value={ov.newStudents ?? 0} />
+              <StripItem label="Returning in Period" value={ov.returningStudents ?? 0} />
+              <StripItem label="Avg Sessions / Active" value={ov.avgSessionsPerActive ?? 0} />
+              <StripItem label="Avg Days / Active" value={ov.avgActiveDaysPerActive ?? 0} />
+            </div>
           </div>
 
-          {/* ── EXAM TRACK BREAKDOWN (JAMB VS JUPEB) ─────────────────────── */}
+          {/* ── 3. WHERE DO STUDENTS STOP? (VISUAL FUNNEL) ────────────────── */}
           <div style={R.card}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <div>
-                <div style={R.cardTitle}>Exam Track Breakdown (JAMB vs JUPEB)</div>
-                <div style={R.cardSub}>
-                  Platform-wide unique totals deduplicate dual-track learners. Dual-track learners active in this period:{" "}
-                  <strong>{dualTrackActivePeriod}</strong>.
-                </div>
-              </div>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12, marginTop: 14 }}>
-              {tracks.map((t) => (
-                <div
-                  key={t.track}
-                  style={{
-                    borderRadius: 16,
-                    padding: 16,
-                    background: t.track === "JUPEB" ? "#F3FAF6" : "#FFFBF0",
-                    border: `1px solid ${t.track === "JUPEB" ? "#C5E4D3" : "#F5DF9D"}`,
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                    <span style={{ fontWeight: 900, fontSize: 16, color: "#0B4644" }}>{t.track}</span>
-                    <span style={R.pill}>{t.enrolledLearners} enrolled paths</span>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                    <MiniStat label="Active (Period)" value={t.activeLearnersPeriod} />
-                    <MiniStat label="Returning (Period)" value={t.returningLearnersPeriod} />
-                    <MiniStat label="Sessions (Period)" value={t.sessionsPeriod} />
-                    <MiniStat label="WAL / MAL" value={`${t.wal} / ${t.mal}`} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── PRODUCT ANALYTICS INSIGHTS (THE 7 FOUNDER QUESTIONS) ─────── */}
-          <div style={R.twoCol}>
-            {/* Drop-off Funnel + Voluntary Returns */}
-            <div style={R.card}>
-              <div style={R.cardTitle}>Activation &amp; Drop-off Funnel</div>
-              <div style={R.cardSub}>Where students registered in this period stop using CrediQ</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 9, marginTop: 14 }}>
-                {funnelSteps.map((step) => {
-                  const base = Math.max(1, funnelSteps[0].count);
-                  const pct = funnelSteps[0].count > 0 ? Math.round((step.count / base) * 100) : 0;
-                  return (
-                    <div key={step.label}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, color: "#0B4644", marginBottom: 4 }}>
-                        <span>{step.label}</span>
-                        <span>{step.count} ({pct}%)</span>
-                      </div>
-                      <div style={{ height: 9, borderRadius: 99, background: "#EDF2EE", overflow: "hidden" }}>
-                        <div style={{ width: `${pct}%`, height: "100%", borderRadius: 99, background: "#0B4644", transition: "width 240ms ease" }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid #EDF0EB", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                <div style={R.subBox}>
-                  <div style={R.subBoxLabel}>Voluntary (Unreminded) Returns</div>
-                  <div style={R.subBoxVal}>
-                    {voluntary.total_returning_learner_days > 0
-                      ? `${voluntary.unreminded_returning_learner_days} / ${voluntary.total_returning_learner_days} days`
-                      : "Needs more data"}
-                  </div>
-                  <div style={R.subBoxHint}>Returning learner-days with no push/in-app reminder in the prior 24h</div>
-                </div>
-                <div style={R.subBox}>
-                  <div style={R.subBoxLabel}>Practice → Score Trend</div>
-                  <div style={R.subBoxVal}>
-                    {Number(scoreImp.eligible_learner_tracks || 0) >= 3
-                      ? `${scoreImp.improved_count}/${scoreImp.eligible_learner_tracks} improved (${Number(scoreImp.avg_delta_pct) >= 0 ? "+" : ""}${scoreImp.avg_delta_pct}%)`
-                      : `${scoreImp.eligible_learner_tracks || 0} repeat learners (small sample)`}
-                  </div>
-                  <div style={R.subBoxHint}>Compares 1st vs latest scored session accuracy in the same exam track</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Returning Features + Acquisition Channels */}
-            <div style={R.card}>
-              <div style={R.cardTitle}>Features Bringing Students Back</div>
-              <div style={R.cardSub}>Meaningful activities completed by students on days after signup</div>
-              {returningFeatures.length === 0 ? (
-                <div style={R.emptyBox}>No post-signup returning activities recorded in this period yet.</div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
-                  {returningFeatures.map((f) => (
-                    <div key={f.feature} style={R.compactRow}>
-                      <span style={{ fontWeight: 800, color: "#0B4644", fontSize: 13 }}>{f.feature}</span>
-                      <span style={{ fontSize: 12.5, color: "#56645E", fontWeight: 700 }}>
-                        {f.unique_learners} learner{f.unique_learners === 1 ? "" : "s"} · {f.sessions_count} session{f.sessions_count === 1 ? "" : "s"}
+            <div style={R.cardTitle}>2. Where do students drop off?</div>
+            <div style={R.cardSub}>Follow the {registeredInPeriod} students who signed up in this period step by step.</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 11, marginTop: 14 }}>
+              {funnelSteps.map((step, i) => {
+                const base = Math.max(1, registeredInPeriod);
+                const pct = registeredInPeriod > 0 ? Math.round((step.count / base) * 100) : 0;
+                return (
+                  <div key={step.label}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 13, fontWeight: 800, color: "#0B4644", marginBottom: 4 }}>
+                      <span>{i + 1}. {step.label}</span>
+                      <span>
+                        {step.count}{" "}
+                        <span style={{ color: "#64748B", fontWeight: 700, fontSize: 12 }}>({pct}%)</span>
                       </span>
                     </div>
-                  ))}
-                </div>
-              )}
-
-              <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid #EDF0EB" }}>
-                <div style={{ ...R.cardTitle, fontSize: 14.5 }}>Acquisition Channel Retention</div>
-                <div style={R.cardSub}>Signups in period → Activated → Returned on a later day</div>
-                {channelRetention.length === 0 ? (
-                  <div style={R.emptyBox}>No channel signups in this period.</div>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 10 }}>
-                    {channelRetention.map((ch) => {
-                      const retPct = ch.signups > 0 ? Math.round((ch.returned / ch.signups) * 100) : 0;
-                      return (
-                        <div key={ch.channel} style={R.compactRow}>
-                          <span style={{ fontWeight: 800, color: "#0B4644", fontSize: 13 }}>{ch.channel}</span>
-                          <span style={{ fontSize: 12.5, color: "#56645E", fontWeight: 700 }}>
-                            {ch.signups} signups · {ch.activated} active · {ch.returned} returned ({retPct}%)
-                          </span>
-                        </div>
-                      );
-                    })}
+                    <div style={{ height: 11, borderRadius: 99, background: "#EDF2EE", overflow: "hidden" }}>
+                      <div style={{ width: `${pct}%`, height: "100%", borderRadius: 99, background: step.color, transition: "width 240ms ease" }} />
+                    </div>
                   </div>
-                )}
-              </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* ── STUDENT ACTIVITY INSIGHTS (4 SEGMENTS, PRIVACY-SAFE) ──────── */}
+          {/* ── 4. WHO NEEDS YOUR ATTENTION? (4 CLICKABLE LISTS) ─────────── */}
           <div style={R.card}>
-            <div style={R.cardTitle}>Student Activity Insights</div>
-            <div style={R.cardSub}>
-              Click any student to open their full Founder HQ profile. Email/WhatsApp are omitted here for privacy.
-            </div>
+            <div style={R.cardTitle}>3. See the actual students</div>
+            <div style={R.cardSub}>Tap any group below, then tap a student to open their full profile.</div>
 
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+            <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 12 }}>
               {INSIGHT_TABS.map((t) => {
                 const active = insightTab === t.id;
                 const cnt = insights[t.countKey] ?? 0;
@@ -573,7 +371,7 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
             </div>
 
             {activeInsightList.length === 0 ? (
-              <div style={R.emptyBox}>No students currently in this segment.</div>
+              <div style={R.emptyBox}>No students in this group right now.</div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {activeInsightList.map((st) => (
@@ -592,15 +390,231 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
                         ))}
                       </div>
                       <div style={{ fontSize: 12, color: "#56645E", marginTop: 2 }}>
-                        Joined {st.signupDay || "—"} · {st.sessionsCount || 0} session{st.sessionsCount === 1 ? "" : "s"} · {st.activeDays || 0} active day{st.activeDays === 1 ? "" : "s"}
-                        {st.lastActiveDay ? ` · Last active ${st.lastActiveDay}` : " · Never active"}
+                        Joined {fmtShortDate(st.signupDay)} · {st.sessionsCount || 0} session{st.sessionsCount === 1 ? "" : "s"}
+                        {st.lastActiveDay ? ` · Last studied ${fmtShortDate(st.lastActiveDay)}` : " · Never studied"}
                       </div>
                     </div>
                     <span style={{ fontSize: 12, fontWeight: 800, color: "#0B4644", flexShrink: 0 }}>
-                      Open Profile →
+                      Open →
                     </span>
                   </button>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* ── 5. JAMB VS JUPEB ──────────────────────────────────────────── */}
+          <div style={R.card}>
+            <div style={R.cardTitle}>4. JAMB vs JUPEB</div>
+            <div style={R.cardSub}>
+              Which exam track is actually sticking?{" "}
+              {dualTrackActivePeriod > 0
+                ? `(${dualTrackActivePeriod} student uses both and is only counted once in totals.)`
+                : ""}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginTop: 12 }}>
+              {tracks.map((t) => (
+                <div
+                  key={t.track}
+                  style={{
+                    borderRadius: 16,
+                    padding: 15,
+                    background: t.track === "JUPEB" ? "#F3FAF6" : "#FFFBF0",
+                    border: `1px solid ${t.track === "JUPEB" ? "#C5E4D3" : "#F5DF9D"}`,
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                    <span style={{ fontWeight: 900, fontSize: 16, color: "#0B4644" }}>{t.track}</span>
+                    <span style={R.pill}>{t.enrolledLearners} signed up</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <MiniStat label="Active" value={t.activeLearnersPeriod} />
+                    <MiniStat label="Came Back" value={t.returningLearnersPeriod} />
+                    <MiniStat label="Sessions" value={t.sessionsPeriod} />
+                    <MiniStat label="This Week / Month" value={`${t.wal} / ${t.mal}`} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ── 6. DEEP DIVE (TABBED SO IT NEVER OVERWHELMS THE SCREEN) ───── */}
+          <div style={R.card}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+              <div>
+                <div style={R.cardTitle}>5. Deep Dive Details</div>
+                <div style={R.cardSub}>Switch tabs to inspect charts, weekly cohorts, and what brings students back.</div>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {DEEP_TABS.map((dt) => {
+                  const active = deepTab === dt.id;
+                  return (
+                    <button
+                      key={dt.id}
+                      type="button"
+                      onClick={() => setDeepTab(dt.id)}
+                      style={{
+                        padding: "7px 12px",
+                        borderRadius: 999,
+                        border: `1.5px solid ${active ? "#0B4644" : "#D5E0D7"}`,
+                        background: active ? "#0B4644" : "#FFFFFF",
+                        color: active ? "#FFFDF8" : "#0B4644",
+                        fontSize: 12,
+                        fontWeight: 800,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {dt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {deepTab === "charts" && (
+              <div style={R.twoCol}>
+                <div style={R.innerCard}>
+                  <div style={R.innerTitle}>New vs Returning Learners (Daily)</div>
+                  <StackedDailyBarChart
+                    series={dailySeries}
+                    seriesAKey="newActiveLearners"
+                    seriesALabel="First-day learners"
+                    seriesAColor="#FAB008"
+                    seriesBKey="returningLearners"
+                    seriesBLabel="Came back later"
+                    seriesBColor="#0B4644"
+                    emptyText="No studying recorded in this date range yet."
+                  />
+                </div>
+                <div style={R.innerCard}>
+                  <div style={R.innerTitle}>Active Learners Over Time</div>
+                  <LineTrendChart
+                    series={dailySeries}
+                    valueKey="activeLearners"
+                    stroke="#0B4644"
+                    fill="rgba(11, 70, 68, 0.12)"
+                    unit="learners"
+                    emptyText="No active learner days in this range yet."
+                  />
+                </div>
+                <div style={R.innerCard}>
+                  <div style={R.innerTitle}>Signups vs Sessions (Daily)</div>
+                  <StackedDailyBarChart
+                    series={dailySeries}
+                    seriesAKey="newSignups"
+                    seriesALabel="New signups"
+                    seriesAColor="#94A3B8"
+                    seriesBKey="meaningfulSessions"
+                    seriesBLabel="Completed sessions"
+                    seriesBColor="#1B9E5A"
+                    emptyText="No signups or sessions in this range."
+                  />
+                </div>
+                <div style={R.innerCard}>
+                  <div style={R.innerTitle}>Retention by Signup Week</div>
+                  <CohortRetentionBarChart cohorts={weeklyCohorts} />
+                </div>
+              </div>
+            )}
+
+            {deepTab === "cohorts" && (
+              <div>
+                <div style={{ fontSize: 12.5, color: "#56645E", marginBottom: 10 }}>
+                  Each row is a group of students who joined in the same week. <strong>Waiting</strong> means that week hasn&apos;t finished its 7-day or 30-day window yet.
+                </div>
+                {weeklyCohorts.length === 0 ? (
+                  <div style={R.emptyBox}>No registrations in this period.</div>
+                ) : (
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={R.table}>
+                      <thead>
+                        <tr>
+                          <th style={R.th}>Week Joined</th>
+                          <th style={R.thRight}>Joined</th>
+                          <th style={R.thRight}>Tried 1st</th>
+                          <th style={R.thRight}>Next Day</th>
+                          <th style={R.thRight}>In 7 Days</th>
+                          <th style={R.thRight}>In 30 Days</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {weeklyCohorts.map((c) => (
+                          <tr key={c.cohortWeek} style={{ borderTop: "1px solid #EDF0EB" }}>
+                            <td style={R.tdStrong}>Wk of {fmtShortDate(c.cohortWeek)}</td>
+                            <td style={R.tdRight}>{c.cohortSize}</td>
+                            <td style={R.tdRight}>
+                              {c.activatedCount} ({c.cohortSize > 0 ? Math.round((c.activatedCount / c.cohortSize) * 100) : 0}%)
+                            </td>
+                            <CohortCell mature={c.d1Mature} rate={c.d1Rate} retained={c.d1Retained} eligible={c.d1Eligible} />
+                            <CohortCell mature={c.d7Mature} rate={c.d7Rate} retained={c.d7Retained} eligible={c.d7Eligible} />
+                            <CohortCell mature={c.d30Mature} rate={c.d30Rate} retained={c.d30Retained} eligible={c.d30Eligible} />
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {deepTab === "drivers" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                  <div style={R.subBox}>
+                    <div style={R.subBoxLabel}>Came back without a reminder</div>
+                    <div style={R.subBoxVal}>
+                      {voluntary.total_returning_learner_days > 0
+                        ? `${voluntary.unreminded_returning_learner_days} of ${voluntary.total_returning_learner_days} return days`
+                        : "Not enough return days yet"}
+                    </div>
+                    <div style={R.subBoxHint}>No push or in-app reminder was sent in the 24h before they studied.</div>
+                  </div>
+                  <div style={R.subBox}>
+                    <div style={R.subBoxLabel}>Are repeat students improving?</div>
+                    <div style={R.subBoxVal}>
+                      {Number(scoreImp.eligible_learner_tracks || 0) >= 3
+                        ? `${scoreImp.improved_count} of ${scoreImp.eligible_learner_tracks} improved (${Number(scoreImp.avg_delta_pct) >= 0 ? "+" : ""}${scoreImp.avg_delta_pct}%)`
+                        : `${scoreImp.eligible_learner_tracks || 0} repeat students (too small yet)`}
+                    </div>
+                    <div style={R.subBoxHint}>Compares 1st vs latest test score in the same exam track.</div>
+                  </div>
+                </div>
+
+                <div>
+                  <div style={R.innerTitle}>Features that brought students back</div>
+                  {returningFeatures.length === 0 ? (
+                    <div style={R.emptyBox}>No post-signup returning sessions yet in this period.</div>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 8 }}>
+                      {returningFeatures.map((f) => (
+                        <div key={f.feature} style={R.compactRow}>
+                          <strong style={{ color: "#0B4644", fontSize: 13 }}>{f.feature}</strong>
+                          <span style={{ fontSize: 12.5, color: "#56645E", fontWeight: 700 }}>
+                            {f.unique_learners} student{f.unique_learners === 1 ? "" : "s"} · {f.sessions_count} session{f.sessions_count === 1 ? "" : "s"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <div style={R.innerTitle}>Where retained students came from</div>
+                  {channelRetention.length === 0 ? (
+                    <div style={R.emptyBox}>No signups in this period.</div>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 8 }}>
+                      {channelRetention.map((ch) => (
+                        <div key={ch.channel} style={R.compactRow}>
+                          <strong style={{ color: "#0B4644", fontSize: 13 }}>{ch.channel}</strong>
+                          <span style={{ fontSize: 12.5, color: "#56645E", fontWeight: 700 }}>
+                            {ch.signups} joined → {ch.activated} tried → {ch.returned} came back
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -612,53 +626,26 @@ export default function FounderRetentionSection({ apiCall, onSelectStudent, load
 
 /* ── SUB-COMPONENTS ──────────────────────────────────────────────────────── */
 
-function MetricCard({ label, value, sub, tip, highlight = false }) {
+function SimpleStatCard({ title, badge, value, detail, accent }) {
   return (
-    <div
-      title={tip}
-      style={{
-        background: highlight ? "#0B4644" : "#FFFFFF",
-        color: highlight ? "#FFFDF8" : "#0B4644",
-        borderRadius: 18,
-        padding: "15px 16px",
-        border: highlight ? "1px solid rgba(250, 176, 8, 0.35)" : "1px solid #E4E8E3",
-        boxShadow: "0 2px 10px rgba(11, 70, 68, 0.04)",
-      }}
-    >
+    <div style={{ background: "#F9FAF8", border: "1px solid #E4E8E3", borderRadius: 16, padding: "14px 15px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-        <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: highlight ? "rgba(255,253,248,0.78)" : "#56645E" }}>
-          {label}
+        <span style={{ fontSize: 12.5, fontWeight: 800, color: "#334740" }}>{title}</span>
+        <span style={{ padding: "2px 8px", borderRadius: 999, background: accent, color: accent === "#FAB008" ? "#0B4644" : "#FFFDF8", fontSize: 10.5, fontWeight: 800 }}>
+          {badge}
         </span>
-        {tip && (
-          <span
-            title={tip}
-            style={{
-              fontSize: 10.5,
-              fontWeight: 800,
-              width: 17,
-              height: 17,
-              borderRadius: "50%",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: highlight ? "rgba(255,255,255,0.14)" : "#EDF2EE",
-              color: highlight ? "#FAB008" : "#0B4644",
-              cursor: "help",
-              flexShrink: 0,
-            }}
-          >
-            ?
-          </span>
-        )}
       </div>
-      <div style={{ fontSize: 25, fontWeight: 900, marginTop: 6, color: highlight ? "#FAB008" : "#0B4644", lineHeight: 1.1 }}>
-        {value}
-      </div>
-      {sub && (
-        <div style={{ fontSize: 11.5, marginTop: 5, color: highlight ? "rgba(255,253,248,0.74)" : "#64748B", fontWeight: 600 }}>
-          {sub}
-        </div>
-      )}
+      <div style={{ fontSize: 28, fontWeight: 900, color: "#0B4644", marginTop: 8, lineHeight: 1.05 }}>{value}</div>
+      <div style={{ fontSize: 12, color: "#64748B", marginTop: 5, fontWeight: 600 }}>{detail}</div>
+    </div>
+  );
+}
+
+function StripItem({ label, value }) {
+  return (
+    <div style={{ minWidth: 100 }}>
+      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748B" }}>{label}</div>
+      <div style={{ fontSize: 16, fontWeight: 900, color: "#0B4644", marginTop: 2 }}>{value}</div>
     </div>
   );
 }
@@ -676,16 +663,14 @@ function CohortCell({ mature, rate, retained, eligible }) {
   if (!mature) {
     return (
       <td style={R.tdRight}>
-        <span style={R.pendingPill} title="Cohort has not completed this retention window yet">
-          Pending
-        </span>
+        <span style={R.pendingPill}>Waiting</span>
       </td>
     );
   }
   const pct = Number(rate || 0);
   const bg = pct >= 30 ? "#D8F3E5" : pct >= 15 ? "#FEF3C7" : pct > 0 ? "#F1F5F9" : "transparent";
   return (
-    <td style={{ ...R.tdRight, background: bg, borderRadius: 6 }} title={`${retained} of ${eligible} students retained`}>
+    <td style={{ ...R.tdRight, background: bg, borderRadius: 6 }} title={`${retained} of ${eligible} students`}>
       <strong style={{ color: "#0B4644" }}>{fmtPct(rate)}</strong>
       <div style={{ fontSize: 10.5, color: "#64748B" }}>{retained}/{eligible}</div>
     </td>
@@ -698,30 +683,29 @@ function StackedDailyBarChart({ series, seriesAKey, seriesALabel, seriesAColor, 
     return <div style={R.emptyBox}>{emptyText}</div>;
   }
 
-  const W = 440;
-  const H = 160;
-  const padL = 28;
-  const padB = 22;
-  const padT = 10;
+  const W = 420;
+  const H = 150;
+  const padL = 26;
+  const padB = 20;
+  const padT = 8;
   const chartW = W - padL - 8;
   const chartH = H - padB - padT;
   const step = chartW / Math.max(1, series.length);
   const barW = Math.max(3, Math.min(18, step * 0.72));
 
   return (
-    <div style={{ marginTop: 12 }}>
-      <div style={{ display: "flex", gap: 14, fontSize: 11.5, fontWeight: 700, color: "#56645E", marginBottom: 6, flexWrap: "wrap" }}>
+    <div style={{ marginTop: 10 }}>
+      <div style={{ display: "flex", gap: 12, fontSize: 11.5, fontWeight: 700, color: "#56645E", marginBottom: 6, flexWrap: "wrap" }}>
         <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: seriesAColor, marginRight: 5 }} />{seriesALabel}</span>
         <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: seriesBColor, marginRight: 5 }} />{seriesBLabel}</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}>
         {[0, 0.5, 1].map((f) => {
           const y = padT + chartH * (1 - f);
-          const lbl = Math.round(maxVal * f);
           return (
             <g key={f}>
               <line x1={padL} y1={y} x2={W - 8} y2={y} stroke="#E9EEEA" strokeWidth="1" />
-              <text x={padL - 5} y={y + 3} textAnchor="end" fontSize="9.5" fill="#7A8981">{lbl}</text>
+              <text x={padL - 5} y={y + 3} textAnchor="end" fontSize="9.5" fill="#7A8981">{Math.round(maxVal * f)}</text>
             </g>
           );
         })}
@@ -735,21 +719,13 @@ function StackedDailyBarChart({ series, seriesAKey, seriesALabel, seriesAColor, 
           const yB = yA - hB;
           return (
             <g key={d.day}>
-              {a > 0 && (
-                <rect x={x} y={yA} width={barW} height={hA} rx="2" fill={seriesAColor}>
-                  <title>{`${d.day}: ${seriesALabel} = ${a}, ${seriesBLabel} = ${b}`}</title>
-                </rect>
-              )}
-              {b > 0 && (
-                <rect x={x} y={yB} width={barW} height={hB} rx="2" fill={seriesBColor}>
-                  <title>{`${d.day}: ${seriesALabel} = ${a}, ${seriesBLabel} = ${b}`}</title>
-                </rect>
-              )}
+              {a > 0 && <rect x={x} y={yA} width={barW} height={hA} rx="2" fill={seriesAColor}><title>{`${d.day}: ${seriesALabel} = ${a}, ${seriesBLabel} = ${b}`}</title></rect>}
+              {b > 0 && <rect x={x} y={yB} width={barW} height={hB} rx="2" fill={seriesBColor}><title>{`${d.day}: ${seriesALabel} = ${a}, ${seriesBLabel} = ${b}`}</title></rect>}
             </g>
           );
         })}
-        <text x={padL} y={H - 5} fontSize="9.5" fill="#7A8981">{fmtShortDate(series[0]?.day)}</text>
-        <text x={W - 8} y={H - 5} textAnchor="end" fontSize="9.5" fill="#7A8981">{fmtShortDate(series[series.length - 1]?.day)}</text>
+        <text x={padL} y={H - 4} fontSize="9.5" fill="#7A8981">{fmtShortDate(series[0]?.day)}</text>
+        <text x={W - 8} y={H - 4} textAnchor="end" fontSize="9.5" fill="#7A8981">{fmtShortDate(series[series.length - 1]?.day)}</text>
       </svg>
     </div>
   );
@@ -761,11 +737,11 @@ function LineTrendChart({ series, valueKey, stroke, fill, unit, emptyText }) {
     return <div style={R.emptyBox}>{emptyText}</div>;
   }
 
-  const W = 440;
-  const H = 160;
-  const padL = 28;
-  const padB = 22;
-  const padT = 12;
+  const W = 420;
+  const H = 150;
+  const padL = 26;
+  const padB = 20;
+  const padT = 10;
   const chartW = W - padL - 8;
   const chartH = H - padB - padT;
 
@@ -779,7 +755,7 @@ function LineTrendChart({ series, valueKey, stroke, fill, unit, emptyText }) {
   const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + chartH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + chartH).toFixed(1)} Z`;
 
   return (
-    <div style={{ marginTop: 12 }}>
+    <div style={{ marginTop: 10 }}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}>
         {[0, 0.5, 1].map((f) => {
           const y = padT + chartH * (1 - f);
@@ -793,14 +769,10 @@ function LineTrendChart({ series, valueKey, stroke, fill, unit, emptyText }) {
         <path d={areaPath} fill={fill} />
         <path d={linePath} fill="none" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         {pts.map((p) => (
-          p.val > 0 ? (
-            <circle key={p.day} cx={p.x} cy={p.y} r="3.2" fill={stroke}>
-              <title>{`${p.day}: ${p.val} ${unit}`}</title>
-            </circle>
-          ) : null
+          p.val > 0 ? <circle key={p.day} cx={p.x} cy={p.y} r="3.2" fill={stroke}><title>{`${p.day}: ${p.val} ${unit}`}</title></circle> : null
         ))}
-        <text x={padL} y={H - 5} fontSize="9.5" fill="#7A8981">{fmtShortDate(series[0]?.day)}</text>
-        <text x={W - 8} y={H - 5} textAnchor="end" fontSize="9.5" fill="#7A8981">{fmtShortDate(series[series.length - 1]?.day)}</text>
+        <text x={padL} y={H - 4} fontSize="9.5" fill="#7A8981">{fmtShortDate(series[0]?.day)}</text>
+        <text x={W - 8} y={H - 4} textAnchor="end" fontSize="9.5" fill="#7A8981">{fmtShortDate(series[series.length - 1]?.day)}</text>
       </svg>
     </div>
   );
@@ -809,22 +781,22 @@ function LineTrendChart({ series, valueKey, stroke, fill, unit, emptyText }) {
 function CohortRetentionBarChart({ cohorts }) {
   const mature = cohorts.filter((c) => c.d1Mature || c.d7Mature || c.d30Mature).slice(0, 6).reverse();
   if (!mature.length) {
-    return <div style={R.emptyBox}>No mature weekly cohorts in this range yet.</div>;
+    return <div style={R.emptyBox}>No completed weekly cohorts in this range yet.</div>;
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
       <div style={{ display: "flex", gap: 12, fontSize: 11.5, fontWeight: 700, color: "#56645E" }}>
-        <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: "#FAB008", marginRight: 4 }} />D1</span>
-        <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: "#1B9E5A", marginRight: 4 }} />D7</span>
-        <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: "#0B4644", marginRight: 4 }} />D30</span>
+        <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: "#FAB008", marginRight: 4 }} />Next Day</span>
+        <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: "#1B9E5A", marginRight: 4 }} />7 Days</span>
+        <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: "#0B4644", marginRight: 4 }} />30 Days</span>
       </div>
       {mature.map((c) => (
         <div key={c.cohortWeek}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 700, color: "#0B4644", marginBottom: 4 }}>
-            <span>Wk {fmtShortDate(c.cohortWeek)} (n={c.cohortSize})</span>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 700, color: "#0B4644", marginBottom: 4, gap: 6, flexWrap: "wrap" }}>
+            <span>Wk {fmtShortDate(c.cohortWeek)} ({c.cohortSize})</span>
             <span style={{ color: "#56645E" }}>
-              D1: {c.d1Mature ? fmtPct(c.d1Rate) : "Pending"} · D7: {c.d7Mature ? fmtPct(c.d7Rate) : "Pending"} · D30: {c.d30Mature ? fmtPct(c.d30Rate) : "Pending"}
+              D1: {c.d1Mature ? fmtPct(c.d1Rate) : "Waiting"} · D7: {c.d7Mature ? fmtPct(c.d7Rate) : "Waiting"}
             </span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -847,6 +819,21 @@ function BarRow({ pct, color }) {
 }
 
 const R = {
+  storyCard: {
+    borderRadius: 22,
+    padding: "20px 20px",
+    background: "linear-gradient(155deg, #0B4644 0%, #073331 100%)",
+    border: "1px solid rgba(250, 176, 8, 0.3)",
+    boxShadow: "0 14px 32px rgba(11, 70, 68, 0.16)",
+  },
+  storyChip: {
+    padding: "6px 11px",
+    borderRadius: 999,
+    background: "rgba(255, 255, 255, 0.1)",
+    border: "1px solid rgba(255, 255, 255, 0.16)",
+    color: "#FFFDF8",
+    fontSize: 12.5,
+  },
   card: {
     background: "#FFFFFF",
     border: "1px solid #E4E8E3",
@@ -854,19 +841,24 @@ const R = {
     padding: 18,
     boxShadow: "0 2px 10px rgba(11,70,68,0.04)",
   },
-  cardTitle: { fontSize: 16, fontWeight: 800, color: "#0B4644" },
-  cardSub: { fontSize: 12.5, color: "#56645E", marginTop: 2, lineHeight: 1.45 },
-  kpiGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 11 },
-  twoCol: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 },
-  infoBanner: {
-    marginTop: 12,
-    padding: "10px 13px",
-    borderRadius: 12,
-    background: "#F4F8F5",
-    border: "1px solid #DCE7E0",
-    fontSize: 12,
-    color: "#263B35",
-    lineHeight: 1.5,
+  innerCard: {
+    background: "#F9FAF8",
+    border: "1px solid #E8ECE7",
+    borderRadius: 15,
+    padding: 14,
+  },
+  innerTitle: { fontSize: 13.5, fontWeight: 800, color: "#0B4644" },
+  cardTitle: { fontSize: 16, fontWeight: 850, color: "#0B4644" },
+  cardSub: { fontSize: 12.5, color: "#56645E", marginTop: 3, lineHeight: 1.45 },
+  threeCol: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: 10, marginTop: 12 },
+  twoCol: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 },
+  stripRow: {
+    display: "flex",
+    gap: 18,
+    flexWrap: "wrap",
+    marginTop: 14,
+    paddingTop: 12,
+    borderTop: "1px solid #EDF0EB",
   },
   methodBox: {
     marginTop: 10,
@@ -888,8 +880,8 @@ const R = {
     fontWeight: 700,
   },
   emptyBox: {
-    marginTop: 12,
-    padding: "18px 14px",
+    marginTop: 10,
+    padding: "16px 12px",
     borderRadius: 12,
     background: "#F7F9F6",
     color: "#64748B",
@@ -898,32 +890,16 @@ const R = {
     fontWeight: 600,
   },
   table: { width: "100%", borderCollapse: "collapse", fontSize: 13 },
-  th: { textAlign: "left", padding: "8px 10px", fontSize: 11, fontWeight: 800, color: "#56645E", textTransform: "uppercase", letterSpacing: "0.05em" },
-  thRight: { textAlign: "right", padding: "8px 10px", fontSize: 11, fontWeight: 800, color: "#56645E", textTransform: "uppercase", letterSpacing: "0.05em" },
+  th: { textAlign: "left", padding: "8px 10px", fontSize: 11, fontWeight: 800, color: "#56645E", textTransform: "uppercase" },
+  thRight: { textAlign: "right", padding: "8px 10px", fontSize: 11, fontWeight: 800, color: "#56645E", textTransform: "uppercase" },
   tdStrong: { padding: "9px 10px", fontWeight: 800, color: "#0B4644", whiteSpace: "nowrap" },
   tdRight: { padding: "9px 10px", textAlign: "right", color: "#263B35", fontWeight: 600, whiteSpace: "nowrap" },
-  pendingPill: {
-    display: "inline-block",
-    padding: "2px 8px",
-    borderRadius: 999,
-    background: "#F1F5F9",
-    color: "#64748B",
-    fontSize: 11,
-    fontWeight: 700,
-  },
-  pill: {
-    padding: "3px 9px",
-    borderRadius: 999,
-    background: "#FFFFFF",
-    border: "1px solid rgba(11,70,68,0.12)",
-    fontSize: 11.5,
-    fontWeight: 800,
-    color: "#0B4644",
-  },
+  pendingPill: { display: "inline-block", padding: "2px 8px", borderRadius: 999, background: "#F1F5F9", color: "#64748B", fontSize: 11, fontWeight: 700 },
+  pill: { padding: "3px 9px", borderRadius: 999, background: "#FFFFFF", border: "1px solid rgba(11,70,68,0.12)", fontSize: 11.5, fontWeight: 800, color: "#0B4644" },
   subBox: { background: "#F7F9F6", border: "1px solid #E4E8E3", borderRadius: 12, padding: "11px 12px" },
-  subBoxLabel: { fontSize: 11, fontWeight: 800, color: "#56645E", textTransform: "uppercase", letterSpacing: "0.04em" },
-  subBoxVal: { fontSize: 15, fontWeight: 900, color: "#0B4644", marginTop: 4 },
-  subBoxHint: { fontSize: 11, color: "#64748B", marginTop: 3, lineHeight: 1.4 },
+  subBoxLabel: { fontSize: 11.5, fontWeight: 800, color: "#56645E" },
+  subBoxVal: { fontSize: 15.5, fontWeight: 900, color: "#0B4644", marginTop: 4 },
+  subBoxHint: { fontSize: 11.5, color: "#64748B", marginTop: 3, lineHeight: 1.4 },
   compactRow: {
     display: "flex",
     justifyContent: "space-between",
@@ -948,16 +924,9 @@ const R = {
     cursor: "pointer",
     fontFamily: "inherit",
   },
-  trackTag: {
-    padding: "2px 7px",
-    borderRadius: 999,
-    background: "#E6F4EC",
-    color: "#0B4644",
-    fontSize: 10.5,
-    fontWeight: 800,
-  },
-  primaryBtn: { height: 36, padding: "0 14px", borderRadius: 11, border: "none", background: "#0B4644", color: "#FFFDF8", fontWeight: 800, fontSize: 12.5, cursor: "pointer" },
-  goldBtn: { height: 36, padding: "0 14px", borderRadius: 11, border: "none", background: "#FAB008", color: "#0B4644", fontWeight: 800, fontSize: 12.5, cursor: "pointer" },
-  ghostBtn: { height: 36, padding: "0 12px", borderRadius: 11, border: "1px solid #D5E0D7", background: "#FFFFFF", color: "#0B4644", fontWeight: 700, fontSize: 12.5, cursor: "pointer" },
-  dateInput: { height: 36, borderRadius: 10, border: "1px solid #D5E0D7", padding: "0 10px", fontSize: 12.5, color: "#0B4644", background: "#FFFFFF" },
+  trackTag: { padding: "2px 7px", borderRadius: 999, background: "#E6F4EC", color: "#0B4644", fontSize: 10.5, fontWeight: 800 },
+  primaryBtn: { height: 34, padding: "0 13px", borderRadius: 10, border: "none", background: "#0B4644", color: "#FFFDF8", fontWeight: 800, fontSize: 12.5, cursor: "pointer" },
+  goldBtn: { height: 34, padding: "0 13px", borderRadius: 10, border: "none", background: "#FAB008", color: "#0B4644", fontWeight: 800, fontSize: 12.5, cursor: "pointer" },
+  ghostBtn: { height: 34, padding: "0 11px", borderRadius: 10, border: "1px solid #D5E0D7", background: "#FFFFFF", color: "#0B4644", fontWeight: 700, fontSize: 12, cursor: "pointer" },
+  dateInput: { height: 34, borderRadius: 10, border: "1px solid #D5E0D7", padding: "0 10px", fontSize: 12.5, color: "#0B4644", background: "#FFFFFF" },
 };

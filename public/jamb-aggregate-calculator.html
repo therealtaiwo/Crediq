@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAMB Aggregate Calculator 2027 (UNILAG, UI, OAU, UNN)</title>
+  <meta name="description" content="Calculate your exact 2027 JAMB + O'Level + Post-UTME aggregate score for UNILAG, UI, OAU, UNN, UNILORIN, and FUNAAB in seconds. Free browser tool by CrediQ." />
+  <link rel="canonical" href="https://crediq.com.ng/jamb-aggregate-calculator" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://crediq.com.ng/jamb-aggregate-calculator" />
+  <meta property="og:title" content="JAMB Aggregate Calculator 2027 (UNILAG, UI, OAU, UNN) — CrediQ" />
+  <meta property="og:description" content="Calculate your exact 2027 JAMB + O'Level + Post-UTME aggregate score for top Nigerian universities instantly." />
+  <meta property="og:image" content="https://crediq.com.ng/og-image.jpg?v=8" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="JAMB Aggregate Calculator 2027 (UNILAG, UI, OAU, UNN)" />
+  <meta name="twitter:description" content="Instant 2027 Nigerian university aggregate calculator for UNILAG, UI, OAU, UNN, UNILORIN & FUNAAB." />
+  <meta name="twitter:image" content="https://crediq.com.ng/og-image.jpg?v=8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800;900&display=swap" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"CrediQ JAMB Aggregate Calculator 2027","url":"https://crediq.com.ng/jamb-aggregate-calculator","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"NGN"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CrediQ","item":"https://crediq.com.ng/"},{"@type":"ListItem","position":2,"name":"JAMB","item":"https://crediq.com.ng/jamb"},{"@type":"ListItem","position":3,"name":"JAMB Aggregate Calculator","item":"https://crediq.com.ng/jamb-aggregate-calculator"}]},{"@type":"WebPage","name":"JAMB Aggregate Calculator 2027","speakable":{"@type":"SpeakableSpecification","cssSelector":[".answer-box","h1"]}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is UNILAG aggregate score calculated in 2027?","acceptedAnswer":{"@type":"Answer","text":"UNILAG calculates aggregate out of 100% using 50% JAMB (JAMB score divided by 8), 20% O'Level (5 relevant subjects where A1=4.0, B2=3.6, B3=3.2, C4=2.8, C5=2.4, C6=2.0), and 30% Post-UTME score."}},{"@type":"Question","name":"How does UI calculate its admission aggregate?","acceptedAnswer":{"@type":"Answer","text":"University of Ibadan (UI) calculates aggregate out of 100% by splitting 50% JAMB (JAMB score divided by 8) and 50% Post-UTME (Post-UTME score divided by 2). O'Level credits are required for eligibility."}},{"@type":"Question","name":"How do UNN and FUNAAB calculate aggregate scores?","acceptedAnswer":{"@type":"Answer","text":"UNN and FUNAAB weight JAMB at 60% and O'Level / screening at 40% (UNN computes a weighted average out of 400 or 100%; FUNAAB combines 60% JAMB with 40% from 5 core O'Level grades)."}},{"@type":"Question","name":"What aggregate score is safe for Medicine, Law, or Computer Science?","acceptedAnswer":{"@type":"Answer","text":"For federal universities like UNILAG, UI, OAU, and UNN, Medicine & Surgery typically requires 78–86%+, Law and Nursing require 70–78%+, Computer Science and Engineering require 68–76%+, and Social Sciences or Pure Sciences range from 58–68%."}}]}]}</script>
+  <style>
+:root { --bg: #FFFCF3; --ink: #0B4644; --muted: #56645E; --gold: #FAB008; --green: #16684A; --card: #FFFFFF; --line: #E4E8E3; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Onest', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 24px 18px 72px; }
+header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px; flex-wrap: wrap; }
+.brand { font-size: 24px; font-weight: 900; color: var(--ink); text-decoration: none; letter-spacing: -0.03em; }
+.brand .dot { color: var(--gold); }
+nav.links { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+nav.links a { color: var(--ink); text-decoration: none; font-size: 13.5px; font-weight: 700; }
+.btn-cta { display: inline-flex; align-items: center; gap: 6px; padding: 11px 18px; border-radius: 14px; background: var(--ink); color: #FFFDF8 !important; font-weight: 800; font-size: 14px; text-decoration: none; border: none; cursor: pointer; }
+.btn-gold { display: inline-flex; align-items: center; gap: 6px; padding: 12px 20px; border-radius: 14px; background: var(--gold); color: var(--ink) !important; font-weight: 800; font-size: 14.5px; text-decoration: none; border: none; cursor: pointer; }
+.hero { background: linear-gradient(155deg, #0B4644 0%, #073331 100%); color: #FFFDF8; border-radius: 26px; padding: 28px 24px; margin-bottom: 22px; border: 1px solid rgba(250,176,8,0.3); }
+.eyebrow { font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
+h1 { margin: 0 0 12px; font-size: clamp(26px, 4.5vw, 38px); line-height: 1.12; letter-spacing: -0.03em; }
+.hero p { margin: 0 0 18px; font-size: 15.5px; color: rgba(255,253,248,0.88); max-width: 700px; }
+h2 { font-size: 22px; font-weight: 850; margin: 28px 0 10px; letter-spacing: -0.02em; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(11,70,68,0.04); }
+.answer-box { background: #F3FAF6; border: 1.5px solid #B7E1C8; border-radius: 16px; padding: 16px 18px; margin-bottom: 20px; font-size: 14.5px; }
+.calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 14px 0; }
+.olevel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+label.lbl { display: block; font-size: 12px; font-weight: 800; color: var(--ink); margin-bottom: 5px; }
+select, input[type="number"] { width: 100%; height: 44px; border-radius: 12px; border: 1.5px solid #C9D8CF; padding: 0 12px; font-family: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: #fff; }
+.calc-res { background: #0B4644; color: #FFFDF8; border-radius: 18px; padding: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+.breakdown { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.b-chip { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+th, td { padding: 11px 13px; text-align: left; border-bottom: 1px solid #EDF0EB; }
+th { background: #F4F8F5; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); }
+.feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0; }
+.feat { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 15px; }
+.feat strong { display: block; font-size: 14.5px; margin-bottom: 4px; color: var(--ink); }
+.feat span { font-size: 13px; color: var(--muted); }
+.faq-item { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 10px; }
+.faq-item h3 { margin: 0 0 6px; font-size: 15.5px; color: var(--ink); }
+.faq-item p { margin: 0; font-size: 14px; color: var(--muted); }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.pill { padding: 7px 13px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--ink); text-decoration: none; }
+footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted); }
+footer a { color: var(--ink); font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">CrediQ<span class="dot">.</span></a>
+      <nav class="links">
+        <a href="/jamb">JAMB</a>
+        <a href="/jupeb">JUPEB</a>
+        <a href="/jamb-subject-combination-checker">Subject Checker</a>
+        <a href="/jupeb-points-calculator">JUPEB /16</a>
+        <a href="/faq">FAQ</a>
+        <a class="btn-cta" href="/?ref=SEO_JAMB_AGGREGATE_CALC">Practice Free →</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">FREE INTERACTIVE TOOL · NIGERIA 2027 ADMISSIONS</div>
+      <h1>JAMB + O'Level Aggregate Calculator (UNILAG, UI, OAU, UNN, UNILORIN &amp; FUNAAB)</h1>
+      <p>Enter your JAMB UTME score (/400), 5 core O'Level grades, and Post-UTME score to calculate your exact university admission aggregate out of 100% — and see how many more JAMB marks you need for Medicine, Law, Engineering, or Computer Science.</p>
+      <a class="btn-gold" href="/?ref=SEO_JAMB_AGGREGATE_CALC">Test Your Live /400 JAMB Readiness Free →</a>
+    </section>
+
+    <div class="answer-box">
+      <strong>Quick Answer:</strong> Most Nigerian federal universities compute admission aggregate out of 100% by combining <strong>50%–60% JAMB UTME</strong> with <strong>O'Level grades (10%–40%)</strong> and/or <strong>Post-UTME (30%–50%)</strong>. For example, UNILAG uses <code>(JAMB ÷ 8) + O'Level (20) + Post-UTME (30)</code>, while UI uses <code>(JAMB ÷ 8) + (Post-UTME ÷ 2)</code>.
+    </div>
+
+    <section class="card">
+      <h2 style="margin-top:0;">Interactive 2027 University Aggregate Calculator</h2>
+      <div class="calc-grid">
+        <div>
+          <label class="lbl" for="uni">Select University</label>
+          <select id="uni">
+            <option value="UNILAG">UNILAG (50% JAMB + 20% O'Level + 30% PUTME)</option>
+            <option value="UI">UI (50% JAMB + 50% Post-UTME)</option>
+            <option value="OAU">OAU (50% JAMB + 10% O'Level + 40% PUTME)</option>
+            <option value="UNN">UNN (60% JAMB + 40% O'Level Screening)</option>
+            <option value="UNILORIN">UNILORIN (50% JAMB + 20% O'Level + 30% PUTME)</option>
+            <option value="FUNAAB">FUNAAB (60% JAMB + 40% O'Level Screening)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl" for="jambScore">JAMB UTME Score (0 – 400)</label>
+          <input id="jambScore" type="number" min="100" max="400" value="285" />
+        </div>
+        <div id="putmeWrap">
+          <label class="lbl" id="putmeLbl" for="putmeScore">Post-UTME Score (out of 30)</label>
+          <input id="putmeScore" type="number" min="0" max="100" value="22" />
+        </div>
+      </div>
+
+      <div id="olevelWrap">
+        <div style="font-size:12px;font-weight:800;color:#56645E;margin-top:6px;">5 RELEVANT O'LEVEL SUBJECTS (WAEC / NECO)</div>
+        <div class="olevel-grid">
+          <div><label class="lbl" for="o1">English</label><select id="o1" class="og"><option value="A1">A1</option><option value="B2" selected>B2</option><option value="B3">B3</option><option value="C4">C4</option><option value="C5">C5</option><option value="C6">C6</option></select></div>
+          <div><label class="lbl" for="o2">Maths</label><select id="o2" class="og"><option value="A1" selected>A1</option><option value="B2">B2</option><option value="B3">B3</option><option value="C4">C4</option><option value="C5">C5</option><option value="C6">C6</option></select></div>
+          <div><label class="lbl" for="o3">Core 3</label><select id="o3" class="og"><option value="A1">A1</option><option value="B2" selected>B2</option><option value="B3">B3</option><option value="C4">C4</option><option value="C5">C5</option><option value="C6">C6</option></select></div>
+          <div><label class="lbl" for="o4">Core 4</label><select id="o4" class="og"><option value="A1">A1</option><option value="B2">B2</option><option value="B3" selected>B3</option><option value="C4">C4</option><option value="C5">C5</option><option value="C6">C6</option></select></div>
+          <div><label class="lbl" for="o5">Core 5</label><select id="o5" class="og"><option value="A1">A1</option><option value="B2">B2</option><option value="B3" selected>B3</option><option value="C4">C4</option><option value="C5">C5</option><option value="C6">C6</option></select></div>
+        </div>
+      </div>
+
+      <div class="calc-res">
+        <div>
+          <div style="font-size:11px;font-weight:800;color:#FAB008;letter-spacing:0.08em;" id="resTitle">UNILAG ESTIMATED AGGREGATE</div>
+          <div id="aggOut" style="font-size:38px;font-weight:900;line-height:1.1;">75.23%</div>
+          <div id="aggNote" style="font-size:13px;opacity:0.9;margin-top:4px;">Competitive for Engineering, Computer Science, Law &amp; Accounting.</div>
+          <div class="breakdown" id="aggBreak"></div>
+        </div>
+        <a class="btn-gold" href="/?ref=SEO_JAMB_AGGREGATE_CALC">Boost My JAMB Score Free →</a>
+      </div>
+    </section>
+
+    <script>
+      (function(){
+        var unilagMap = { A1:4.0, B2:3.6, B3:3.2, C4:2.8, C5:2.4, C6:2.0 };
+        var oauMap = { A1:2.0, B2:1.8, B3:1.6, C4:1.4, C5:1.2, C6:1.0 };
+        var unnMap = { A1:8.0, B2:7.2, B3:6.4, C4:5.6, C5:4.8, C6:4.0 };
+        var el = function(id){ return document.getElementById(id); };
+
+        function syncInputs(){
+          var u = el('uni').value;
+          var pw = el('putmeWrap'), pl = el('putmeLbl'), ps = el('putmeScore'), ow = el('olevelWrap');
+          if (u === 'UNILAG' || u === 'UNILORIN') {
+            pw.style.display = 'block'; ow.style.display = 'block';
+            pl.textContent = 'Post-UTME Score (0 – 30)';
+            ps.max = 30; if (+ps.value > 30) ps.value = 22;
+          } else if (u === 'UI') {
+            pw.style.display = 'block'; ow.style.display = 'none';
+            pl.textContent = 'Post-UTME Score (0 – 100)';
+            ps.max = 100; if (+ps.value <= 30) ps.value = 72;
+          } else if (u === 'OAU') {
+            pw.style.display = 'block'; ow.style.display = 'block';
+            pl.textContent = 'Post-UTME Score (0 – 40)';
+            ps.max = 40; if (+ps.value > 40) ps.value = 28;
+          } else {
+            pw.style.display = 'none'; ow.style.display = 'block';
+          }
+          calc();
+        }
+
+        function calc(){
+          var u = el('uni').value;
+          var jamb = Math.max(0, Math.min(400, Number(el('jambScore').value) || 0));
+          var putme = Math.max(0, Number(el('putmeScore').value) || 0);
+          var grades = ['o1','o2','o3','o4','o5'].map(function(id){ return el(id).value; });
+          var jPart = 0, oPart = 0, pPart = 0, total = 0;
+
+          if (u === 'UNILAG' || u === 'UNILORIN') {
+            jPart = jamb / 8;
+            oPart = grades.reduce(function(s,g){ return s + (unilagMap[g] || 0); }, 0);
+            pPart = Math.min(30, putme);
+            total = jPart + oPart + pPart;
+          } else if (u === 'UI') {
+            jPart = jamb / 8;
+            pPart = Math.min(100, putme) / 2;
+            total = jPart + pPart;
+          } else if (u === 'OAU') {
+            jPart = jamb / 8;
+            oPart = grades.reduce(function(s,g){ return s + (oauMap[g] || 0); }, 0);
+            pPart = Math.min(40, putme);
+            total = jPart + oPart + pPart;
+          } else {
+            jPart = (jamb / 400) * 60;
+            oPart = grades.reduce(function(s,g){ return s + (unnMap[g] || 0); }, 0);
+            total = jPart + oPart;
+          }
+
+          el('resTitle').textContent = u + ' ESTIMATED AGGREGATE';
+          el('aggOut').textContent = total.toFixed(2) + '%';
+          var note = total >= 80
+            ? 'Strong merit zone for Medicine & Surgery, Pharmacy, Law & top Engineering.'
+            : total >= 70
+            ? 'Competitive for Computer Science, Engineering, Law, Nursing & Accounting.'
+            : total >= 60
+            ? 'Solid for Sciences, Social Sciences, Agriculture & Education courses.'
+            : 'Below typical federal merit cutoffs — lifting JAMB by +40 marks makes a huge difference.';
+          el('aggNote').textContent = note;
+
+          var chips = ['JAMB: ' + jPart.toFixed(2) + '%'];
+          if (u !== 'UI') chips.push("O'Level: " + oPart.toFixed(2) + '%');
+          if (u !== 'UNN' && u !== 'FUNAAB') chips.push('Post-UTME: ' + pPart.toFixed(2) + '%');
+          el('aggBreak').innerHTML = chips.map(function(c){ return '<span class="b-chip">' + c + '</span>'; }).join('');
+        }
+
+        el('uni').addEventListener('change', syncInputs);
+        el('jambScore').addEventListener('input', calc);
+        el('putmeScore').addEventListener('input', calc);
+        ['o1','o2','o3','o4','o5'].forEach(function(id){ el(id).addEventListener('change', calc); });
+        syncInputs();
+      })();
+    </script>
+
+    <h2>Nigerian University Aggregate Formulas (2026/2027 Reference)</h2>
+    <table>
+      <thead><tr><th>University</th><th>JAMB Weight</th><th>O'Level Weight</th><th>Post-UTME Weight</th><th>Detailed Guide</th></tr></thead>
+      <tbody>
+        <tr><td><strong>UNILAG</strong></td><td>50% (JAMB ÷ 8)</td><td>20% (A1=4.0 to C6=2.0)</td><td>30% (raw /30)</td><td><a href="/unilag-jamb-jupeb-cutoff">UNILAG Cutoffs →</a></td></tr>
+        <tr><td><strong>UI (Ibadan)</strong></td><td>50% (JAMB ÷ 8)</td><td>Eligibility (5 credits)</td><td>50% (PUTME ÷ 2)</td><td><a href="/ui-jamb-jupeb-cutoff">UI Cutoffs →</a></td></tr>
+        <tr><td><strong>OAU (Ife)</strong></td><td>50% (JAMB ÷ 8)</td><td>10% (A1=2.0 to C6=1.0)</td><td>40% (raw /40)</td><td><a href="/oau-jamb-jupeb-cutoff">OAU Cutoffs →</a></td></tr>
+        <tr><td><strong>UNN (Nsukka)</strong></td><td>60%</td><td>40% (Screening)</td><td>O'Level / Screening</td><td><a href="/unn-jamb-jupeb-cutoff">UNN Cutoffs →</a></td></tr>
+        <tr><td><strong>UNILORIN</strong></td><td>50% (JAMB ÷ 8)</td><td>20% (5 core credits)</td><td>30% (raw /30)</td><td><a href="/unilorin-jamb-jupeb-cutoff">UNILORIN Cutoffs →</a></td></tr>
+        <tr><td><strong>FUNAAB</strong></td><td>60%</td><td>40% (5 core credits)</td><td>No written PUTME</td><td><a href="/funaab-jamb-jupeb-cutoff">FUNAAB Cutoffs →</a></td></tr>
+      </tbody>
+    </table>
+
+    <h2>How CrediQ Helps You Raise Your JAMB Score Before Exam Day</h2>
+    <p style="color:var(--muted);font-size:14.5px;margin-top:0;">Every +16 marks in JAMB adds +2% to +2.4% to your university aggregate. CrediQ is built to move your real score fast inside Chrome with zero app download:</p>
+    <div class="feat-grid">
+      <div class="feat"><strong>5-Question Guided Practice</strong><span>Start immediately on any topic with instant green/red feedback so you build speed without overwhelm.</span></div>
+      <div class="feat"><strong>Q's "Explain Simply" AI Tutor</strong><span>Every past question comes with step-by-step reasoning and plain-English breakdowns when you miss a question.</span></div>
+      <div class="feat"><strong>Live CrediQ Readiness Score (/400)</strong><span>Watch your projected UTME score climb topic by topic so you know your real standing before exam day.</span></div>
+      <div class="feat"><strong>Works in Chrome — Free to Start</strong><span>Start free with no APK download. Upgrade anytime: JAMB ₦2,500 till exam day (or ₦1,000/month).</span></div>
+    </div>
+
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-item"><h3>How is UNILAG aggregate score calculated in 2027?</h3><p>UNILAG combines 50% JAMB (divide your JAMB score by 8), 20% O'Level (5 relevant subjects: A1=4.0, B2=3.6, B3=3.2, C4=2.8, C5=2.4, C6=2.0), and 30% Post-UTME score out of 30.</p></div>
+    <div class="faq-item"><h3>How does UI calculate its admission aggregate?</h3><p>University of Ibadan uses 50% JAMB (JAMB ÷ 8) plus 50% Post-UTME (Post-UTME ÷ 2), with 5 O'Level credits required in one or two sittings depending on the course.</p></div>
+    <div class="faq-item"><h3>Does CrediQ also have a JUPEB points calculator?</h3><p>Yes — if you are applying through Direct Entry instead of UTME, use our free <a href="/jupeb-points-calculator">JUPEB Points Calculator (/16)</a> to calculate your A–F grades and +1 no-fail bonus.</p></div>
+
+    <div class="pill-row">
+      <a class="pill" href="/jamb-subject-combination-checker">JAMB Subject Combination Checker</a>
+      <a class="pill" href="/jupeb-points-calculator">JUPEB Points Calculator (/16)</a>
+      <a class="pill" href="/jamb-wounds-to-wings">JAMB 2027 Wounds to Wings</a>
+      <a class="pill" href="/jamb-jupeb-apps-comparison">Best JAMB &amp; JUPEB Apps Compared</a>
+      <a class="pill" href="/faq">Official CrediQ FAQ</a>
+    </div>
+
+    <footer>
+      <div>© 2026 <strong>CrediQ Nigeria</strong> — Browser-based JAMB &amp; JUPEB prep with Q's AI explanations.</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+        <a href="/">Open App</a>
+        <a href="/jamb">JAMB</a>
+        <a href="/jupeb">JUPEB</a>
+        <a href="/jamb-subject-combination-checker">Subject Checker</a>
+        <a href="/jupeb-points-calculator">JUPEB /16</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

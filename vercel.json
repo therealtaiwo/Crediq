@@ -48,8 +48,31 @@
       "schedule": "0 18 * * *"
     }
   ],
+  "redirects": [
+    { "source": "/pricing", "destination": "/faq#pricing", "permanent": true },
+    { "source": "/plans", "destination": "/faq#pricing", "permanent": true },
+    { "source": "/subscribe", "destination": "/faq#pricing", "permanent": true },
+    { "source": "/jamb-past-questions", "destination": "/jamb", "permanent": true },
+    { "source": "/jamb-cbt", "destination": "/jamb", "permanent": true },
+    { "source": "/jupeb-past-questions", "destination": "/jupeb", "permanent": true },
+    { "source": "/jupeb-theory", "destination": "/jupeb", "permanent": true },
+    { "source": "/calculator", "destination": "/jamb-aggregate-calculator", "permanent": true },
+    { "source": "/aggregate-calculator", "destination": "/jamb-aggregate-calculator", "permanent": true },
+    { "source": "/jupeb-calculator", "destination": "/jupeb-points-calculator", "permanent": true },
+    { "source": "/subject-combination", "destination": "/jamb-subject-combination-checker", "permanent": true },
+    { "source": "/jamb-subjects", "destination": "/jamb-subject-combination-checker", "permanent": true },
+    { "source": "/wounds-to-wings", "destination": "/jamb-wounds-to-wings", "permanent": true },
+    { "source": "/compare", "destination": "/jamb-jupeb-apps-comparison", "permanent": true },
+    { "source": "/comparison", "destination": "/jamb-jupeb-apps-comparison", "permanent": true },
+    { "source": "/best-jamb-app", "destination": "/jamb-jupeb-apps-comparison", "permanent": true },
+    { "source": "/download", "destination": "/", "permanent": true },
+    { "source": "/app", "destination": "/", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/aggregate", "destination": "/aggregate.html" },
+    { "source": "/jamb-aggregate-calculator", "destination": "/jamb-aggregate-calculator.html" },
+    { "source": "/jamb-subject-combination-checker", "destination": "/jamb-subject-combination-checker.html" },
+    { "source": "/faq", "destination": "/faq.html" },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/jamb", "destination": "/jamb.html" },
     { "source": "/jupeb", "destination": "/jupeb.html" },

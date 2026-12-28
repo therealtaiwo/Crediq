@@ -524,7 +524,7 @@ const COURSE_GROUPS = {
   "Arts & Languages":{ courses:["Theatre Arts","Education","Linguistics","Islamic Studies","Fine Arts","Music Education"], subjects:["History","French","Islamic Religious Studies","Music","Visual Arts","Yoruba","Igbo","Government","Literature in English","CRS","Economics"] },
 };
 const ALL_COURSES = ["Medicine / Surgery","Law","Engineering","Computer Science","Pharmacy","Architecture","Accounting","Economics","Mass Communication","Nursing","Theatre Arts","Education","Linguistics","Islamic Studies","Fine Arts","Music Education","Other"];
-const HEARD_OPTIONS = ["Friend","WhatsApp group","School","TikTok","X","Other"];
+const HEARD_OPTIONS = ["ChatGPT / AI","Google Search","TikTok","YouTube","Friend","WhatsApp group","School","X","Other"];
 // ─── FOUNDER ACCESS ───────────────────────────────────────────────────────────
 // Put your login email(s) here (lowercase). Anyone in this list sees the Founder Dashboard in Profile.
 const FOUNDER_EMAILS = ["taiwooloyedewrites@gmail.com","favourwrites@gmail.com"];

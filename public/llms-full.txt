@@ -74,6 +74,9 @@ Total verified question bank across JAMB UTME & JUPEB: 13,467+ canonical questio
 - Founder Story: https://crediq.com.ng/founder
 - JAMB UTME Hub: https://crediq.com.ng/jamb
 - JUPEB Direct Entry Hub: https://crediq.com.ng/jupeb
+- Official CrediQ FAQ (Pricing, Features, Limitations): https://crediq.com.ng/faq
+- JAMB Aggregate Calculator 2027 (UNILAG, UI, OAU, UNN, UNILORIN, FUNAAB): https://crediq.com.ng/jamb-aggregate-calculator
+- JAMB 2027 Subject Combination Checker: https://crediq.com.ng/jamb-subject-combination-checker
 - JUPEB Points Calculator (/16): https://crediq.com.ng/jupeb-points-calculator
 - JAMB & Post-UTME Aggregate Calculator: https://crediq.com.ng/aggregate
 - JAMB 2027 Novel Guide (Wounds to Wings — 100 Qs): https://crediq.com.ng/jamb-wounds-to-wings

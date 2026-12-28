@@ -963,7 +963,26 @@ export function recordFunnelStepToSupabase(
   if (!resolvedRef) {
     try {
       const urlRef = new URLSearchParams(window.location.search).get("ref");
-      resolvedRef = urlRef || window.localStorage.getItem("cq_ref") || null;
+      const storedRef = window.localStorage.getItem("cq_ref");
+      let autoSrc = window.localStorage.getItem("cq_auto_src");
+      if (!urlRef && !storedRef && !autoSrc && typeof document !== "undefined" && document.referrer) {
+        const refHost = new URL(document.referrer).hostname.toLowerCase();
+        if (refHost.includes("chatgpt.com") || refHost.includes("openai.com")) autoSrc = "AI_CHATGPT";
+        else if (refHost.includes("perplexity.ai")) autoSrc = "AI_PERPLEXITY";
+        else if (refHost.includes("gemini.google.com")) autoSrc = "AI_GEMINI";
+        else if (refHost.includes("claude.ai")) autoSrc = "AI_CLAUDE";
+        else if (refHost.includes("copilot.microsoft.com")) autoSrc = "AI_COPILOT";
+        else if (refHost.includes("deepseek.com")) autoSrc = "AI_DEEPSEEK";
+        else if (refHost.includes("google.")) autoSrc = "ORGANIC_GOOGLE";
+        else if (refHost.includes("bing.com")) autoSrc = "ORGANIC_BING";
+        else if (refHost.includes("youtube.com") || refHost.includes("youtu.be")) autoSrc = "SOCIAL_YOUTUBE";
+        else if (refHost.includes("tiktok.com")) autoSrc = "SOCIAL_TIKTOK";
+        else if (refHost === "t.co" || refHost.includes("x.com") || refHost.includes("twitter.com")) autoSrc = "SOCIAL_X";
+        else if (refHost.includes("nairaland.com")) autoSrc = "COMMUNITY_NAIRALAND";
+        else if (refHost.includes("reddit.com")) autoSrc = "COMMUNITY_REDDIT";
+        if (autoSrc) window.localStorage.setItem("cq_auto_src", autoSrc);
+      }
+      resolvedRef = urlRef || storedRef || autoSrc || null;
     } catch {}
   }
 

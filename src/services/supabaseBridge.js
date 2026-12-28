@@ -957,6 +957,8 @@ export function recordFunnelStepToSupabase(
   const lagosDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
   const memKey = `${visitorId}:${stepName}:${lagosDay}`;
   if (recordedFunnelStepsInMem.has(memKey)) return;
+  // Mark as pending to prevent duplicate in-flight submissions. If the request
+  // fails for a transport/auth reason, remove the key so a later page event can retry.
   recordedFunnelStepsInMem.add(memKey);
 
   let resolvedRef = refCode;
@@ -986,22 +988,32 @@ export function recordFunnelStepToSupabase(
     } catch {}
   }
 
+  // Use INSERT rather than upsert. Funnel rows are immutable and deduplicated
+  // by funnel_events_visitor_step_day_uq. A duplicate 23505 is an expected no-op.
+  // This avoids PostgREST's merge-duplicates path, which requires UPDATE privileges
+  // and is not permitted by the table's intentionally insert-only RLS policy.
   supabase
     .from("funnel_events")
-    .upsert(
-      {
-        visitor_id: visitorId,
-        learner_id: learnerId || null,
-        step_name: stepName,
-        ref_code: resolvedRef ? String(resolvedRef).trim().toUpperCase().slice(0, 40) : null,
-        exam_track: examTrack === "JAMB" || examTrack === "JUPEB" ? examTrack : null,
-        event_day: lagosDay,
-        metadata: metadata && typeof metadata === "object" ? metadata : {},
-      },
-      { onConflict: "visitor_id,step_name,event_day", ignoreDuplicates: true }
-    )
-    .then(() => {})
-    .catch(() => {});
+    .insert({
+      visitor_id: visitorId,
+      learner_id: learnerId || null,
+      step_name: stepName,
+      ref_code: resolvedRef ? String(resolvedRef).trim().toUpperCase().slice(0, 40) : null,
+      exam_track: examTrack === "JAMB" || examTrack === "JUPEB" ? examTrack : null,
+      event_day: lagosDay,
+      metadata: metadata && typeof metadata === "object" ? metadata : {},
+    })
+    .then(({ error }) => {
+      if (error && error.code !== "23505") {
+        // Permit a later retry after transient failures; don't let analytics block the app.
+        recordedFunnelStepsInMem.delete(memKey);
+        console.warn("[CrediQ funnel tracking]", error.code || "INSERT_FAILED", error.message || "Funnel event insert failed");
+      }
+    })
+    .catch((error) => {
+      recordedFunnelStepsInMem.delete(memKey);
+      console.warn("[CrediQ funnel tracking] Network failure", error?.message || "Funnel event insert failed");
+    });
 }
 
 /**

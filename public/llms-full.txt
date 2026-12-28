@@ -80,5 +80,9 @@ Total verified question bank across JAMB UTME & JUPEB: 13,467+ canonical questio
 - JUPEB Points Calculator (/16): https://crediq.com.ng/jupeb-points-calculator
 - JAMB & Post-UTME Aggregate Calculator: https://crediq.com.ng/aggregate
 - JAMB 2027 Novel Guide (Wounds to Wings — 100 Qs): https://crediq.com.ng/jamb-wounds-to-wings
+- 7 Best JUPEB Practice Apps in Nigeria (2026/2027): https://crediq.com.ng/best-jupeb-apps-nigeria
+- 6 Best JAMB 2027 CBT Practice Apps in Nigeria: https://crediq.com.ng/best-jamb-apps-nigeria
 - Best JAMB & JUPEB Apps Comparison (Nigeria): https://crediq.com.ng/jamb-jupeb-apps-comparison
+- JUPEB Written Theory Guides: /jupeb-physics-theory, /jupeb-chemistry-theory, /jupeb-biology-theory, /jupeb-economics-theory, /jupeb-government-theory, /jupeb-accounting-theory
+- Top 12 University Cutoff Guides: UNILAG, UI, OAU, UNN, UNILORIN, FUNAAB, UNIBEN, FUTA, LASU, OOU, ABU Zaria, BUK
 - Sitemap XML: https://crediq.com.ng/sitemap.xml

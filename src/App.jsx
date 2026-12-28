@@ -144,10 +144,24 @@ import HomeScreen from "./components/HomeScreen";
 import OnboardingFlowScreen, { WelcomeScreen } from "./components/OnboardingFlowScreen";
 import ContentRenderer, { InlineContent } from "./components/ContentRenderer";
 import { normalizeLearningText, renderLatexSafe } from "./services/contentParser";
-const loadStudyScreen = () => import("./components/StudyScreen");
-const loadTestsScreen = () => import("./components/TestsScreen");
-const loadProgressScreen = () => import("./components/ProgressScreen");
-const loadProfileNewScreen = () => import("./components/ProfileNewScreen");
+// After a deploy, a tab opened on the previous build still points at old hashed chunk
+// filenames that no longer exist, so the dynamic import fails ("Load failed"). Reload once
+// to pick up the new build instead of leaving the student on a broken screen.
+const importWithReload = (loader) => () =>
+  loader().catch((error) => {
+    try {
+      if (typeof window !== "undefined" && navigator.onLine !== false && !window.sessionStorage.getItem("cq_chunk_reloaded")) {
+        window.sessionStorage.setItem("cq_chunk_reloaded", "1");
+        window.location.reload();
+        return new Promise(() => {});
+      }
+    } catch {}
+    throw error;
+  });
+const loadStudyScreen = importWithReload(() => import("./components/StudyScreen"));
+const loadTestsScreen = importWithReload(() => import("./components/TestsScreen"));
+const loadProgressScreen = importWithReload(() => import("./components/ProgressScreen"));
+const loadProfileNewScreen = importWithReload(() => import("./components/ProfileNewScreen"));
 
 const StudyScreen = lazy(loadStudyScreen);
 const TestsScreen = lazy(loadTestsScreen);

@@ -100,6 +100,12 @@ function safeEndpoint(input) {
   }
 }
 
+// Fire-and-forget analytics writes. If one of these fails the student is never affected,
+// and most failures are the browser/extension (ad-blockers, iOS privacy mode, data-saver)
+// cancelling the request before it leaves the device, so they must not page as incidents.
+const BACKGROUND_TELEMETRY_PATH = /\/rest\/v1\/(funnel_events|learner_activity_events)|\/rest\/v1\/rpc\/increment_referral_click_v1/;
+const TRANSPORT_FAILURE_MESSAGE = /^(load failed|failed to fetch|networkerror|network request failed)/i;
+
 function classifyHttpFailure(status, bodyText = "") {
   const body = String(bodyText).toLowerCase();
   if (status === 429 || /rate.?limit|too many requests/.test(body)) return "RATE_LIMIT_OR_QUOTA";
@@ -180,11 +186,14 @@ export function installGlobalMonitoring() {
 
   window.addEventListener("unhandledrejection", (event) => {
     const reason = event.reason;
+    // A bare "Load failed" / "Failed to fetch" rejection is a dropped network request,
+    // not a code crash. Keep it for investigation but do not label it critical.
+    const isTransportRejection = TRANSPORT_FAILURE_MESSAGE.test(String(reason?.message || reason || "").trim());
     reportAppEvent({
       eventName: "app_unhandled_rejection",
-      severity: "critical",
+      severity: isTransportRejection ? "warning" : "critical",
       feature: "frontend",
-      errorCode: reason?.name || "UNHANDLED_REJECTION",
+      errorCode: isTransportRejection ? "NETWORK_REQUEST_REJECTED" : (reason?.name || "UNHANDLED_REJECTION"),
       errorMessage: reason?.message || String(reason || "Unhandled promise rejection"),
       metadata: {
         stack: reason?.stack ? String(reason.stack).slice(0, 6000) : null,
@@ -302,9 +311,13 @@ export function installGlobalMonitoring() {
     } catch (error) {
       const isHiddenTab = typeof document !== "undefined" && document.visibilityState === "hidden";
       const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+      const failedInstantly = Date.now() - startedAt < 100 && TRANSPORT_FAILURE_MESSAGE.test(String(error?.message || ""));
+      const isBackgroundTelemetry = BACKGROUND_TELEMETRY_PATH.test(endpoint.path);
       if (monitored && !externalSignal?.aborted && !useDeadline && !isHiddenTab && !isOffline) reportAppEvent({
         eventName: "app_network_error",
-        severity: "error",
+        // Instant failures never reached the server (blocked locally) and telemetry writes
+        // are non-critical, so log them as warnings instead of paging as errors.
+        severity: (isBackgroundTelemetry || failedInstantly) ? "warning" : "error",
         feature: "network",
         errorCode: error?.name === "AbortError" ? "REQUEST_ABORTED" : "FETCH_FAILED",
         errorMessage: error?.message || "Network request failed",

@@ -103,7 +103,7 @@ function safeEndpoint(input) {
 // Fire-and-forget analytics writes. If one of these fails the student is never affected,
 // and most failures are the browser/extension (ad-blockers, iOS privacy mode, data-saver)
 // cancelling the request before it leaves the device, so they must not page as incidents.
-const BACKGROUND_TELEMETRY_PATH = /\/rest\/v1\/(funnel_events|learner_activity_events)|\/rest\/v1\/rpc\/increment_referral_click_v1/;
+const BACKGROUND_TELEMETRY_PATH = /\/rest\/v1\/(funnel_events|learner_activity_events)|\/rest\/v1\/rpc\/(increment_referral_click_v1|record_funnel_event_v1)/;
 const TRANSPORT_FAILURE_MESSAGE = /^(load failed|failed to fetch|networkerror|network request failed)/i;
 
 function classifyHttpFailure(status, bodyText = "") {

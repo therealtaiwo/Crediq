@@ -82,12 +82,28 @@ function normalizeSession(data) {
 
 let refreshPromise = null;
 
-async function ensureFreshSession() {
+function getJwtExpiry(token) {
+  try {
+    const payloadPart = String(token || "").split(".")[1];
+    if (!payloadPart) return null;
+    const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(normalized));
+    const expiry = Number(claims?.exp);
+    return Number.isFinite(expiry) && expiry > 0 ? expiry : null;
+  } catch {
+    return null;
+  }
+}
+
+async function ensureFreshSession(forceRefresh = false) {
   let session = readStoredSession();
   if (!session) return null;
 
   const nowSec = Math.floor(Date.now() / 1000);
-  if (session.expires_at && session.expires_at - nowSec > 60) {
+  const expiryCandidates = [Number(session.expires_at), getJwtExpiry(session.access_token)]
+    .filter((value) => Number.isFinite(value) && value > 0);
+  const effectiveExpiry = expiryCandidates.length ? Math.min(...expiryCandidates) : null;
+  if (!forceRefresh && effectiveExpiry && effectiveExpiry - nowSec > 60) {
     return session;
   }
   if (!session.refresh_token) return session;
@@ -96,7 +112,7 @@ async function ensureFreshSession() {
     refreshPromise = (async () => {
       try {
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 10_000) : null;
         const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
           method: "POST",
           headers: {
@@ -106,8 +122,8 @@ async function ensureFreshSession() {
           body: JSON.stringify({ refresh_token: session.refresh_token }),
           signal: ctrl?.signal,
         });
-        if (timer) clearTimeout(timer);
         if (!res.ok) {
+          if (timer) clearTimeout(timer);
           if (res.status === 400 || res.status === 401) {
             writeStoredSession(null);
             notifyAuthListeners("SIGNED_OUT", null);
@@ -115,6 +131,7 @@ async function ensureFreshSession() {
           }
           return session;
         }
+        if (timer) clearTimeout(timer);
         const data = await res.json();
         const next = normalizeSession(data);
         if (next) {
@@ -351,11 +368,21 @@ class PostgrestQueryBuilder {
       const headers = await getHeaders(this.overrideToken, extraHeaders);
       const url = `${SUPABASE_URL}/rest/v1/${this.table}?${params.toString()}`;
 
-      const res = await fetch(url, {
+      const requestInit = {
         method: this.method,
         headers,
         body: this.bodyData !== null ? JSON.stringify(this.bodyData) : undefined,
-      });
+      };
+      let res = await fetch(url, requestInit);
+      if ((res.status === 401 || res.status === 403) && !this.overrideToken) {
+        const refreshed = await ensureFreshSession(true);
+        if (refreshed?.access_token) {
+          res = await fetch(url, {
+            ...requestInit,
+            headers: { ...headers, Authorization: `Bearer ${refreshed.access_token}` },
+          });
+        }
+      }
 
       const text = await res.text();
       let json = null;
@@ -411,11 +438,18 @@ export function createSupabaseClient(overrideToken = null) {
     async rpc(fnName, args = {}) {
       try {
         const headers = await getHeaders(overrideToken);
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify(args),
-        });
+        const url = `${SUPABASE_URL}/rest/v1/rpc/${fnName}`;
+        const requestInit = { method: "POST", headers, body: JSON.stringify(args) };
+        let res = await fetch(url, requestInit);
+        if ((res.status === 401 || res.status === 403) && !overrideToken) {
+          const refreshed = await ensureFreshSession(true);
+          if (refreshed?.access_token) {
+            res = await fetch(url, {
+              ...requestInit,
+              headers: { ...headers, Authorization: `Bearer ${refreshed.access_token}` },
+            });
+          }
+        }
         const text = await res.text();
         let json = null;
         try {

@@ -298,7 +298,9 @@ export async function fetchQuestionsFromSupabase(uiSubject, examTrack = "JUPEB")
   });
 
   // One automatic retry after 1.2s for transient Nigerian mobile data drops ("Failed to fetch")
-  if (rpcRes.error && /failed to fetch|network|load failed|timeout/i.test(String(rpcRes.error.message || ""))) {
+  const rpcErrorMessage = String(rpcRes.error?.message || "");
+  const isDatabaseStatementTimeout = /statement timeout|canceling statement|57014/i.test(rpcErrorMessage);
+  if (rpcRes.error && !isDatabaseStatementTimeout && /failed to fetch|network|load failed|timeout/i.test(rpcErrorMessage)) {
     await new Promise((r) => setTimeout(r, 1200));
     rpcRes = await supabase.rpc("get_published_questions_for_subject_v1", {
       p_exam_code: track,

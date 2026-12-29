@@ -11,6 +11,7 @@
 import webpush from "web-push";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY } from "./_lib/supabaseAdmin.js";
 import { reportSecurityEvent, runSilentAbuseAudit } from "./_lib/securityWatchdog.js";
+import { handleRetentionUnsubscribe, runRetentionEmailSweep } from "./_lib/retentionEmails.js";
 
 function getCurrentWatHour() {
   const now = new Date();
@@ -212,6 +213,12 @@ function buildQNotificationPayload(sub, watHour, insight = null) {
 }
 
 export default async function handler(req, res) {
+  // Public HMAC-signed 1-click email unsubscribe link
+  if (req.query?.action === "unsubscribe") {
+    await handleRetentionUnsubscribe(req, res);
+    return;
+  }
+
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.authorization || "";
   const isVercelCron = req.headers["x-vercel-cron"] === "1";
@@ -231,6 +238,13 @@ export default async function handler(req, res) {
   if (req.query?.mode === "security_audit") {
     const audit = await runSilentAbuseAudit(req);
     res.status(200).json(audit);
+    return;
+  }
+
+  // Allow direct manual trigger or dry-run of retention emails via ?mode=retention_emails(&dryRun=1)
+  if (req.query?.mode === "retention_emails") {
+    const emailSummary = await runRetentionEmailSweep({ dryRun: req.query?.dryRun === "1" });
+    res.status(200).json(emailSummary);
     return;
   }
 
@@ -700,7 +714,16 @@ export default async function handler(req, res) {
       });
     }
 
-    res.status(200).json({ ok: true, ...dispatchSummary });
+    // Piggyback automated Day 2 / Day 4 / Weekly / Day 14 Brevo retention emails on the daily 7 PM WAT run
+    let retentionEmails = null;
+    if (watHour === 19 || isVercelCron) {
+      retentionEmails = await runRetentionEmailSweep({ apiKey }).catch((e) => ({
+        ok: false,
+        error: String(e?.message || "Retention email sweep failed").slice(0, 180),
+      }));
+    }
+
+    res.status(200).json({ ok: true, ...dispatchSummary, retentionEmails });
   } catch (err) {
     console.error("[push-dispatch] Fatal dispatcher error:", err?.message || err);
     await reportSecurityEvent({

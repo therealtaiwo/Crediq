@@ -238,7 +238,7 @@ export function installGlobalMonitoring() {
     const externalSignal = init.signal || input?.signal || null;
     const monitored = endpoint.path !== "/functions/v1/app-monitor";
     const useDeadline = isSupabaseRead(endpoint, method) && !externalSignal?.aborted;
-    const timeoutMs = 25_000;
+    const timeoutMs = 20_000;
 
     const perform = () => useDeadline
       ? fetchWithDeadline(args, timeoutMs, externalSignal)
@@ -249,7 +249,7 @@ export function installGlobalMonitoring() {
       try {
         response = await perform();
       } catch (firstError) {
-        if (!useDeadline || externalSignal?.aborted) throw firstError;
+        if (!useDeadline || externalSignal?.aborted || firstError?.cqTimedOut || firstError?.name === "AbortError") throw firstError;
         try {
           await new Promise((resolve) => setTimeout(resolve, 700));
           response = await perform();

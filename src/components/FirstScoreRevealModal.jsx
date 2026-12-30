@@ -35,14 +35,17 @@ export default function FirstScoreRevealModal({
 
   useEffect(() => {
     let frame = 0;
-    const totalFrames = 34;
-    const timer = setInterval(() => {
-      frame += 1;
-      const ease = 1 - Math.pow(1 - Math.min(1, frame / totalFrames), 3);
-      setDisplayScore(Math.round(targetScore * ease));
-      if (frame >= totalFrames) clearInterval(timer);
-    }, 22);
-    return () => clearInterval(timer);
+    const totalFrames = 56;
+    const startDelay = setTimeout(() => {
+      const timer = setInterval(() => {
+        frame += 1;
+        const ease = 1 - Math.pow(1 - Math.min(1, frame / totalFrames), 3);
+        setDisplayScore(Math.round(targetScore * ease));
+        if (frame >= totalFrames) clearInterval(timer);
+      }, 24);
+      return () => clearInterval(timer);
+    }, 220);
+    return () => clearTimeout(startDelay);
   }, [targetScore]);
 
   const scoreText = isJupeb ? `${displayScore} / 16` : `${displayScore} / 400`;
@@ -150,9 +153,12 @@ export default function FirstScoreRevealModal({
           {correct} of {total} right in {subject} · Now you know where you actually stand.
         </div>
 
-        {/* Exact Weak-Topic Diagnosis Card (THE "OH SNAP!" MOMENT) */}
+        {/* Exact Weak-Topic Diagnosis Card (Reveals cleanly after score finishes rolling!) */}
         {topWeak ? (
-          <div
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.1, duration: 0.45, ease: "easeOut" }}
             style={{
               background: "rgba(239, 68, 68, 0.14)",
               border: "1.5px solid rgba(248, 113, 113, 0.55)",
@@ -180,9 +186,12 @@ export default function FirstScoreRevealModal({
             <div style={{ fontSize: 13, color: "rgba(255,253,248,0.80)", lineHeight: 1.4 }}>
               This is the exact topic pulling your {subject} score down. Fix it first and watch your score jump.
             </div>
-          </div>
+          </motion.div>
         ) : (
-          <div
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.1, duration: 0.45, ease: "easeOut" }}
             style={{
               background: "rgba(16, 185, 129, 0.15)",
               border: "1.5px solid rgba(52, 211, 153, 0.5)",
@@ -207,8 +216,14 @@ export default function FirstScoreRevealModal({
             <div style={{ fontSize: 13.5, color: "rgba(255,253,248,0.86)", lineHeight: 1.45 }}>
               You nailed all {total} questions! Save this score and test your remaining subjects so CrediQ can lock in your full {isJupeb ? "/16" : "/400"} readiness.
             </div>
-          </div>
+          </motion.div>
         )}
+
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.55, duration: 0.4, ease: "easeOut" }}
+        >
 
         {isGuest ? (
           <>
@@ -312,6 +327,7 @@ export default function FirstScoreRevealModal({
         >
           Share My {finalScoreLabel} Score on WhatsApp ↗
         </button>
+        </motion.div>
       </motion.div>
     </motion.div>
   );

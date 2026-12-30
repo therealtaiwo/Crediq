@@ -17,6 +17,7 @@ export default function FirstSessionWowOverlay({
   onExploreHome,
 }) {
   const [visible, setVisible] = useState(false);
+  const [countdownReady, setCountdownReady] = useState(false);
   const [count, setCount] = useState(3);
   const [launching, setLaunching] = useState(false);
   const launchedRef = useRef(false);
@@ -31,27 +32,34 @@ export default function FirstSessionWowOverlay({
   const scoreScale = examLabel === "JUPEB" ? "/16" : "/400";
   const targetSub = subject || user?.subjects?.[0] || (examLabel === "JAMB" ? "Use of English" : "Physics");
 
-  // Wait 1.8s on HomeScreen so the student absorbs their personalized dashboard first
+  // Let the student actually breathe & admire HomeScreen for 3.5s first
   useEffect(() => {
-    const showTimer = setTimeout(() => setVisible(true), 1800);
+    const showTimer = setTimeout(() => setVisible(true), 3500);
     return () => clearTimeout(showTimer);
   }, []);
 
-  // Drive the 3 -> 2 -> 1 -> Go countdown once visible
+  // Give 1.2s to read the headline cleanly before starting the 3 -> 2 -> 1 ticks
   useEffect(() => {
-    if (!visible || launchedRef.current) return;
+    if (!visible) return;
+    const readyTimer = setTimeout(() => setCountdownReady(true), 1200);
+    return () => clearTimeout(readyTimer);
+  }, [visible]);
+
+  // Drive a calm, unhurried 3 -> 2 -> 1 -> Go countdown (1.25s per beat)
+  useEffect(() => {
+    if (!visible || !countdownReady || launchedRef.current) return;
     if (count > 0) {
-      const t = setTimeout(() => setCount((c) => c - 1), 1000);
+      const t = setTimeout(() => setCount((c) => c - 1), 1250);
       return () => clearTimeout(t);
     }
-    // Reached 0 -> brief "Let's go!" beat then auto-launch
+    // Reached 0 -> calm "Let's go!" beat then auto-launch
     launchedRef.current = true;
     setLaunching(true);
     const goTimer = setTimeout(() => {
       onLaunchNow && onLaunchNow(targetSub);
-    }, 450);
+    }, 700);
     return () => clearTimeout(goTimer);
-  }, [visible, count, onLaunchNow, targetSub]);
+  }, [visible, countdownReady, count, onLaunchNow, targetSub]);
 
   const handleStartNow = () => {
     if (launchedRef.current) return;

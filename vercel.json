@@ -3,11 +3,26 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
       ]
     },
     {
@@ -49,80 +64,355 @@
     }
   ],
   "redirects": [
-    { "source": "/pricing", "destination": "/faq#pricing", "permanent": true },
-    { "source": "/plans", "destination": "/faq#pricing", "permanent": true },
-    { "source": "/subscribe", "destination": "/faq#pricing", "permanent": true },
-    { "source": "/jamb-past-questions", "destination": "/jamb", "permanent": true },
-    { "source": "/jamb-cbt", "destination": "/jamb", "permanent": true },
-    { "source": "/jupeb-past-questions", "destination": "/jupeb", "permanent": true },
-    { "source": "/jupeb-theory", "destination": "/jupeb", "permanent": true },
-    { "source": "/calculator", "destination": "/jamb-aggregate-calculator", "permanent": true },
-    { "source": "/aggregate-calculator", "destination": "/jamb-aggregate-calculator", "permanent": true },
-    { "source": "/jupeb-calculator", "destination": "/jupeb-points-calculator", "permanent": true },
-    { "source": "/subject-combination", "destination": "/jamb-subject-combination-checker", "permanent": true },
-    { "source": "/jamb-subjects", "destination": "/jamb-subject-combination-checker", "permanent": true },
-    { "source": "/wounds-to-wings", "destination": "/jamb-wounds-to-wings", "permanent": true },
-    { "source": "/compare", "destination": "/jamb-jupeb-apps-comparison", "permanent": true },
-    { "source": "/comparison", "destination": "/jamb-jupeb-apps-comparison", "permanent": true },
-    { "source": "/best-jamb-app", "destination": "/best-jamb-apps-nigeria", "permanent": true },
-    { "source": "/best-jupeb-app", "destination": "/best-jupeb-apps-nigeria", "permanent": true },
-    { "source": "/download", "destination": "/", "permanent": true },
-    { "source": "/app", "destination": "/", "permanent": true }
+    {
+      "source": "/pricing",
+      "destination": "/faq#pricing",
+      "permanent": true
+    },
+    {
+      "source": "/plans",
+      "destination": "/faq#pricing",
+      "permanent": true
+    },
+    {
+      "source": "/subscribe",
+      "destination": "/faq#pricing",
+      "permanent": true
+    },
+    {
+      "source": "/jamb-past-questions",
+      "destination": "/jamb",
+      "permanent": true
+    },
+    {
+      "source": "/jamb-cbt",
+      "destination": "/jamb",
+      "permanent": true
+    },
+    {
+      "source": "/jupeb-past-questions",
+      "destination": "/jupeb",
+      "permanent": true
+    },
+    {
+      "source": "/jupeb-theory",
+      "destination": "/jupeb",
+      "permanent": true
+    },
+    {
+      "source": "/calculator",
+      "destination": "/jamb-aggregate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/aggregate-calculator",
+      "destination": "/jamb-aggregate-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/jupeb-calculator",
+      "destination": "/jupeb-points-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/subject-combination",
+      "destination": "/jamb-subject-combination-checker",
+      "permanent": true
+    },
+    {
+      "source": "/jamb-subjects",
+      "destination": "/jamb-subject-combination-checker",
+      "permanent": true
+    },
+    {
+      "source": "/wounds-to-wings",
+      "destination": "/jamb-wounds-to-wings",
+      "permanent": true
+    },
+    {
+      "source": "/compare",
+      "destination": "/jamb-jupeb-apps-comparison",
+      "permanent": true
+    },
+    {
+      "source": "/comparison",
+      "destination": "/jamb-jupeb-apps-comparison",
+      "permanent": true
+    },
+    {
+      "source": "/best-jamb-app",
+      "destination": "/best-jamb-apps-nigeria",
+      "permanent": true
+    },
+    {
+      "source": "/best-jupeb-app",
+      "destination": "/best-jupeb-apps-nigeria",
+      "permanent": true
+    },
+    {
+      "source": "/download",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/app",
+      "destination": "/",
+      "permanent": true
+    }
   ],
   "rewrites": [
-    { "source": "/aggregate", "destination": "/aggregate.html" },
-    { "source": "/jamb-aggregate-calculator", "destination": "/jamb-aggregate-calculator.html" },
-    { "source": "/jamb-subject-combination-checker", "destination": "/jamb-subject-combination-checker.html" },
-    { "source": "/faq", "destination": "/faq.html" },
-    { "source": "/about", "destination": "/about.html" },
-    { "source": "/jamb", "destination": "/jamb.html" },
-    { "source": "/jupeb", "destination": "/jupeb.html" },
-    { "source": "/founder", "destination": "/founder.html" },
-    { "source": "/jupeb-points-calculator", "destination": "/jupeb-points-calculator.html" },
-    { "source": "/jamb-wounds-to-wings", "destination": "/jamb-wounds-to-wings.html" },
-    { "source": "/jamb-jupeb-apps-comparison", "destination": "/jamb-jupeb-apps-comparison.html" },
-    { "source": "/jamb-use-of-english", "destination": "/jamb-use-of-english.html" },
-    { "source": "/jamb-physics", "destination": "/jamb-physics.html" },
-    { "source": "/jamb-chemistry", "destination": "/jamb-chemistry.html" },
-    { "source": "/jamb-biology", "destination": "/jamb-biology.html" },
-    { "source": "/jamb-mathematics", "destination": "/jamb-mathematics.html" },
-    { "source": "/jamb-economics", "destination": "/jamb-economics.html" },
-    { "source": "/jamb-government", "destination": "/jamb-government.html" },
-    { "source": "/jamb-literature", "destination": "/jamb-literature.html" },
-    { "source": "/jamb-commerce", "destination": "/jamb-commerce.html" },
-    { "source": "/jamb-crs", "destination": "/jamb-crs.html" },
-    { "source": "/jamb-accounting", "destination": "/jamb-accounting.html" },
-    { "source": "/jupeb-physics", "destination": "/jupeb-physics.html" },
-    { "source": "/jupeb-chemistry", "destination": "/jupeb-chemistry.html" },
-    { "source": "/jupeb-biology", "destination": "/jupeb-biology.html" },
-    { "source": "/jupeb-economics", "destination": "/jupeb-economics.html" },
-    { "source": "/jupeb-mathematics", "destination": "/jupeb-mathematics.html" },
-    { "source": "/jupeb-government", "destination": "/jupeb-government.html" },
-    { "source": "/jupeb-accounting", "destination": "/jupeb-accounting.html" },
-    { "source": "/jupeb-literature", "destination": "/jupeb-literature.html" },
-    { "source": "/jupeb-business-studies", "destination": "/jupeb-business-studies.html" },
-    { "source": "/jupeb-crs", "destination": "/jupeb-crs.html" },
-    { "source": "/jupeb-geography", "destination": "/jupeb-geography.html" },
-    { "source": "/unilag-jamb-jupeb-cutoff", "destination": "/unilag-jamb-jupeb-cutoff.html" },
-    { "source": "/ui-jamb-jupeb-cutoff", "destination": "/ui-jamb-jupeb-cutoff.html" },
-    { "source": "/oau-jamb-jupeb-cutoff", "destination": "/oau-jamb-jupeb-cutoff.html" },
-    { "source": "/unn-jamb-jupeb-cutoff", "destination": "/unn-jamb-jupeb-cutoff.html" },
-    { "source": "/unilorin-jamb-jupeb-cutoff", "destination": "/unilorin-jamb-jupeb-cutoff.html" },
-    { "source": "/funaab-jamb-jupeb-cutoff", "destination": "/funaab-jamb-jupeb-cutoff.html" },
-    { "source": "/best-jupeb-apps-nigeria", "destination": "/best-jupeb-apps-nigeria.html" },
-    { "source": "/best-jamb-apps-nigeria", "destination": "/best-jamb-apps-nigeria.html" },
-    { "source": "/jupeb-physics-theory", "destination": "/jupeb-physics-theory.html" },
-    { "source": "/jupeb-chemistry-theory", "destination": "/jupeb-chemistry-theory.html" },
-    { "source": "/jupeb-biology-theory", "destination": "/jupeb-biology-theory.html" },
-    { "source": "/jupeb-economics-theory", "destination": "/jupeb-economics-theory.html" },
-    { "source": "/jupeb-government-theory", "destination": "/jupeb-government-theory.html" },
-    { "source": "/jupeb-accounting-theory", "destination": "/jupeb-accounting-theory.html" },
-    { "source": "/uniben-jamb-jupeb-cutoff", "destination": "/uniben-jamb-jupeb-cutoff.html" },
-    { "source": "/futa-jamb-jupeb-cutoff", "destination": "/futa-jamb-jupeb-cutoff.html" },
-    { "source": "/lasu-jamb-jupeb-cutoff", "destination": "/lasu-jamb-jupeb-cutoff.html" },
-    { "source": "/oou-jamb-jupeb-cutoff", "destination": "/oou-jamb-jupeb-cutoff.html" },
-    { "source": "/abu-jamb-jupeb-cutoff", "destination": "/abu-jamb-jupeb-cutoff.html" },
-    { "source": "/buk-jamb-jupeb-cutoff", "destination": "/buk-jamb-jupeb-cutoff.html" },
+    {
+      "source": "/aggregate",
+      "destination": "/aggregate.html"
+    },
+    {
+      "source": "/jamb-aggregate-calculator",
+      "destination": "/jamb-aggregate-calculator.html"
+    },
+    {
+      "source": "/jamb-subject-combination-checker",
+      "destination": "/jamb-subject-combination-checker.html"
+    },
+    {
+      "source": "/faq",
+      "destination": "/faq.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/jamb",
+      "destination": "/jamb.html"
+    },
+    {
+      "source": "/jupeb",
+      "destination": "/jupeb.html"
+    },
+    {
+      "source": "/founder",
+      "destination": "/founder.html"
+    },
+    {
+      "source": "/jupeb-points-calculator",
+      "destination": "/jupeb-points-calculator.html"
+    },
+    {
+      "source": "/jamb-wounds-to-wings",
+      "destination": "/jamb-wounds-to-wings.html"
+    },
+    {
+      "source": "/jamb-jupeb-apps-comparison",
+      "destination": "/jamb-jupeb-apps-comparison.html"
+    },
+    {
+      "source": "/jamb-use-of-english",
+      "destination": "/jamb-use-of-english.html"
+    },
+    {
+      "source": "/jamb-physics",
+      "destination": "/jamb-physics.html"
+    },
+    {
+      "source": "/jamb-chemistry",
+      "destination": "/jamb-chemistry.html"
+    },
+    {
+      "source": "/jamb-biology",
+      "destination": "/jamb-biology.html"
+    },
+    {
+      "source": "/jamb-mathematics",
+      "destination": "/jamb-mathematics.html"
+    },
+    {
+      "source": "/jamb-economics",
+      "destination": "/jamb-economics.html"
+    },
+    {
+      "source": "/jamb-government",
+      "destination": "/jamb-government.html"
+    },
+    {
+      "source": "/jamb-literature",
+      "destination": "/jamb-literature.html"
+    },
+    {
+      "source": "/jamb-commerce",
+      "destination": "/jamb-commerce.html"
+    },
+    {
+      "source": "/jamb-crs",
+      "destination": "/jamb-crs.html"
+    },
+    {
+      "source": "/jamb-accounting",
+      "destination": "/jamb-accounting.html"
+    },
+    {
+      "source": "/jupeb-physics",
+      "destination": "/jupeb-physics.html"
+    },
+    {
+      "source": "/jupeb-chemistry",
+      "destination": "/jupeb-chemistry.html"
+    },
+    {
+      "source": "/jupeb-biology",
+      "destination": "/jupeb-biology.html"
+    },
+    {
+      "source": "/jupeb-economics",
+      "destination": "/jupeb-economics.html"
+    },
+    {
+      "source": "/jupeb-mathematics",
+      "destination": "/jupeb-mathematics.html"
+    },
+    {
+      "source": "/jupeb-government",
+      "destination": "/jupeb-government.html"
+    },
+    {
+      "source": "/jupeb-accounting",
+      "destination": "/jupeb-accounting.html"
+    },
+    {
+      "source": "/jupeb-literature",
+      "destination": "/jupeb-literature.html"
+    },
+    {
+      "source": "/jupeb-business-studies",
+      "destination": "/jupeb-business-studies.html"
+    },
+    {
+      "source": "/jupeb-crs",
+      "destination": "/jupeb-crs.html"
+    },
+    {
+      "source": "/jupeb-geography",
+      "destination": "/jupeb-geography.html"
+    },
+    {
+      "source": "/unilag-jamb-jupeb-cutoff",
+      "destination": "/unilag-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/ui-jamb-jupeb-cutoff",
+      "destination": "/ui-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/oau-jamb-jupeb-cutoff",
+      "destination": "/oau-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/unn-jamb-jupeb-cutoff",
+      "destination": "/unn-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/unilorin-jamb-jupeb-cutoff",
+      "destination": "/unilorin-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/funaab-jamb-jupeb-cutoff",
+      "destination": "/funaab-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/best-jupeb-apps-nigeria",
+      "destination": "/best-jupeb-apps-nigeria.html"
+    },
+    {
+      "source": "/best-jamb-apps-nigeria",
+      "destination": "/best-jamb-apps-nigeria.html"
+    },
+    {
+      "source": "/jupeb-physics-theory",
+      "destination": "/jupeb-physics-theory.html"
+    },
+    {
+      "source": "/jupeb-chemistry-theory",
+      "destination": "/jupeb-chemistry-theory.html"
+    },
+    {
+      "source": "/jupeb-biology-theory",
+      "destination": "/jupeb-biology-theory.html"
+    },
+    {
+      "source": "/jupeb-economics-theory",
+      "destination": "/jupeb-economics-theory.html"
+    },
+    {
+      "source": "/jupeb-government-theory",
+      "destination": "/jupeb-government-theory.html"
+    },
+    {
+      "source": "/jupeb-accounting-theory",
+      "destination": "/jupeb-accounting-theory.html"
+    },
+    {
+      "source": "/uniben-jamb-jupeb-cutoff",
+      "destination": "/uniben-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/futa-jamb-jupeb-cutoff",
+      "destination": "/futa-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/lasu-jamb-jupeb-cutoff",
+      "destination": "/lasu-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/oou-jamb-jupeb-cutoff",
+      "destination": "/oou-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/abu-jamb-jupeb-cutoff",
+      "destination": "/abu-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/buk-jamb-jupeb-cutoff",
+      "destination": "/buk-jamb-jupeb-cutoff.html"
+    },
+    {
+      "source": "/unilag-medicine-cutoff-2027",
+      "destination": "/unilag-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/ui-medicine-cutoff-2027",
+      "destination": "/ui-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/oau-medicine-cutoff-2027",
+      "destination": "/oau-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/unn-medicine-cutoff-2027",
+      "destination": "/unn-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/unilag-law-cutoff-2027",
+      "destination": "/unilag-law-cutoff-2027.html"
+    },
+    {
+      "source": "/ui-law-cutoff-2027",
+      "destination": "/ui-law-cutoff-2027.html"
+    },
+    {
+      "source": "/oau-law-cutoff-2027",
+      "destination": "/oau-law-cutoff-2027.html"
+    },
+    {
+      "source": "/unilag-computer-science-cutoff-2027",
+      "destination": "/unilag-computer-science-cutoff-2027.html"
+    },
+    {
+      "source": "/uniben-nursing-cutoff-2027",
+      "destination": "/uniben-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/unilorin-medicine-cutoff-2027",
+      "destination": "/unilorin-medicine-cutoff-2027.html"
+    },
     {
       "source": "/((?!api/|assets/|\\.well-known/|.*\\..*).*)",
       "destination": "/index.html"

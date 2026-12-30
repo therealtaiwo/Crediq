@@ -1065,7 +1065,7 @@ export default function ProfileNewScreen({
                 2. Monthly Student Pass
               </h3>
               <p style={{ fontSize: "13.5px", color: "#56645E", lineHeight: 1.48 }}>
-                CrediQ Pass (JAMB ₦2,500 till exam day or ₦1,000/mo · JUPEB ₦1,000/mo · Dual ₦3,500 till exam day or ₦1,500/mo) gives you full access via Paystack with zero automatic recurring debit.
+                CrediQ Pass (JAMB ₦2,500 until JAMB exam day or ₦1,000/30 days · JUPEB ₦1,000/30 days · Dual ₦3,500 until JAMB exam day or ₦1,500/30 days) gives you full access via Paystack with zero automatic recurring debit.
               </p>
             </div>
 
@@ -1113,19 +1113,27 @@ export default function ProfileNewScreen({
 
   // ── SUB-VIEW 4: CREDIQ PASS (2027 Pricing: JAMB ₦2,500/₦1,000 · JUPEB ₦1,000 · Dual ₦3,500/₦1,500) ──
   if (subView === "pass") {
-    const passOptions = [
-      { id: "jamb_season", label: "JAMB · Till Exam", price: 2500, suffix: "one-time", sub: "Till JAMB exam day", purpose: "premium_jamb_season", track: "JAMB", scope: "Full JAMB UTME access across all 4 subjects" },
+    const allPassOptions = [
+      { id: "jamb_season", label: "JAMB · Until Exam Day", price: 2500, suffix: "one-time", sub: "Access until JAMB exam day", purpose: "premium_jamb_season", track: "JAMB", scope: "Full JAMB UTME access across all 4 subjects until JAMB exam day" },
       { id: "jamb_monthly", label: "JAMB · Monthly", price: 1000, suffix: "/ 30 days", sub: "Flexible · No auto-debit", purpose: "premium_jamb_monthly", track: "JAMB", scope: "30 days full JAMB UTME access across all 4 subjects" },
       { id: "jupeb_monthly", label: "JUPEB · Monthly", price: 1000, suffix: "/ 30 days", sub: "All 11 subjects + Theory", purpose: "premium_jupeb_monthly", track: "JUPEB", scope: "Full JUPEB OBJ + AI-graded Written Theory access" },
-      { id: "dual_season", label: "Both · Till Exam", price: 3500, suffix: "one-time", sub: "JAMB + JUPEB combined", purpose: "premium_dual_season", track: "JUPEB", scope: "Full access to both JAMB UTME & JUPEB till exam day" },
+      { id: "dual_season", label: "Both · Until JAMB Exam Day", price: 3500, suffix: "one-time", sub: "JAMB + JUPEB access until JAMB exam day", purpose: "premium_dual_season", track: "JUPEB", scope: "Full access to both JAMB UTME & JUPEB until JAMB exam day" },
       { id: "dual_monthly", label: "Both · Monthly", price: 1500, suffix: "/ 30 days", sub: "JAMB + JUPEB · 30 days", purpose: "premium_dual_monthly", track: "JUPEB", scope: "30 days full access to both JAMB UTME & JUPEB" },
     ];
+    // Only show plans relevant to the student's configured exam track.
+    const passOptions = isDualPrep
+      ? allPassOptions.filter((option) => option.id.startsWith("dual_"))
+      : activeTrack === "JUPEB"
+      ? allPassOptions.filter((option) => option.id === "jupeb_monthly")
+      : allPassOptions.filter((option) => option.id.startsWith("jamb_"));
     const defaultOptId =
-      selectedPlan === "combo"
+      passOptions.some((option) => option.id === selectedPlan)
+        ? selectedPlan
+        : isDualPrep
         ? "dual_season"
-        : selectedPlan === "single"
-        ? (user?.examTrack === "JUPEB" ? "jupeb_monthly" : "jamb_season")
-        : selectedPlan;
+        : activeTrack === "JUPEB"
+        ? "jupeb_monthly"
+        : "jamb_season";
     const activeOpt = passOptions.find((o) => o.id === defaultOptId) || passOptions[0];
     const priceNaira = activeOpt.price;
     const activeKobo = priceNaira * 100;
@@ -1229,7 +1237,7 @@ export default function ProfileNewScreen({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr",
+              gridTemplateColumns: passOptions.length === 1 ? "1fr" : "1fr 1fr",
               gap: "8px",
               marginBottom: "14px",
             }}
@@ -1894,7 +1902,7 @@ export default function ProfileNewScreen({
               {user?.isPremium
                 ? "Manage your monthly student pass"
                 : isDualPrep
-                ? "₦3,500 till exam · or ₦1,500/mo Dual"
+                ? "₦3,500 until JAMB exam day · or ₦1,500/mo"
                 : "JAMB ₦2,500 · JUPEB ₦1,000/mo"}
             </div>
           </div>

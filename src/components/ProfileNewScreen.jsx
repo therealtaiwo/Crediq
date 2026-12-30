@@ -1237,7 +1237,7 @@ export default function ProfileNewScreen({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr",
+              gridTemplateColumns: passOptions.length === 1 ? "1fr" : "1fr 1fr",
               gap: "8px",
               marginBottom: "14px",
             }}

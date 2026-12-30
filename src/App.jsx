@@ -142,6 +142,8 @@ import {
 } from "./components/CrediQIcons";
 import HomeScreen from "./components/HomeScreen";
 import OnboardingFlowScreen, { WelcomeScreen } from "./components/OnboardingFlowScreen";
+import FirstSessionWowOverlay from "./components/FirstSessionWowOverlay";
+import FirstScoreRevealModal from "./components/FirstScoreRevealModal";
 import ContentRenderer, { InlineContent } from "./components/ContentRenderer";
 import { normalizeLearningText, renderLatexSafe } from "./services/contentParser";
 // After a deploy, a tab opened on the previous build still points at old hashed chunk
@@ -8735,6 +8737,20 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
     );
   }
 
+  // ── Auto-start loading shimmer (never flash legacy Choose Subject picker when launching a specific subject!) ──
+  if(!session && initialSubject){
+    return(
+      <div className="screen-enter" style={{minHeight:"100dvh",background:"radial-gradient(circle at 80% 18%, rgba(250,176,8,0.18), #042F2E 70%)",color:"#FFFDF8",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"24px",textAlign:"center",fontFamily:"'Onest',sans-serif"}}>
+        <div style={{width:116,height:116,marginBottom:14}}>
+          <QMascotImage pose="celebration" size={256} alt="Q preparing your session" style={{width:"100%",height:"100%",objectFit:"contain"}}/>
+        </div>
+        <div style={{fontSize:12,fontWeight:800,letterSpacing:"0.1em",color:"#FAB008",textTransform:"uppercase",marginBottom:8}}>GETTING YOUR QUESTIONS READY</div>
+        <div style={{fontSize:24,fontWeight:900,letterSpacing:"-0.02em",marginBottom:8}}>Opening {initialSubject}…</div>
+        <div style={{fontSize:14,color:"rgba(255,253,248,0.75)",maxWidth:300}}>Picking {questionCount||5} real past questions across key topics.</div>
+      </div>
+    );
+  }
+
   // ── Subject picker (before a session starts) ──
   if(!session){
     return(
@@ -15335,6 +15351,8 @@ export default function App() {
   const [startingQuickDiag,setStartingQuickDiag]=useState(false);
   const [tutorQuestionCount,setTutorQuestionCount]=useState(10);
   const [tutorOnboardingCheck,setTutorOnboardingCheck]=useState(false);
+  const [firstSessionWowSubject,setFirstSessionWowSubject]=useState(null);
+  const [firstScoreReveal,setFirstScoreReveal]=useState(null);
   const [justFinishedFirstCheck,setJustFinishedFirstCheck]=useState(false);
 
   const handleGuidedPracticeComplete=async(result)=>{
@@ -15389,8 +15407,8 @@ export default function App() {
       setTutorQuestionCount(10);
       setTutorSubject(null);
       setJustFinishedFirstCheck(true);
+      setFirstScoreReveal({ ...result, examTrack: activeTrack });
       setScreen("analytics");
-      show(`Starting Readiness Score unlocked (${result.correct}/${result.total} in ${result.subject})!`,"success");
     }
   };
 
@@ -15456,12 +15474,12 @@ export default function App() {
     }
     if(!wasSubjectEdit&&history.length===0){
       const firstSub=updatedUser?.subjects?.[0]||(updatedUser?.examTrack==="JAMB"?"Use of English":"Physics");
-      recordFunnelStepToSupabase("first_test_started",{learnerId:updatedUser?.isGuest?null:updatedUser?.uid,examTrack:updatedUser?.examTrack,metadata:{source:"onboarding_guided_5q",subject:firstSub}});
-      setTutorResume(null);
-      setTutorSubject(firstSub);
-      setTutorQuestionCount(5);
-      setTutorOnboardingCheck(true);
-      setScreen("tutor");
+      setScreen("dashboard");
+      let alreadySawWow=false;
+      try{alreadySawWow=localStorage.getItem("cq_first_wow_done")==="1";}catch{}
+      if(!alreadySawWow){
+        setFirstSessionWowSubject(firstSub);
+      }
     }else{
       setScreen("dashboard");
     }
@@ -16348,6 +16366,50 @@ export default function App() {
               onMarkAllServerNotificationsRead={markAllServerNotificationsRead}
               onOpenServerNotification={openServerNotification}
               onOpenNotifications={() => show("Q daily study reminders are active on this device.", "success")}
+            />
+          )}
+
+          {screen==="dashboard"&&user&&firstSessionWowSubject&&(
+            <FirstSessionWowOverlay
+              user={user}
+              subject={firstSessionWowSubject}
+              examTrack={user?.examTrack||"JAMB"}
+              onLaunchNow={(targetSub)=>{
+                try{localStorage.setItem("cq_first_wow_done","1");}catch{}
+                setFirstSessionWowSubject(null);
+                if(!Object.keys(QB).length&&user?.subjects)loadQuestions(user.subjects,user.examTrack);
+                recordFunnelStepToSupabase("first_test_started",{learnerId:user?.isGuest?null:user?.uid,examTrack:user?.examTrack,metadata:{source:"home_wow_countdown_5q",subject:targetSub}});
+                setTutorResume(null);
+                setTutorSubject(targetSub);
+                setTutorQuestionCount(5);
+                setTutorOnboardingCheck(true);
+                setScreen("tutor");
+              }}
+              onExploreHome={()=>{
+                try{localStorage.setItem("cq_first_wow_done","1");}catch{}
+                setFirstSessionWowSubject(null);
+              }}
+            />
+          )}
+
+          {firstScoreReveal&&user&&(
+            <FirstScoreRevealModal
+              result={firstScoreReveal}
+              examTrack={firstScoreReveal.examTrack||user?.examTrack||"JAMB"}
+              isGuest={isGuestAccount(user)}
+              onSaveScore={(scoreLabel)=>{
+                setFirstScoreReveal(null);
+                openAuthFlow("signup",`Create a free account to save your ${scoreLabel} Readiness Score and fix your weak topics.`);
+              }}
+              onFixWeakTopic={(sub,top)=>{
+                setFirstScoreReveal(null);
+                setStudyFocus({subject:sub,topic:top,autoOpen:true});
+                setScreen("notes");
+              }}
+              onViewProgress={()=>{
+                setFirstScoreReveal(null);
+                setScreen("analytics");
+              }}
             />
           )}
 

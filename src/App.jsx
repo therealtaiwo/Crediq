@@ -6762,7 +6762,10 @@ async function getAiTutorExplanation({user,question,questionId,studentAnswer,sty
   }catch{}
 
   const cap=user?.isPremium?AI_TUTOR_DAILY_CAP:AI_TUTOR_FREE_DAILY_CAP;
-  const remaining=await getAiTutorRemainingFromSupabase(user?.uid,Boolean(user?.isPremium),AI_TUTOR_FREE_DAILY_CAP,AI_TUTOR_DAILY_CAP);
+  const isGuestUid=!user?.uid||user?.isGuest||String(user.uid).startsWith("guest")||user.uid==="anon";
+  const remaining=isGuestUid
+    ? AI_TUTOR_FREE_DAILY_CAP
+    : await getAiTutorRemainingFromSupabase(user?.uid,Boolean(user?.isPremium),AI_TUTOR_FREE_DAILY_CAP,AI_TUTOR_DAILY_CAP);
   if(remaining<=0)return{blocked:"daily-cap-reached"};
   const isLastFreeUse=!user?.isPremium&&remaining===1;
 
@@ -6770,9 +6773,11 @@ async function getAiTutorExplanation({user,question,questionId,studentAnswer,sty
   const doFetch=async()=>{
     const {data:{session}}=await supabase.auth.getSession();
     const token=session?.access_token||"";
+    const headers={"Content-Type":"application/json"};
+    if(token)headers["Authorization"]=`Bearer ${token}`;
     return fetch("/api/ai-tutor",{
       method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},
+      headers,
       body:JSON.stringify({
         examTrack:question.examTrack||user?.examTrack||"JAMB",
         subject:question.subject,topic:question.topic,question:question.question,
@@ -7245,13 +7250,16 @@ function AiTutorButton({user,question,questionId,studentAnswer,onUpgrade,T,remai
           if(onUpgrade){onUpgrade("ai_tutor_stuck");}else{setState("paywall-tease");}
           return;
         }
-        // Server-side Supabase check so clearing localStorage cannot bypass the 3/day cap
-        const {data:usageRows}=await supabase.from("ai_tutor_usage").select("usage_count").eq("learner_id",uid).eq("usage_date",todayStr).limit(1);
-        const serverUsed=Number(usageRows?.[0]?.usage_count||0);
-        if(serverUsed>=3&&!usedIds.includes(qKey)){
-          setRemainingToday&&setRemainingToday(0);
-          if(onUpgrade){onUpgrade("ai_tutor_stuck");}else{setState("paywall-tease");}
-          return;
+        // Server-side Supabase check for signed-in users (skip for guest_preview to avoid UUID 400 error)
+        const isRealUuid=!user?.isGuest&&uid&&!String(uid).startsWith("guest")&&uid!=="anon";
+        if(isRealUuid){
+          const {data:usageRows}=await supabase.from("ai_tutor_usage").select("usage_count").eq("learner_id",uid).eq("usage_date",todayStr).limit(1);
+          const serverUsed=Number(usageRows?.[0]?.usage_count||0);
+          if(serverUsed>=3&&!usedIds.includes(qKey)){
+            setRemainingToday&&setRemainingToday(0);
+            if(onUpgrade){onUpgrade("ai_tutor_stuck");}else{setState("paywall-tease");}
+            return;
+          }
         }
       }catch{}
     }
@@ -7270,7 +7278,8 @@ function AiTutorButton({user,question,questionId,studentAnswer,onUpgrade,T,remai
           const isNewForDay=qKey&&!usedIds.includes(qKey);
           if(isNewForDay)usedIds.push(qKey);
           localStorage.setItem(quotaKey,JSON.stringify({date:todayStr,ids:usedIds}));
-          if(result.cached&&isNewForDay){
+          const isRealUuid=!user?.isGuest&&uid&&!String(uid).startsWith("guest")&&uid!=="anon";
+          if(result.cached&&isNewForDay&&isRealUuid){
             supabase.rpc("increment_ai_tutor_usage_v1",{p_usage_date:todayStr}).catch(()=>{});
           }
           if(setRemainingToday)setRemainingToday(Math.max(0,3-usedIds.length));

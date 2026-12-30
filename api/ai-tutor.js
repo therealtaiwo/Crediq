@@ -17,6 +17,10 @@ import { detectSuspiciousPrompt, reportSecurityEvent } from "./_lib/securityWatc
 const TEMP_inMemoryCounters = new Map();
 
 async function getSupabaseDailyAiUsage(learnerId, todayKey, userJwt) {
+  const memKey = `${learnerId}_${todayKey}`;
+  if (!userJwt || !learnerId || String(learnerId).startsWith("guest")) {
+    return TEMP_inMemoryCounters.get(memKey) || 0;
+  }
   try {
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/ai_tutor_usage?select=usage_count&learner_id=eq.${encodeURIComponent(
@@ -29,17 +33,18 @@ async function getSupabaseDailyAiUsage(learnerId, todayKey, userJwt) {
         },
       }
     );
-    if (!res.ok) return TEMP_inMemoryCounters.get(`${learnerId}_${todayKey}`) || 0;
+    if (!res.ok) return TEMP_inMemoryCounters.get(memKey) || 0;
     const rows = await res.json();
     return Number(rows?.[0]?.usage_count) || 0;
   } catch {
-    return TEMP_inMemoryCounters.get(`${learnerId}_${todayKey}`) || 0;
+    return TEMP_inMemoryCounters.get(memKey) || 0;
   }
 }
 
 async function incrementSupabaseDailyAiUsage(learnerId, todayKey, userJwt) {
   const memKey = `${learnerId}_${todayKey}`;
   TEMP_inMemoryCounters.set(memKey, (TEMP_inMemoryCounters.get(memKey) || 0) + 1);
+  if (!userJwt || !learnerId || String(learnerId).startsWith("guest")) return;
   await callSupabaseRpc("increment_ai_tutor_usage_v1", { p_usage_date: todayKey }, userJwt).catch(() => {});
 }
 // TEMP EMERGENCY PATCH block ends further down where it's used — see the
@@ -484,15 +489,20 @@ export default async function handler(req, res) {
 
   const body = req.body || {};
   const isNotesRequest = body.mode === "notes";
+  const isGuestExplain = !body.mode || body.mode === "explain";
 
   const { user: authUser, token, error: authErr } = await verifySupabaseBearerToken(req);
-  if ((authErr || !authUser?.id) && !isNotesRequest) {
+  if ((authErr || !authUser?.id) && !isNotesRequest && !isGuestExplain) {
     res.status(401).json({ error: "Invalid or expired session" });
     return;
   }
+  const clientIp = String(req.headers?.["x-forwarded-for"] || req.socket?.remoteAddress || "anon")
+    .split(",")[0]
+    .trim()
+    .slice(0, 64);
   const decoded = authUser?.id
     ? { uid: authUser.id, email: authUser.email || "" }
-    : { uid: "guest_preview", email: "" };
+    : { uid: `guest_ip_${clientIp}`, email: "" };
 
   let isPremium = false;
   if (authUser?.id && token) {

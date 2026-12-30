@@ -1065,7 +1065,7 @@ export default function ProfileNewScreen({
                 2. Monthly Student Pass
               </h3>
               <p style={{ fontSize: "13.5px", color: "#56645E", lineHeight: 1.48 }}>
-                CrediQ Pass (₦790/month single exam · ₦890/month JAMB + JUPEB dual) gives you 30 days of full access via Paystack with no automatic recurring debit.
+                CrediQ Pass (JAMB ₦2,500 till exam day or ₦1,000/mo · JUPEB ₦1,000/mo · Dual ₦3,500 till exam day or ₦1,500/mo) gives you full access via Paystack with zero automatic recurring debit.
               </p>
             </div>
 
@@ -1111,18 +1111,31 @@ export default function ProfileNewScreen({
     );
   }
 
-  // ── SUB-VIEW 4: CREDIQ PASS (Single Tier: ₦790 Single · ₦890 Dual + Free) ──
+  // ── SUB-VIEW 4: CREDIQ PASS (2027 Pricing: JAMB ₦2,500/₦1,000 · JUPEB ₦1,000 · Dual ₦3,500/₦1,500) ──
   if (subView === "pass") {
-    const priceNaira = selectedPlan === "combo" ? 890 : 790;
+    const passOptions = [
+      { id: "jamb_season", label: "JAMB · Till Exam", price: 2500, suffix: "one-time", sub: "Till JAMB exam day", purpose: "premium_jamb_season", track: "JAMB", scope: "Full JAMB UTME access across all 4 subjects" },
+      { id: "jamb_monthly", label: "JAMB · Monthly", price: 1000, suffix: "/ 30 days", sub: "Flexible · No auto-debit", purpose: "premium_jamb_monthly", track: "JAMB", scope: "30 days full JAMB UTME access across all 4 subjects" },
+      { id: "jupeb_monthly", label: "JUPEB · Monthly", price: 1000, suffix: "/ 30 days", sub: "All 11 subjects + Theory", purpose: "premium_jupeb_monthly", track: "JUPEB", scope: "Full JUPEB OBJ + AI-graded Written Theory access" },
+      { id: "dual_season", label: "Both · Till Exam", price: 3500, suffix: "one-time", sub: "JAMB + JUPEB combined", purpose: "premium_dual_season", track: "JUPEB", scope: "Full access to both JAMB UTME & JUPEB till exam day" },
+      { id: "dual_monthly", label: "Both · Monthly", price: 1500, suffix: "/ 30 days", sub: "JAMB + JUPEB · 30 days", purpose: "premium_dual_monthly", track: "JUPEB", scope: "30 days full access to both JAMB UTME & JUPEB" },
+    ];
+    const defaultOptId =
+      selectedPlan === "combo"
+        ? "dual_season"
+        : selectedPlan === "single"
+        ? (user?.examTrack === "JUPEB" ? "jupeb_monthly" : "jamb_season")
+        : selectedPlan;
+    const activeOpt = passOptions.find((o) => o.id === defaultOptId) || passOptions[0];
+    const priceNaira = activeOpt.price;
     const activeKobo = priceNaira * 100;
-    const activePurpose = selectedPlan === "combo" ? "premium_combo_monthly" : "premium_single_monthly";
-    const dailyCost = Math.round(priceNaira / 30);
+    const activePurpose = activeOpt.purpose;
 
     const passFeatures = [
-      selectedPlan === "combo" ? "Full access to both JAMB UTME & JUPEB" : "Full access to your chosen exam (JAMB or JUPEB)",
-      "Unlimited Q AI Breakdowns, Explain Simply & 24/7 Tutor Chat",
-      "Unlimited Study Chapters, Diagrams & Full Exam Mocks",
-      "Unlimited Weak-Topic Drills & JUPEB Theory Marking",
+      activeOpt.scope,
+      "Never get stuck on 'Wrong — Answer B' — Q explains every missed question simply",
+      "Short visual lessons & timed mocks — built for when textbooks feel too long",
+      "Unlimited weak-topic drills & JUPEB written theory marking",
     ];
 
     return (
@@ -1208,50 +1221,49 @@ export default function ProfileNewScreen({
                 margin: 0,
               }}
             >
-              30 days of full access to JAMB &amp; JUPEB study notes, Q explanations, and theory marking — with no automatic renewal.
+              Know your real score before exam day — full study notes, Q explanations, and theory marking with zero automatic renewal.
             </p>
           </div>
 
-          {/* Clean Exam Scope Toggle: Single Exam (₦790) vs Dual (₦890) */}
+          {/* 2027 Exam & Billing Selector */}
           <div
             style={{
               display: "grid",
               gridTemplateColumns: "1fr 1fr",
-              background: "#E8EFEA",
-              borderRadius: "14px",
-              padding: "4px",
+              gap: "8px",
               marginBottom: "14px",
             }}
           >
-            {[
-              { id: "single", label: "1 Exam · ₦790", sub: "JAMB or JUPEB" },
-              { id: "combo", label: "Dual · ₦890", sub: "JAMB + JUPEB" },
-            ].map((s) => {
-              const on = selectedPlan === s.id;
+            {passOptions.map((s) => {
+              const on = activeOpt.id === s.id;
               return (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setSelectedPlan(s.id)}
                   style={{
-                    border: "none",
-                    borderRadius: "11px",
-                    padding: "9px 10px",
+                    border: on ? "2px solid #0B4644" : "1px solid #D8E2DC",
+                    borderRadius: "14px",
+                    padding: "10px 10px",
                     cursor: "pointer",
-                    background: on ? "#FFFFFF" : "transparent",
-                    color: on ? "#0B4644" : "#56645E",
-                    boxShadow: on ? "0 2px 8px rgba(11,70,68,0.08)" : "none",
+                    background: on ? "#FFFDF2" : "#FFFFFF",
+                    color: "#0B4644",
+                    boxShadow: on ? "0 4px 12px rgba(11,70,68,0.10)" : "none",
                     fontFamily: "'Onest', sans-serif",
+                    textAlign: "left",
                   }}
                 >
-                  <div style={{ fontSize: "14px", fontWeight: 800 }}>{s.label}</div>
-                  <div style={{ fontSize: "11px", opacity: 0.8 }}>{s.sub}</div>
+                  <div style={{ fontSize: "12.5px", fontWeight: 800 }}>{s.label}</div>
+                  <div style={{ fontSize: "15px", fontWeight: 900, color: on ? "#16684A" : "#0B4644", marginTop: "2px" }}>
+                    ₦{s.price.toLocaleString()}
+                  </div>
+                  <div style={{ fontSize: "10.5px", color: "#56645E", marginTop: "1px" }}>{s.sub}</div>
                 </button>
               );
             })}
           </div>
 
-          {/* Single Unified Plan Card */}
+          {/* Active Plan Summary Card */}
           <div
             style={{
               background: "#FFFDF6",
@@ -1272,16 +1284,16 @@ export default function ProfileNewScreen({
                 marginBottom: "4px",
               }}
             >
-              CREDIQ PASS · {selectedPlan === "combo" ? "JAMB + JUPEB" : "SINGLE EXAM"}
+              CREDIQ PASS · {activeOpt.label.toUpperCase()}
             </div>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: "4px" }}>
               <span style={{ fontSize: "38px", fontWeight: 900, color: "#0B4644", letterSpacing: "-0.03em" }}>
-                ₦{priceNaira}
+                ₦{priceNaira.toLocaleString()}
               </span>
-              <span style={{ fontSize: "14px", color: "#56645E", fontWeight: 700 }}>/ month</span>
+              <span style={{ fontSize: "14px", color: "#56645E", fontWeight: 700 }}>{activeOpt.suffix}</span>
             </div>
             <div style={{ fontSize: "12.5px", color: "#16684A", marginTop: "4px", fontWeight: 700 }}>
-              Only ₦{dailyCost}/day · 30 days full access · No auto-debit
+              {activeOpt.sub} · Zero auto-debit
             </div>
           </div>
 
@@ -1341,6 +1353,7 @@ export default function ProfileNewScreen({
                 onUpgradePremium({
                   amountKobo: activeKobo,
                   purpose: activePurpose,
+                  examTrack: activeOpt.track,
                 });
               }
             }}
@@ -1363,14 +1376,14 @@ export default function ProfileNewScreen({
           >
             <span>
               {isGuest
-                ? `Sign in to continue (₦${priceNaira}/mo)`
-                : `Pay ₦${priceNaira} via Paystack`}
+                ? `Sign in to continue (₦${priceNaira.toLocaleString()})`
+                : `Unlock Now · ₦${priceNaira.toLocaleString()}`}
             </span>
             <ArrowRightBoldIcon size={19} />
           </button>
 
           <div style={{ textAlign: "center", fontSize: "11.5px", color: "#64748B", marginBottom: "12px" }}>
-            Instant access · Non-refundable · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#16684A", fontWeight: 700 }}>Terms</a>
+            Instant unlock · OPay, PalmPay, cards &amp; bank transfer · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#16684A", fontWeight: 700 }}>Terms</a>
           </div>
 
           {pendingPaystackRef && onManualVerifyPayment && (
@@ -1881,8 +1894,8 @@ export default function ProfileNewScreen({
               {user?.isPremium
                 ? "Manage your monthly student pass"
                 : isDualPrep
-                ? "₦890/mo Dual (JAMB + JUPEB) · No auto-debit"
-                : "₦790/mo single exam · ₦890/mo dual"}
+                ? "₦3,500 till exam · or ₦1,500/mo Dual"
+                : "JAMB ₦2,500 · JUPEB ₦1,000/mo"}
             </div>
           </div>
 

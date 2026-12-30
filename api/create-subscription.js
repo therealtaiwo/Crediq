@@ -7,12 +7,12 @@ import { verifySupabaseBearerToken } from "./_lib/supabaseAdmin.js";
 import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 
 const VALID_PLANS = {
-  // Current 2027 pricing (Exam-day passes + monthly options)
+  // Current 2027 pricing (Exam-day passes + monthly options — zero auto-debit)
   premium_jamb_season: { amountKobo: 250000, isCombo: false, oneTime: true, defaultTrack: "JAMB" },
-  premium_jamb_monthly: { amountKobo: 100000, isCombo: false, oneTime: false, defaultTrack: "JAMB" },
-  premium_jupeb_monthly: { amountKobo: 100000, isCombo: false, oneTime: false, defaultTrack: "JUPEB" },
+  premium_jamb_monthly: { amountKobo: 100000, isCombo: false, oneTime: true, defaultTrack: "JAMB" },
+  premium_jupeb_monthly: { amountKobo: 100000, isCombo: false, oneTime: true, defaultTrack: "JUPEB" },
   premium_dual_season: { amountKobo: 350000, isCombo: true, oneTime: true, defaultTrack: "JUPEB" },
-  premium_dual_monthly: { amountKobo: 150000, isCombo: true, oneTime: false, defaultTrack: "JUPEB" },
+  premium_dual_monthly: { amountKobo: 150000, isCombo: true, oneTime: true, defaultTrack: "JUPEB" },
   // Legacy plans kept for backward compatibility
   premium_standard_single: { amountKobo: 70100, isCombo: false, oneTime: false },
   premium_standard_combo: { amountKobo: 90400, isCombo: true, oneTime: false },

@@ -3040,9 +3040,20 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
   const amountKobo = activeTier.amountKobo;
   const purpose = activeTier.purpose;
 
+  const topWeakTopic = (() => {
+    const wt = user?.weakTopics;
+    if (Array.isArray(wt) && wt.length > 0) {
+      const first = wt[0];
+      return typeof first === "string" ? first : (first?.topic || first?.name || "");
+    }
+    return "";
+  })();
+
   const features = [
     trackPlan.scopeLine,
-    "Never get stuck on 'Wrong — Answer B' — Q explains every missed question simply",
+    topWeakTopic
+      ? `Fix "${topWeakTopic}" & every other weak topic with unlimited Q walkthroughs`
+      : "Never get stuck on 'Wrong — Answer B' — Q explains every missed question simply",
     "Short visual lessons & timed mocks — built for when textbooks feel too long",
     "Unlimited weak-topic drills & JUPEB written theory marking",
   ];
@@ -3069,7 +3080,11 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
             {isStuck ? "DAILY FREE LIMIT REACHED" : "CREDIQ PASS"}
           </div>
           <div style={{fontFamily:"'Onest',sans-serif",fontSize:22,fontWeight:800,color:"#FFFFFF",lineHeight:1.16,letterSpacing:"-0.02em",marginBottom:12}}>
-            {isStuck ? "Don't stop while it's clicking." : "Know your real score before exam day."}
+            {topWeakTopic
+              ? `Fix "${topWeakTopic}" before exam day.`
+              : isStuck
+              ? "Don't stop while it's clicking."
+              : "Know your real score before exam day."}
           </div>
 
           {/* Exam Track Selector */}

@@ -48,6 +48,13 @@ export default function FirstScoreRevealModal({
   const scoreText = isJupeb ? `${displayScore} / 16` : `${displayScore} / 400`;
   const finalScoreLabel = isJupeb ? `${targetScore}/16` : `${targetScore}/400`;
 
+  const handleShareWhatsApp = () => {
+    const shareMsg = isJupeb
+      ? `Just checked my real JUPEB readiness score on CrediQ — starting at ${finalScoreLabel} pts (${correct}/${total} in ${subject}). Check yours free in Chrome: https://crediq.com.ng/?ref=WA_SCORE_SHARE`
+      : `Just checked my real JAMB 2027 readiness score on CrediQ — starting at ${finalScoreLabel} (${correct}/${total} in ${subject}). Check yours free in Chrome: https://crediq.com.ng/?ref=WA_SCORE_SHARE`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareMsg)}`, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -286,6 +293,25 @@ export default function FirstScoreRevealModal({
             </button>
           </>
         )}
+        <button
+          type="button"
+          onClick={handleShareWhatsApp}
+          style={{
+            width: "100%",
+            height: 44,
+            borderRadius: 14,
+            border: "1px solid rgba(255,253,248,0.22)",
+            background: "rgba(255,253,248,0.08)",
+            color: "#FFFDF8",
+            fontFamily: "'Onest', sans-serif",
+            fontSize: 13.5,
+            fontWeight: 700,
+            cursor: "pointer",
+            marginTop: 8,
+          }}
+        >
+          Share My {finalScoreLabel} Score on WhatsApp ↗
+        </button>
       </motion.div>
     </motion.div>
   );

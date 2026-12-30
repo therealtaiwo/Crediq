@@ -414,6 +414,130 @@
       "destination": "/unilorin-medicine-cutoff-2027.html"
     },
     {
+      "source": "/2027-university-cutoff-marks",
+      "destination": "/2027-university-cutoff-marks.html"
+    },
+    {
+      "source": "/unilag-nursing-cutoff-2027",
+      "destination": "/unilag-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/unilag-pharmacy-cutoff-2027",
+      "destination": "/unilag-pharmacy-cutoff-2027.html"
+    },
+    {
+      "source": "/unilag-accounting-cutoff-2027",
+      "destination": "/unilag-accounting-cutoff-2027.html"
+    },
+    {
+      "source": "/unilag-mass-communication-cutoff-2027",
+      "destination": "/unilag-mass-communication-cutoff-2027.html"
+    },
+    {
+      "source": "/ui-nursing-cutoff-2027",
+      "destination": "/ui-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/ui-pharmacy-cutoff-2027",
+      "destination": "/ui-pharmacy-cutoff-2027.html"
+    },
+    {
+      "source": "/ui-computer-science-cutoff-2027",
+      "destination": "/ui-computer-science-cutoff-2027.html"
+    },
+    {
+      "source": "/ui-economics-cutoff-2027",
+      "destination": "/ui-economics-cutoff-2027.html"
+    },
+    {
+      "source": "/oau-nursing-cutoff-2027",
+      "destination": "/oau-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/oau-pharmacy-cutoff-2027",
+      "destination": "/oau-pharmacy-cutoff-2027.html"
+    },
+    {
+      "source": "/oau-computer-science-cutoff-2027",
+      "destination": "/oau-computer-science-cutoff-2027.html"
+    },
+    {
+      "source": "/unn-nursing-cutoff-2027",
+      "destination": "/unn-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/unn-pharmacy-cutoff-2027",
+      "destination": "/unn-pharmacy-cutoff-2027.html"
+    },
+    {
+      "source": "/unn-law-cutoff-2027",
+      "destination": "/unn-law-cutoff-2027.html"
+    },
+    {
+      "source": "/uniben-medicine-cutoff-2027",
+      "destination": "/uniben-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/uniben-pharmacy-cutoff-2027",
+      "destination": "/uniben-pharmacy-cutoff-2027.html"
+    },
+    {
+      "source": "/uniben-law-cutoff-2027",
+      "destination": "/uniben-law-cutoff-2027.html"
+    },
+    {
+      "source": "/unilorin-nursing-cutoff-2027",
+      "destination": "/unilorin-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/unilorin-law-cutoff-2027",
+      "destination": "/unilorin-law-cutoff-2027.html"
+    },
+    {
+      "source": "/unilorin-computer-science-cutoff-2027",
+      "destination": "/unilorin-computer-science-cutoff-2027.html"
+    },
+    {
+      "source": "/abu-zaria-medicine-cutoff-2027",
+      "destination": "/abu-zaria-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/abu-zaria-law-cutoff-2027",
+      "destination": "/abu-zaria-law-cutoff-2027.html"
+    },
+    {
+      "source": "/lasu-medicine-cutoff-2027",
+      "destination": "/lasu-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/lasu-law-cutoff-2027",
+      "destination": "/lasu-law-cutoff-2027.html"
+    },
+    {
+      "source": "/lasu-mass-communication-cutoff-2027",
+      "destination": "/lasu-mass-communication-cutoff-2027.html"
+    },
+    {
+      "source": "/futa-computer-science-cutoff-2027",
+      "destination": "/futa-computer-science-cutoff-2027.html"
+    },
+    {
+      "source": "/futa-mechanical-engineering-cutoff-2027",
+      "destination": "/futa-mechanical-engineering-cutoff-2027.html"
+    },
+    {
+      "source": "/uniport-medicine-cutoff-2027",
+      "destination": "/uniport-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/funaab-biochemistry-cutoff-2027",
+      "destination": "/funaab-biochemistry-cutoff-2027.html"
+    },
+    {
+      "source": "/oou-medicine-cutoff-2027",
+      "destination": "/oou-medicine-cutoff-2027.html"
+    },
+    {
       "source": "/((?!api/|assets/|\\.well-known/|.*\\..*).*)",
       "destination": "/index.html"
     }

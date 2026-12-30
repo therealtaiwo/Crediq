@@ -3040,9 +3040,9 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
 
   const features = [
     trackPlan.scopeLine,
-    "Unlimited Q AI Breakdowns, Explain Simply & 24/7 Tutor Chat",
-    "Unlimited Study Chapters, Diagrams & Full Exam Mocks",
-    "Unlimited Weak-Topic Drills & JUPEB Theory Marking",
+    "Never get stuck on 'Wrong — Answer B' — Q explains every missed question simply",
+    "Short visual lessons & timed mocks — built for when textbooks feel too long",
+    "Unlimited weak-topic drills & JUPEB written theory marking",
   ];
 
   return (
@@ -3066,8 +3066,8 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
           <div style={{fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.07em",textTransform:"uppercase",marginBottom:6}}>
             {isStuck ? "DAILY FREE LIMIT REACHED" : "CREDIQ PASS"}
           </div>
-          <div style={{fontFamily:"'Onest',sans-serif",fontSize:23,fontWeight:800,color:"#FFFFFF",lineHeight:1.14,letterSpacing:"-0.02em",marginBottom:12}}>
-            {isStuck ? "Keep your study momentum." : "Unlock everything on CrediQ."}
+          <div style={{fontFamily:"'Onest',sans-serif",fontSize:22,fontWeight:800,color:"#FFFFFF",lineHeight:1.16,letterSpacing:"-0.02em",marginBottom:12}}>
+            {isStuck ? "Don't stop while it's clicking." : "Know your real score before exam day."}
           </div>
 
           {/* Exam Track Selector */}
@@ -3140,6 +3140,10 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
           ))}
         </div>
 
+        <div style={{background:"#F4FAF6",border:"1px solid #D6E7DC",borderRadius:14,padding:"10px 13px",marginBottom:12,fontSize:12,color:"#264642",lineHeight:1.45}}>
+          <strong>Honest note:</strong> CrediQ needs small data (it doesn&apos;t work offline) because Q actually reads your answers and explains every mistake live — zero auto-debit.
+        </div>
+
         <button
           type="button"
           className="cq-nbs-cta"
@@ -3149,12 +3153,12 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
           }}
           style={{marginBottom:8}}
         >
-          <span>Pay ₦{priceNaira.toLocaleString()} via Paystack</span>
+          <span>Unlock Now · ₦{priceNaira.toLocaleString()}</span>
           <span>→</span>
         </button>
 
         <div style={{textAlign:"center",fontSize:11.5,color:"#64748B",marginBottom:8}}>
-          Instant access · Non-refundable · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{color:"#16684A",fontWeight:700}}>Terms</a>
+          Instant unlock · OPay, PalmPay, cards &amp; bank transfer · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{color:"#16684A",fontWeight:700}}>Terms</a>
         </div>
 
         {onRestore&&(

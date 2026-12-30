@@ -238,9 +238,9 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
             marginBottom: "14px",
           }}
         >
-          Study, take tests,
+          Know your real score
           <br />
-          watch your score grow<span className="cq-gold-dot">.</span>
+          before exam day<span className="cq-gold-dot">.</span>
         </motion.h1>
 
         {/* Subheadline */}
@@ -249,15 +249,15 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
           style={{
-            fontSize: "16px",
+            fontSize: "15.5px",
             fontWeight: 400,
             color: "#56645E",
             lineHeight: 1.5,
-            maxWidth: "320px",
-            marginBottom: "34px",
+            maxWidth: "335px",
+            marginBottom: "30px",
           }}
         >
-          Build your projected JAMB (/400) or JUPEB (/16) score as you fix weak topics.
+          No more staring at &ldquo;Wrong &mdash; Answer B.&rdquo; Q explains every mistake simply, grades JUPEB theory, and grows your real JAMB (/400) &amp; JUPEB (/16) score.
         </motion.p>
 
         {/* Primary Continue Stadium Pill CTA */}
@@ -266,10 +266,13 @@ export function WelcomeScreen({ onContinue, onSignIn, showSignIn = true }) {
             type="button"
             className="cq-pill-cta"
             onClick={onContinue}
-            style={{ height: "58px", fontSize: "17.5px" }}
+            style={{ height: "58px", fontSize: "17px" }}
           >
-            Get started
+            Start free &mdash; no ₦1 needed
           </button>
+          <div style={{ fontSize: "12px", color: "#6B7C76", marginTop: "10px", fontWeight: 500 }}>
+            Try real lessons &amp; 5-question drills free in Chrome
+          </div>
 
           {showSignIn && onSignIn && (
             <button

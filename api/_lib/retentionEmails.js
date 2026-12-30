@@ -150,54 +150,55 @@ function buildEmailContent(type, ctx) {
     const ctaUrl = `${APP_ORIGIN}/?ref=EMAIL_D2_ACTIVE`;
     const paragraphs = [
       `${escapeHtml(firstName)},`,
-      `You started with <strong>${escapeHtml(lastSubject)}</strong> yesterday — good.`,
-      `Here's the honest problem though: <strong>${escapeHtml(nextSubject)}</strong> is still sitting at 0 on your ${exam} Readiness Score, and one weak subject is usually what drags a 290 JAMB candidate down to 220 (or drops a JUPEB candidate from 13 pts to 9).`,
-      `Take 5 real ${escapeHtml(nextSubject)} past questions right now — Q will explain any one you miss step by step so you see where you actually stand.`,
+      `You started with <strong>${escapeHtml(lastSubject)}</strong> yesterday — nice work.`,
+      `Here's the honest problem though: <strong>${escapeHtml(nextSubject)}</strong> is still sitting at 0 on your ${exam} Readiness Score. And you know how it goes — one weak subject is usually what pulls a 290 JAMB candidate down to 215 (or drops a JUPEB candidate from 14 pts to 9).`,
+      `You don't need to sit for 3 hours straight. Open Chrome, answer <strong>5 quick ${escapeHtml(nextSubject)} questions</strong> (free — no ₦1 needed), and if you miss any one, Q explains why right there instead of just flashing "Wrong — Answer B."`,
     ];
     return {
       subject,
-      ctaLabel: `Test My ${nextSubject} Now →`,
+      ctaLabel: `Do 5 ${nextSubject} Questions (2 Mins)`,
       ctaUrl,
-      html: buildMinimalHtml({ paragraphs, ctaLabel: `Test My ${nextSubject} Now →`, ctaUrl, unsubUrl }),
-      text: `${firstName},\n\nYou started with ${lastSubject} yesterday — good.\n\nHere's the honest problem though: ${nextSubject} is still sitting at 0 on your ${exam} Readiness Score, and one weak subject is usually what drags a 290 JAMB candidate down to 220 (or drops a JUPEB candidate from 13 pts to 9).\n\nTake 5 real ${nextSubject} past questions right now — Q will explain any one you miss step by step:\n${ctaUrl}\n\nUnsubscribe: ${unsubUrl}`,
+      html: buildMinimalHtml({ paragraphs, ctaLabel: `Do 5 ${nextSubject} Questions (2 Mins)`, ctaUrl, unsubUrl }),
+      text: `${firstName},\n\nYou started with ${lastSubject} yesterday — nice work.\n\nHere's the honest problem though: ${nextSubject} is still sitting at 0 on your ${exam} Readiness Score. One weak subject is usually what pulls a 290 JAMB candidate down to 215 (or drops a JUPEB candidate from 14 pts to 9).\n\nYou don't need to sit for 3 hours straight. Open Chrome, answer 5 quick ${nextSubject} questions (free), and Q will explain any one you miss:\n${ctaUrl}\n\nUnsubscribe: ${unsubUrl}`,
     };
   }
 
   if (type === "day2_idle") {
-    const subject = `${firstName}, do you know what you'd score in ${exam} today?`;
+    const subject = `${firstName}, honest question about your ${exam}`;
     const ctaUrl = `${APP_ORIGIN}/?ref=EMAIL_D2_IDLE`;
     const paragraphs = [
       `${escapeHtml(firstName)},`,
-      `Most ${exam} candidates read for months without ever finding out which topics are quietly costing them marks — until the result comes out.`,
-      `Your <strong>${escapeHtml(nextSubject)}</strong> past questions are already set up on CrediQ. You don't need to sit a long exam: answer <strong>5 real past questions</strong> in 2 minutes, see what you'd actually score right now, and let Q explain any one you miss.`,
+      `Ever opened your textbook to read, and 10 minutes later you're tired, confused, or already back on your phone?`,
+      `You're not dull. Most past-question apps just show "Wrong — Answer B" and move on, so reading feels frustrating. We built CrediQ for students who want short visual lessons and <strong>5 quick questions at a time</strong> where Q actually explains why you missed a question.`,
+      `Your <strong>${escapeHtml(nextSubject)}</strong> questions are already waiting for you (free — don't pay ₦1 until you see it click for your own brain).`,
     ];
     return {
       subject,
-      ctaLabel: `Check My Real ${exam} Level (2 Mins) →`,
+      ctaLabel: `Try 5 ${nextSubject} Questions Free`,
       ctaUrl,
-      html: buildMinimalHtml({ paragraphs, ctaLabel: `Check My Real ${exam} Level (2 Mins) →`, ctaUrl, unsubUrl }),
-      text: `${firstName},\n\nMost ${exam} candidates read for months without ever finding out which topics are quietly costing them marks — until the result comes out.\n\nYour ${nextSubject} past questions are already set up on CrediQ. Answer 5 real past questions in 2 minutes, see what you'd actually score right now, and let Q explain any one you miss:\n${ctaUrl}\n\nUnsubscribe: ${unsubUrl}`,
+      html: buildMinimalHtml({ paragraphs, ctaLabel: `Try 5 ${nextSubject} Questions Free`, ctaUrl, unsubUrl }),
+      text: `${firstName},\n\nEver opened your textbook to read, and 10 minutes later you're tired, confused, or already back on your phone?\n\nYou're not dull. Most past-question apps just show "Wrong — Answer B" and move on. We built CrediQ for short visual lessons and 5 quick questions at a time where Q explains why.\n\nYour ${nextSubject} questions are waiting free:\n${ctaUrl}\n\nUnsubscribe: ${unsubUrl}`,
     };
   }
 
   if (type === "day4_reality") {
     const subject = uniCourse
       ? `${daysLeft} days to ${exam} — ${uniCourse} won't wait, ${firstName}`
-      : `${daysLeft} days to ${exam} — don't leave ${nextSubject} till last minute`;
+      : `${daysLeft} days to ${exam} — don't find out your weak topic on result day`;
     const ctaUrl = `${APP_ORIGIN}/?ref=EMAIL_D4_REALITY`;
     const paragraphs = [
       `${escapeHtml(firstName)},`,
       `<strong>${daysLeft} days left to ${exam}.</strong>`,
-      `The difference between 215 and 290 in JAMB (or 9 pts and 14 pts in JUPEB) is rarely intelligence — it's who actually caught their weak topics early instead of cramming two weeks before the exam hall.`,
-      `You haven't touched <strong>${escapeHtml(nextSubject)}</strong> on CrediQ in 4 days. Give it <strong>5 real past questions tonight</strong> (2 minutes), let Q break down any one you miss, and watch your Readiness Score move.`,
+      `Most people who score 195 in JAMB or 9 points in JUPEB aren't dull — they just didn't know which exact topic was dragging their grade down until the result came out.`,
+      `You haven't touched <strong>${escapeHtml(nextSubject)}</strong> in 4 days. Give it just <strong>5 quick questions tonight</strong> (takes 2 minutes in Chrome, free), see your real level, and fix what's weak before it's too late.`,
     ];
-    const psLine = "P.S. If anything on CrediQ gave you trouble, just reply to this email — Taiwo reads every reply.";
+    const psLine = "P.S. Honest note: CrediQ needs small data because Q explains every mistake live. If anything gave you trouble, reply here — Taiwo reads every reply.";
     return {
       subject,
-      ctaLabel: `Do 5 ${nextSubject} Questions Tonight →`,
+      ctaLabel: `Check My ${nextSubject} Level Tonight`,
       ctaUrl,
-      html: buildMinimalHtml({ paragraphs, ctaLabel: `Do 5 ${nextSubject} Questions Tonight →`, ctaUrl, psLine, unsubUrl }),
-      text: `${firstName},\n\n${daysLeft} days left to ${exam}.\n\nThe difference between 215 and 290 in JAMB (or 9 pts and 14 pts in JUPEB) is rarely intelligence — it's who actually caught their weak topics early instead of cramming two weeks before the exam hall.\n\nYou haven't touched ${nextSubject} on CrediQ in 4 days. Give it 5 real past questions tonight (2 minutes), let Q break down any one you miss:\n${ctaUrl}\n\n${psLine}\n\nUnsubscribe: ${unsubUrl}`,
+      html: buildMinimalHtml({ paragraphs, ctaLabel: `Check My ${nextSubject} Level Tonight`, ctaUrl, psLine, unsubUrl }),
+      text: `${firstName},\n\n${daysLeft} days left to ${exam}.\n\nMost people who score 195 in JAMB or 9 points in JUPEB aren't dull — they just didn't know which exact topic was dragging their grade down until the result came out.\n\nGive ${nextSubject} just 5 quick questions tonight (2 mins, free):\n${ctaUrl}\n\n${psLine}\n\nUnsubscribe: ${unsubUrl}`,
     };
   }
 

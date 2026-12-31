@@ -165,12 +165,48 @@
     /* Reveal Suspense & Score Animations */
     @keyframes cqPop { 0% { transform: scale(0.86); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
     @keyframes cqPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes cqStamp {
+      0% { transform: scale(0.6); opacity: 0.2; }
+      65% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
     @keyframes cqFall {
       0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
       100% { transform: translateY(210px) rotate(360deg); opacity: 0; }
     }
     .pop-in { animation: cqPop 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
     .pulse-q { animation: cqPulse 1.1s ease-in-out infinite; }
+    .mark-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 14px; }
+    .mark-pill {
+      flex: 1 1 54px; min-width: 54px; height: 46px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      font-size: 13.5px; font-weight: 900; letter-spacing: 0.01em;
+      border: 1.5px solid rgba(255, 252, 243, 0.16);
+      background: rgba(255, 252, 243, 0.06);
+      color: rgba(255, 252, 243, 0.45);
+      transition: all 200ms ease;
+    }
+    .mark-pill.checking {
+      border-color: #FAB008; background: rgba(250, 176, 8, 0.16); color: #FAB008;
+      box-shadow: 0 0 0 3px rgba(250, 176, 8, 0.18);
+    }
+    .mark-pill.ok {
+      border-color: #6EE7B7; background: rgba(22, 163, 110, 0.28); color: #A7F3D0;
+      animation: cqStamp 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .mark-pill.bad {
+      border-color: #FCA5A5; background: rgba(239, 68, 68, 0.24); color: #FECACA;
+      animation: cqStamp 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .mark-bar-track {
+      height: 8px; border-radius: 999px; background: rgba(255, 252, 243, 0.14);
+      overflow: hidden; margin-bottom: 12px;
+    }
+    .mark-bar-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #FAB008, #34D399);
+      transition: width 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
     .confetti-dot {
       position: absolute; top: 0; width: 8px; height: 8px; border-radius: 2px;
       pointer-events: none; animation: cqFall 1.6s ease-out forwards;
@@ -231,6 +267,9 @@
         joining: false,
         submitting: false,
         revealing: false,
+        revealStep: 0,
+        revealReview: [],
+        revealData: null,
         hasAnimatedScore: false,
         bragBusy: false,
         bragStatus: "",
@@ -385,10 +424,13 @@
         if (state.submitting) return;
         state.submitting = true;
         state.revealing = true;
+        state.revealStep = 0;
+        state.revealReview = [];
+        state.revealData = null;
         if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
         var elapsed = state.quizStartedAt ? Math.max(1, Math.round((Date.now() - state.quizStartedAt) / 1000)) : 60;
         render();
-        var startedAt = Date.now();
+
         fetch("/api/challenges", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -401,13 +443,50 @@
           })
         })
           .then(function () {
-            var wait = Math.max(0, 1050 - (Date.now() - startedAt));
-            setTimeout(function () {
-              state.submitting = false;
+            var url = "/api/challenges?code=" + encodeURIComponent(code) +
+              (state.pToken ? "&participantToken=" + encodeURIComponent(state.pToken) : "");
+            return fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); });
+          })
+          .then(function (gradedData) {
+            state.submitting = false;
+            var revList = (gradedData && Array.isArray(gradedData.myReview)) ? gradedData.myReview : [];
+            state.revealData = gradedData;
+            state.revealReview = revList;
+
+            if (revList.length === 0) {
               state.revealing = false;
               state.hasAnimatedScore = false;
-              fetchState(false);
-            }, wait);
+              if (gradedData && gradedData.challenge) state.data = gradedData;
+              render();
+              return;
+            }
+
+            // Real question-by-question marking sequence (~440ms per question + 750ms final pause)
+            var stepDelay = revList.length > 6 ? 310 : 460;
+            var idx = 0;
+            function nextStep() {
+              idx += 1;
+              state.revealStep = idx;
+              render();
+              if (idx < revList.length) {
+                setTimeout(nextStep, stepDelay);
+              } else {
+                setTimeout(function () {
+                  state.revealing = false;
+                  state.hasAnimatedScore = false;
+                  if (gradedData && gradedData.challenge) {
+                    state.data = gradedData;
+                    var firstMissed = -1;
+                    for (var k = 0; k < revList.length; k++) {
+                      if (!revList[k].isCorrect) { firstMissed = k; break; }
+                    }
+                    state.activeReviewIdx = firstMissed >= 0 ? firstMissed : 0;
+                  }
+                  render();
+                }, 800);
+              }
+            }
+            setTimeout(nextStep, 380);
           })
           .catch(function () {
             state.submitting = false;
@@ -806,14 +885,57 @@
         var me = state.data.myParticipant;
         var qs = state.data.questions || [];
 
-        // 0. SUSPENSEFUL REVEAL BEAT (1.1s WOW transition)
+        // 0. LIVE QUESTION-BY-QUESTION MARKING SEQUENCE (Signature CrediQ Card + Q Perch!)
         if (state.revealing) {
+          var totalQ = (state.revealReview.length > 0 ? state.revealReview.length : qs.length) || ch.questionCount || 5;
+          var doneQ = Math.min(state.revealStep, totalQ);
+          var runningCorrect = 0;
+          for (var mc = 0; mc < doneQ; mc++) {
+            if (state.revealReview[mc] && state.revealReview[mc].isCorrect) runningCorrect += 1;
+          }
+          var markPct = Math.round((doneQ / Math.max(1, totalQ)) * 100);
+          var allDone = doneQ >= totalQ && state.revealReview.length > 0;
+          var lastItem = doneQ > 0 ? state.revealReview[doneQ - 1] : null;
+          var qBubbleTop = allDone
+            ? "All " + totalQ + " marked!"
+            : (doneQ === 0 ? "Checking your sheet…" : ("Question " + doneQ + " of " + totalQ));
+          var qBubbleBot = allDone
+            ? "Opening your rank now…"
+            : (lastItem ? (lastItem.isCorrect ? "Nice — got Q" + doneQ + " right!" : "Q" + doneQ + " slipped — I'll explain it.") : "Marking against official key…");
+
+          var markPills = "";
+          for (var mp = 0; mp < totalQ; mp++) {
+            var pCls = "mark-pill";
+            var pTxt = "Q" + (mp + 1);
+            if (mp < doneQ && state.revealReview[mp]) {
+              var okM = Boolean(state.revealReview[mp].isCorrect);
+              pCls += okM ? " ok" : " bad";
+              pTxt += okM ? " ✓" : " ✗";
+            } else if (mp === doneQ) {
+              pCls += " checking";
+              pTxt += " ·";
+            }
+            markPills += '<div class="' + pCls + '">' + pTxt + '</div>';
+          }
+
           app.innerHTML =
-            '<div class="card pop-in" style="text-align:center;padding:42px 22px;background:#0B4644;color:#FFFCF3;">' +
-              '<img class="pulse-q" src="/images/q/384/q-attentive.webp" alt="Q marking" style="width:118px;height:118px;object-fit:contain;margin:0 auto 14px;display:block;" />' +
-              '<div class="eyebrow" style="margin-bottom:8px;">MARKING YOUR ANSWERS</div>' +
-              '<h2 style="margin:0 0 8px;font-size:22px;font-weight:900;">Checking your score &amp; rank…</h2>' +
-              '<p style="margin:0;font-size:13.5px;color:rgba(255,252,243,0.78);">Q is also preparing explanations for any question you missed.</p>' +
+            '<div class="perch pop-in">' +
+              '<div class="bubble"><div>' + esc(qBubbleTop) + '</div><strong>' + esc(qBubbleBot) + '</strong></div>' +
+              '<div class="q-crop"><img src="/images/q/384/' + (allDone ? 'q-celebration.webp' : 'q-attentive.webp') + '" alt="Q marking" /></div>' +
+            '</div>' +
+            '<div class="hero pop-in">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;">' +
+                '<div class="eyebrow" style="margin:0;">' + (allDone ? 'RANKING LEADERBOARD' : 'MARKING YOUR ANSWERS') + '</div>' +
+                '<span style="font-size:13px;font-weight:900;color:#FAB008;">' + runningCorrect + ' / ' + totalQ + '</span>' +
+              '</div>' +
+              '<h1 style="margin-bottom:10px;">' + (allDone ? 'Score locked in!' : ('Checking Q' + Math.min(totalQ, doneQ + 1) + ' of ' + totalQ + '…')) + '</h1>' +
+              '<div class="mark-bar-track"><div class="mark-bar-fill" style="width:' + Math.max(8, markPct) + '%;"></div></div>' +
+              '<div class="mark-grid">' + markPills + '</div>' +
+              '<p style="font-size:12.5px;color:rgba(255,252,243,0.78);">' +
+                (allDone
+                  ? 'Preparing Q\'s free breakdown & updating the group leaderboard…'
+                  : 'Verifying every answer against CrediQ\'s ' + esc(ch.examTrack) + ' ' + esc(ch.subject) + ' key…') +
+              '</p>' +
             '</div>';
           return;
         }

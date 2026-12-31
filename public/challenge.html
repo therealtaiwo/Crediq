@@ -186,9 +186,50 @@
       transition: all 140ms ease;
     }
     .q-dot.ans { background: #0B4644; border-color: #0B4644; color: #FAB008; }
+    .q-dot.flag { border-color: #FAB008; background: #FFF8DC; color: #92400E; }
     .q-dot.cur { border-color: #FAB008; box-shadow: 0 0 0 2px rgba(250, 176, 8, 0.35); color: #0B4644; background: #FFFDF0; }
     .q-dot.ans.cur { background: #0B4644; color: #FAB008; border-color: #FAB008; }
     .timer-urgent { color: #B91C1C !important; background: #FEF2F2 !important; border: 1px solid #FECACA; animation: cqPulse 0.9s ease-in-out infinite; }
+
+    /* CBT Toolbar & Overlays (Navigator, Calculator, Submit Guard) */
+    .cbt-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tool-pill {
+      padding: 6px 11px; border-radius: 999px; border: 1.5px solid #DCE5E0; background: #FAFBF9;
+      color: #0B4644; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .tool-pill.on { background: #FFF8DC; border-color: #FAB008; color: #92400E; }
+    .tool-pill.dark { background: #0B4644; border-color: #0B4644; color: #FFFCF3; }
+    .sheet-bg {
+      position: fixed; inset: 0; z-index: 90; background: rgba(6, 24, 22, 0.56);
+      backdrop-filter: blur(5px); display: flex; align-items: flex-end; justify-content: center;
+    }
+    .sheet-card {
+      width: 100%; max-width: 480px; background: #FFFCF3; border-radius: 26px 26px 0 0;
+      padding: 16px 18px 26px; box-shadow: 0 -16px 42px rgba(6, 24, 22, 0.28); max-height: 84dvh; overflow-y: auto;
+    }
+    .sheet-handle { width: 42px; height: 4.5px; border-radius: 999px; background: rgba(11, 70, 68, 0.22); margin: 0 auto 14px; }
+    .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 16px; }
+    .nav-cell {
+      height: 44px; border-radius: 12px; border: 1.5px solid #DCE5E0; background: #FFFFFF;
+      color: #0B4644; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; position: relative;
+    }
+    .nav-cell.ans { background: #0B4644; border-color: #0B4644; color: #FAB008; }
+    .nav-cell.cur { box-shadow: 0 0 0 2.5px #FAB008; }
+    .nav-cell .star { position: absolute; top: 2px; right: 5px; font-size: 10px; color: #FAB008; }
+    .calc-disp {
+      background: #0B4644; color: #FFFCF3; border-radius: 16px; padding: 14px 16px;
+      text-align: right; margin-bottom: 12px; min-height: 68px;
+      display: flex; flex-direction: column; justify-content: flex-end; overflow-x: auto;
+    }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .calc-k {
+      height: 48px; border-radius: 13px; border: 1.5px solid #DCE5E0; background: #FFFFFF;
+      color: #0B4644; font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+    }
+    .calc-k.op { background: #EEF5F1; border-color: #C7D9D0; }
+    .calc-k.eq { background: #FAB008; border-color: #FAB008; color: #0B4644; }
+    .calc-k.clr { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
     @keyframes cqStamp {
       0% { transform: scale(0.6); opacity: 0.2; }
       65% { transform: scale(1.12); opacity: 1; }
@@ -300,6 +341,12 @@
         qIndex: 0,
         slideDir: "",
         answers: {},
+        flagged: {},
+        showNav: false,
+        showCalc: false,
+        showConfirmSubmit: false,
+        calcExpr: "",
+        calcResult: "0",
         quizStartedAt: 0,
         timeLeft: 0,
         timerId: null,
@@ -506,7 +553,7 @@
           if (state.timeLeft <= 0) {
             clearInterval(state.timerId);
             state.timerId = null;
-            submitAnswers();
+            submitAnswers(true);
           }
         }, 1000);
       }
@@ -570,8 +617,20 @@
           .catch(function () { state.joining = false; state.error = "Network error. Please retry."; render(); });
       }
 
-      function submitAnswers() {
+      function submitAnswers(force) {
         if (state.submitting) return;
+        var qsAll = (state.data && state.data.questions) || [];
+        var unansweredCount = qsAll.filter(function (it) { return !state.answers[it.id]; }).length;
+        if (!force && unansweredCount > 0 && state.timeLeft > 0) {
+          state.showNav = false;
+          state.showCalc = false;
+          state.showConfirmSubmit = true;
+          render();
+          return;
+        }
+        state.showConfirmSubmit = false;
+        state.showNav = false;
+        state.showCalc = false;
         state.submitting = true;
         state.revealing = true;
         state.revealStep = 0;
@@ -1276,14 +1335,87 @@
 
         var qLookup = {};
         qLookup[q.id] = q;
+        var isFlagged = Boolean(state.flagged[q.id]);
+        var flaggedCount = Object.keys(state.flagged).filter(function (k) { return state.flagged[k]; }).length;
 
         var dotsHtml = qs.map(function (item, idx) {
-          var cls = "q-dot" + (state.answers[item.id] ? " ans" : "") + (idx === state.qIndex ? " cur" : "");
-          return '<button type="button" class="' + cls + '" data-jump="' + idx + '" aria-label="Question ' + (idx + 1) + '">' + (idx + 1) + '</button>';
+          var cls = "q-dot" + (state.answers[item.id] ? " ans" : "") + (state.flagged[item.id] ? " flag" : "") + (idx === state.qIndex ? " cur" : "");
+          return '<button type="button" class="' + cls + '" data-jump="' + idx + '" aria-label="Question ' + (idx + 1) + '">' + (idx + 1) + (state.flagged[item.id] ? '★' : '') + '</button>';
         }).join("");
 
         var slideCls = state.slideDir === "left" ? " slide-l" : (state.slideDir === "right" ? " slide-r" : "");
         state.slideDir = "";
+
+        // Optional overlays: Question Navigator, Exam Calculator, Unanswered Submit Guard
+        var overlayHtml = "";
+        if (state.showNav) {
+          var cells = qs.map(function (item, idx) {
+            var cCls = "nav-cell" + (state.answers[item.id] ? " ans" : "") + (idx === state.qIndex ? " cur" : "");
+            return '<button type="button" class="' + cCls + '" data-nav-jump="' + idx + '">' +
+              (idx + 1) + (state.flagged[item.id] ? '<span class="star">★</span>' : '') +
+            '</button>';
+          }).join("");
+          overlayHtml =
+            '<div class="sheet-bg" id="sheetBg">' +
+              '<div class="sheet-card pop-in" id="sheetCard">' +
+                '<div class="sheet-handle"></div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+                  '<strong style="font-size:17px;">Question Navigator</strong>' +
+                  '<button type="button" id="closeOverlayBtn" style="border:none;background:#FFFFFF;border:1px solid #DCE5E0;width:32px;height:32px;border-radius:50%;font-weight:800;cursor:pointer;color:#0B4644;">✕</button>' +
+                '</div>' +
+                '<div style="font-size:12px;color:#5A6B68;font-weight:700;display:flex;gap:12px;flex-wrap:wrap;">' +
+                  '<span>● ' + answeredCount + ' Answered</span>' +
+                  '<span>○ ' + (qs.length - answeredCount) + ' Unanswered</span>' +
+                  (flaggedCount > 0 ? '<span style="color:#B45309;">★ ' + flaggedCount + ' Flagged</span>' : '') +
+                '</div>' +
+                '<div class="nav-grid">' + cells + '</div>' +
+                '<button type="button" id="navSubmitBtn" class="btn-gold">Submit Challenge (' + answeredCount + '/' + qs.length + ') →</button>' +
+              '</div>' +
+            '</div>';
+        } else if (state.showCalc) {
+          var keys = [
+            { l: "C", cls: "clr", v: "C" }, { l: "⌫", cls: "op", v: "BS" }, { l: "√", cls: "op", v: "SQRT" }, { l: "÷", cls: "op", v: "/" },
+            { l: "7", v: "7" }, { l: "8", v: "8" }, { l: "9", v: "9" }, { l: "×", cls: "op", v: "*" },
+            { l: "4", v: "4" }, { l: "5", v: "5" }, { l: "6", v: "6" }, { l: "−", cls: "op", v: "-" },
+            { l: "1", v: "1" }, { l: "2", v: "2" }, { l: "3", v: "3" }, { l: "+", cls: "op", v: "+" },
+            { l: "(", cls: "op", v: "(" }, { l: "0", v: "0" }, { l: ".", v: "." }, { l: "=", cls: "eq", v: "=" }
+          ];
+          overlayHtml =
+            '<div class="sheet-bg" id="sheetBg">' +
+              '<div class="sheet-card pop-in" id="sheetCard">' +
+                '<div class="sheet-handle"></div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                  '<strong style="font-size:16px;">Exam Calculator</strong>' +
+                  '<button type="button" id="closeOverlayBtn" style="border:none;background:#FFFFFF;border:1px solid #DCE5E0;width:32px;height:32px;border-radius:50%;font-weight:800;cursor:pointer;color:#0B4644;">✕</button>' +
+                '</div>' +
+                '<div class="calc-disp">' +
+                  '<div style="font-size:13px;color:rgba(255,252,243,0.72);min-height:18px;">' + esc(state.calcExpr || " ") + '</div>' +
+                  '<div style="font-size:28px;font-weight:900;color:#FAB008;">' + esc(state.calcResult) + '</div>' +
+                '</div>' +
+                '<div class="calc-grid">' +
+                  keys.map(function (k) {
+                    return '<button type="button" class="calc-k ' + (k.cls || '') + '" data-ck="' + k.v + '">' + k.l + '</button>';
+                  }).join("") +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        } else if (state.showConfirmSubmit) {
+          var firstUn = -1;
+          for (var u = 0; u < qs.length; u++) { if (!state.answers[qs[u].id]) { firstUn = u; break; } }
+          var unCnt = qs.length - answeredCount;
+          overlayHtml =
+            '<div class="sheet-bg" id="sheetBg">' +
+              '<div class="sheet-card pop-in" id="sheetCard">' +
+                '<div class="sheet-handle"></div>' +
+                '<div style="font-size:19px;font-weight:900;margin-bottom:6px;">' + unCnt + ' ' + (unCnt === 1 ? 'question' : 'questions') + ' still unanswered</div>' +
+                '<p style="font-size:13.5px;color:#5A6B68;margin:0 0 16px;line-height:1.5;">You answered ' + answeredCount + ' of ' + qs.length + '. Want to jump back to Q' + (firstUn + 1) + ' before Q marks your sheet?</p>' +
+                '<div style="display:grid;gap:9px;">' +
+                  (firstUn >= 0 ? '<button type="button" id="jumpUnBtn" data-un="' + firstUn + '" class="btn-dark">Jump to Unanswered (Q' + (firstUn + 1) + ') →</button>' : '') +
+                  '<button type="button" id="forceSubBtn" class="btn-gold">Submit &amp; Reveal Score Anyway →</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        }
 
         app.innerHTML =
           '<div id="quizCard" class="card">' +
@@ -1292,6 +1424,11 @@
               '<span id="timerPill" class="' + (state.timeLeft <= 30 ? 'timer-urgent' : '') + '" style="color:#B45309;background:#FEF3C7;padding:4px 11px;border-radius:999px;">⏱ <span id="timerVal">' + fmtTime(state.timeLeft) + '</span></span>' +
             '</div>' +
             '<div class="prog-track"><div class="prog-fill" style="width:' + pct + '%;"></div></div>' +
+            '<div class="cbt-tools">' +
+              '<button type="button" id="openNavBtn" class="tool-pill dark">Navigator (' + answeredCount + '/' + qs.length + ') ▾</button>' +
+              '<button type="button" id="toggleFlagBtn" class="tool-pill' + (isFlagged ? ' on' : '') + '">' + (isFlagged ? '★ Flagged' : '☆ Review later') + '</button>' +
+              '<button type="button" id="openCalcBtn" class="tool-pill">Calc</button>' +
+            '</div>' +
             '<div class="q-dots">' + dotsHtml + '</div>' +
             '<div class="q-momentum"><span>' + esc(momentumText) + '</span><span>' + answeredCount + '/' + qs.length + ' answered</span></div>' +
             (state.error ? '<div class="err">' + esc(state.error) + '</div>' : '') +
@@ -1309,7 +1446,7 @@
               '<span style="font-size:11.5px;color:#8A9C96;font-weight:600;">Swipe left / right to move</span>' +
             '</div>' +
             renderReportWidget(q, "quiz") +
-          '</div>';
+          '</div>' + overlayHtml;
 
         var oBtns = app.querySelectorAll("[data-opt]");
         for (var i = 0; i < oBtns.length; i++) {
@@ -1330,12 +1467,69 @@
             }
           };
         }
+        var onb = document.getElementById("openNavBtn");
+        if (onb) onb.onclick = function () { state.showNav = true; state.showCalc = false; state.showConfirmSubmit = false; render(); };
+        var tfb = document.getElementById("toggleFlagBtn");
+        if (tfb) tfb.onclick = function () { state.flagged[q.id] = !state.flagged[q.id]; render(); };
+        var ocb = document.getElementById("openCalcBtn");
+        if (ocb) ocb.onclick = function () { state.showCalc = true; state.showNav = false; state.showConfirmSubmit = false; render(); };
+
+        var sBg = document.getElementById("sheetBg");
+        if (sBg) sBg.onclick = function (e) { if (e.target === sBg) { state.showNav = false; state.showCalc = false; state.showConfirmSubmit = false; render(); } };
+        var cOb = document.getElementById("closeOverlayBtn");
+        if (cOb) cOb.onclick = function () { state.showNav = false; state.showCalc = false; state.showConfirmSubmit = false; render(); };
+
+        var nCells = app.querySelectorAll("[data-nav-jump]");
+        for (var nc = 0; nc < nCells.length; nc++) {
+          nCells[nc].onclick = function () {
+            var tgt = Number(this.getAttribute("data-nav-jump"));
+            state.slideDir = tgt > state.qIndex ? "left" : "right";
+            state.qIndex = tgt;
+            state.showNav = false;
+            state.reportOpenKey = "";
+            render();
+          };
+        }
+        var nSub = document.getElementById("navSubmitBtn");
+        if (nSub) nSub.onclick = function () { submitAnswers(false); };
+        var jUn = document.getElementById("jumpUnBtn");
+        if (jUn) jUn.onclick = function () { state.qIndex = Number(this.getAttribute("data-un")); state.showConfirmSubmit = false; render(); };
+        var fSub = document.getElementById("forceSubBtn");
+        if (fSub) fSub.onclick = function () { submitAnswers(true); };
+
+        var cKeys = app.querySelectorAll("[data-ck]");
+        for (var ck = 0; ck < cKeys.length; ck++) {
+          cKeys[ck].onclick = function () {
+            var v = this.getAttribute("data-ck");
+            if (v === "C") { state.calcExpr = ""; state.calcResult = "0"; }
+            else if (v === "BS") { state.calcExpr = state.calcExpr.slice(0, -1); }
+            else if (v === "SQRT") {
+              try {
+                var baseVal = state.calcExpr ? Function('"use strict";return (' + state.calcExpr.replace(/[^0-9+\-*/().]/g, "") + ')')() : Number(state.calcResult);
+                var rVal = Math.sqrt(Number(baseVal));
+                state.calcResult = Number.isFinite(rVal) ? String(Number(rVal.toFixed(6))) : "Err";
+                state.calcExpr = state.calcResult === "Err" ? "" : state.calcResult;
+              } catch (e) { state.calcResult = "Err"; }
+            } else if (v === "=") {
+              try {
+                var clean = state.calcExpr.replace(/[^0-9+\-*/().]/g, "");
+                var val = clean ? Function('"use strict";return (' + clean + ')')() : 0;
+                state.calcResult = Number.isFinite(val) ? String(Number(val.toFixed(6))) : "Err";
+                state.calcExpr = state.calcResult === "Err" ? "" : state.calcResult;
+              } catch (e) { state.calcResult = "Err"; }
+            } else {
+              state.calcExpr += v;
+            }
+            render();
+          };
+        }
+
         var pb = document.getElementById("prevBtn");
         if (pb) pb.onclick = function () { if (state.qIndex > 0) { state.slideDir = "right"; state.qIndex -= 1; state.reportOpenKey = ""; render(); } };
         var nb = document.getElementById("nextBtn");
         if (nb) nb.onclick = function () { if (state.qIndex < qs.length - 1) { state.slideDir = "left"; state.qIndex += 1; state.reportOpenKey = ""; render(); } };
         var sb = document.getElementById("subBtn");
-        if (sb) sb.onclick = submitAnswers;
+        if (sb) sb.onclick = function () { submitAnswers(false); };
 
         // Natural horizontal swipe between questions (smartly ignores scrollable wide matrices/tables)
         var qCard = document.getElementById("quizCard");

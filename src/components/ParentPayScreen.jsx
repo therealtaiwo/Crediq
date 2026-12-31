@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { QMascotImage } from "./CrediQIcons";
 import { reportAppEvent } from "../services/monitoring.js";
 
 function logParentEvent(eventName, meta = {}) {
@@ -13,6 +12,23 @@ function logParentEvent(eventName, meta = {}) {
       metadata: meta,
     });
   } catch {}
+}
+
+function LockIcon({ size = 14, color = "#16684A" }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
+function CheckIcon({ size = 18, color = "#16684A" }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
 }
 
 export default function ParentPayScreen({ token }) {
@@ -49,7 +65,7 @@ export default function ParentPayScreen({ token }) {
         logParentEvent("parent_payment_request_expired", { examTrack: data.request.examTrack });
       }
     } catch {
-      setError("Network error while loading this payment request. Please check your connection and reload.");
+      setError("Network error while loading this payment request. Please check your connection and refresh.");
     } finally {
       setLoading(false);
     }
@@ -77,14 +93,13 @@ export default function ParentPayScreen({ token }) {
             examTrack: data.request.examTrack,
             amountNgn: data.request.amountNgn,
           });
-          // Clean query params so refresh stays neat
           try {
             window.history.replaceState({}, "", `/parent-pay/${encodeURIComponent(token)}`);
           } catch {}
         } else if (data?.pending) {
-          setError("Your payment is still being confirmed by Paystack. Wait 10 seconds and tap Check Status again.");
+          setError("Your payment is still being confirmed by Paystack. Please wait a few seconds and tap Check Payment Status.");
         } else {
-          setError(data?.error || "Payment has not been confirmed yet. If you were debited, please wait a moment and tap Check Status.");
+          setError(data?.error || "Payment has not been confirmed yet. If you were debited, please wait a moment and tap Check Payment Status.");
           logParentEvent("parent_payment_failed", { reason: data?.error || "unverified" });
         }
       } catch {
@@ -130,7 +145,7 @@ export default function ParentPayScreen({ token }) {
         return;
       }
       if (!res.ok || !data?.authorizationUrl) {
-        setError(data?.error || "Could not open secure Paystack checkout. Please try again.");
+        setError(data?.error || "Could not open Paystack checkout. Please try again.");
         setPaying(false);
         return;
       }
@@ -142,6 +157,7 @@ export default function ParentPayScreen({ token }) {
   };
 
   const studentName = request?.studentName || "Your child";
+  const possessiveName = studentName === "Your child" ? "your child's" : `${studentName}'s`;
   const isPaid = request?.status === "paid";
   const isExpired = request?.status === "expired";
 
@@ -149,94 +165,101 @@ export default function ParentPayScreen({ token }) {
     <div
       style={{
         minHeight: "100dvh",
-        background: "#FFFCF3",
-        color: "#0B4644",
-        fontFamily: "'Onest', -apple-system, BlinkMacSystemFont, sans-serif",
-        padding: "20px 16px 56px",
+        background: "#F5F7F6",
+        color: "#0F2928",
+        fontFamily: "'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        padding: "0 16px 64px",
       }}
     >
-      <div style={{ maxWidth: 520, margin: "0 auto" }}>
-        {/* Official CrediQ Header */}
-        <header
+      {/* Top Institutional Navigation Bar */}
+      <div
+        style={{
+          maxWidth: 560,
+          margin: "0 auto",
+          padding: "20px 0 18px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+        }}
+      >
+        <a
+          href="https://crediq.com.ng"
+          target="_blank"
+          rel="noopener noreferrer"
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingBottom: 16,
-            marginBottom: 20,
-            borderBottom: "1px solid #E4EAE5",
+            display: "inline-flex",
+            alignItems: "baseline",
+            textDecoration: "none",
+            fontSize: 22,
+            fontWeight: 900,
+            color: "#0B4644",
+            letterSpacing: "-0.03em",
           }}
         >
-          <a
-            href="https://crediq.com.ng"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "baseline",
-              textDecoration: "none",
-              fontSize: 24,
-              fontWeight: 900,
-              color: "#0B4644",
-              letterSpacing: "-0.03em",
-            }}
-          >
-            CrediQ<span style={{ color: "#FAB008" }}>.</span>
-          </a>
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: "#16684A",
-              background: "#ECF8F1",
-              border: "1px solid #C5E5D2",
-              padding: "5px 11px",
-              borderRadius: 999,
-            }}
-          >
-            Official Parent Support
-          </span>
-        </header>
+          CrediQ<span style={{ color: "#D99B00" }}>.</span>
+        </a>
 
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 12,
+            fontWeight: 700,
+            color: "#16684A",
+            background: "#FFFFFF",
+            border: "1px solid #DCE5E0",
+            padding: "6px 12px",
+            borderRadius: 999,
+          }}
+        >
+          <LockIcon size={13} color="#16684A" />
+          <span>Secured by Paystack</span>
+        </div>
+      </div>
+
+      <main style={{ maxWidth: 560, margin: "0 auto" }}>
         {loading ? (
           <div
             style={{
               background: "#FFFFFF",
-              borderRadius: 24,
-              padding: "42px 24px",
+              borderRadius: 16,
+              padding: "48px 24px",
               textAlign: "center",
-              border: "1px solid #E4EAE5",
+              border: "1px solid #E2E8E5",
+              color: "#475569",
+              fontSize: 14.5,
+              fontWeight: 600,
             }}
           >
-            <div style={{ fontSize: 16, fontWeight: 700, color: "#0B4644" }}>
-              Loading payment details…
-            </div>
+            Loading payment request…
           </div>
         ) : !request ? (
           <div
             style={{
               background: "#FFFFFF",
-              borderRadius: 24,
-              padding: "32px 22px",
+              borderRadius: 16,
+              padding: "36px 24px",
               textAlign: "center",
-              border: "1px solid #E4EAE5",
+              border: "1px solid #E2E8E5",
             }}
           >
-            <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>
+            <h1 style={{ margin: "0 0 8px", fontSize: 19, fontWeight: 800, color: "#0F2928" }}>
               Payment link not found
-            </div>
-            <p style={{ fontSize: 14, color: "#56645E", lineHeight: 1.55, marginBottom: 18 }}>
-              {error || "This link may be incomplete or invalid. Please ask your child to share a fresh link from CrediQ."}
+            </h1>
+            <p style={{ margin: "0 0 20px", fontSize: 14, color: "#475569", lineHeight: 1.55 }}>
+              {error || "This link may be incomplete or invalid. Please ask the student to share a fresh link from CrediQ."}
             </p>
             <a
               href="https://crediq.com.ng"
               style={{
                 display: "inline-block",
-                padding: "12px 22px",
-                borderRadius: 14,
+                padding: "11px 20px",
+                borderRadius: 10,
                 background: "#0B4644",
                 color: "#FFFFFF",
-                fontWeight: 800,
+                fontWeight: 700,
                 fontSize: 14,
                 textDecoration: "none",
               }}
@@ -246,366 +269,384 @@ export default function ParentPayScreen({ token }) {
           </div>
         ) : (
           <>
-            {/* Hero Intro Card */}
-            <div
-              style={{
-                background: "linear-gradient(155deg, #0B4644 0%, #052928 100%)",
-                color: "#FFFDF8",
-                borderRadius: 24,
-                padding: "24px 22px",
-                marginBottom: 16,
-                border: "1.5px solid rgba(250, 176, 8, 0.35)",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <div style={{ width: 72, height: 72, flexShrink: 0 }}>
-                  <QMascotImage
-                    pose={isPaid ? "celebration" : "proud"}
-                    size={256}
-                    alt="CrediQ Mascot Q"
-                    style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                  />
-                </div>
-                <div>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 800,
-                      color: "#FAB008",
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                      marginBottom: 4,
-                    }}
-                  >
-                    {isPaid ? "PAYMENT CONFIRMED" : "CREDIQ PARENT SUPPORT"}
-                  </div>
-                  <h1
-                    style={{
-                      margin: 0,
-                      fontSize: 22,
-                      fontWeight: 900,
-                      lineHeight: 1.2,
-                      letterSpacing: "-0.02em",
-                    }}
-                  >
-                    {isPaid
-                      ? `${studentName}'s Premium access is now active.`
-                      : "Support your child's preparation."}
-                  </h1>
-                </div>
-              </div>
-              <p
-                style={{
-                  margin: "14px 0 0",
-                  fontSize: 13.5,
-                  color: "rgba(255, 253, 248, 0.84)",
-                  lineHeight: 1.5,
-                }}
-              >
-                CrediQ helps students practise real {request.examTrack} past questions, understand difficult topics step by step, and track their exam readiness before exam day.
-              </p>
-            </div>
-
-            {/* Verified Success Banner */}
-            {isPaid && (
-              <div
-                style={{
-                  background: "#ECF8F1",
-                  border: "1.5px solid #86EFAC",
-                  borderRadius: 20,
-                  padding: "18px 18px",
-                  marginBottom: 16,
-                }}
-              >
-                <div style={{ fontSize: 15, fontWeight: 900, color: "#14532D", marginBottom: 6 }}>
-                  ✅ {justVerified ? "Thank you! Payment verified." : "Already paid — no further payment needed."}
-                </div>
-                <p style={{ margin: "0 0 12px", fontSize: 13.5, color: "#166534", lineHeight: 1.5 }}>
-                  <strong>{studentName}</strong> now has full CrediQ Premium access automatically on their account. No receipt upload is required.
-                </p>
-                {request.reference && (
-                  <div style={{ fontSize: 12, color: "#166534", marginBottom: 12 }}>
-                    Paystack Reference: <strong>{request.reference}</strong>
-                  </div>
-                )}
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    `I've just paid for your CrediQ ${request.examTrack} Premium access (${request.planLabel}). Refresh CrediQ and keep studying well!`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    textAlign: "center",
-                    padding: "12px 16px",
-                    borderRadius: 14,
-                    background: "#16684A",
-                    color: "#FFFFFF",
-                    fontWeight: 800,
-                    fontSize: 14,
-                    textDecoration: "none",
-                  }}
-                >
-                  Let {studentName} know on WhatsApp →
-                </a>
-              </div>
-            )}
-
-            {/* Expired Banner */}
-            {isExpired && (
-              <div
-                style={{
-                  background: "#FEF2F2",
-                  border: "1.5px solid #FECACA",
-                  borderRadius: 20,
-                  padding: "18px 18px",
-                  marginBottom: 16,
-                }}
-              >
-                <div style={{ fontSize: 15, fontWeight: 900, color: "#991B1B", marginBottom: 6 }}>
-                  This payment request has expired
-                </div>
-                <p style={{ margin: 0, fontSize: 13.5, color: "#7F1D1D", lineHeight: 1.5 }}>
-                  For your security, parent support links expire after 72 hours. Please ask <strong>{studentName}</strong> to open CrediQ and share a fresh link.
-                </p>
-              </div>
-            )}
-
-            {/* Read-Only Request Summary Card */}
+            {/* Main Unified Invoice & Checkout Card */}
             <div
               style={{
                 background: "#FFFFFF",
-                borderRadius: 22,
-                padding: "20px 18px",
-                border: "1px solid #E4EAE5",
-                boxShadow: "0 10px 28px rgba(11, 70, 68, 0.06)",
+                borderRadius: 18,
+                border: "1px solid #DFE6E2",
+                boxShadow: "0 8px 30px rgba(15, 41, 40, 0.05)",
+                overflow: "hidden",
                 marginBottom: 16,
               }}
             >
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 800,
-                  color: "#56645E",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                  marginBottom: 12,
-                }}
-              >
-                Payment Request Summary
+              {/* Clean Top Header Band (Solid Professional Accent Line, Zero AI Gradients) */}
+              <div style={{ height: 4, background: "#0B4644" }} />
+
+              <div style={{ padding: "24px 22px 22px" }}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    color: "#56645E",
+                    marginBottom: 6,
+                  }}
+                >
+                  Official Education Payment Request
+                </div>
+
+                <h1
+                  style={{
+                    margin: "0 0 8px",
+                    fontSize: 22,
+                    fontWeight: 800,
+                    color: "#0F2928",
+                    lineHeight: 1.25,
+                    letterSpacing: "-0.02em",
+                  }}
+                >
+                  {isPaid
+                    ? `Payment confirmed for ${studentName}`
+                    : `Support ${possessiveName} ${request.examTrack} preparation`}
+                </h1>
+
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 13.5,
+                    color: "#4B5D5A",
+                    lineHeight: 1.55,
+                  }}
+                >
+                  CrediQ is an online exam preparation platform helping Nigerian students practise past questions, understand difficult topics step by step, and track readiness before exam day.
+                </p>
               </div>
 
-              <div style={{ display: "grid", gap: 11, fontSize: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #F1F5F2", paddingBottom: 9 }}>
-                  <span style={{ color: "#56645E" }}>Student receiving access</span>
-                  <strong style={{ textAlign: "right" }}>{studentName}</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #F1F5F2", paddingBottom: 9 }}>
-                  <span style={{ color: "#56645E" }}>Exam track</span>
-                  <strong>{request.examTrack} 2027</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #F1F5F2", paddingBottom: 9 }}>
-                  <span style={{ color: "#56645E" }}>Selected plan</span>
-                  <strong style={{ textAlign: "right" }}>{request.planLabel}</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #F1F5F2", paddingBottom: 9 }}>
-                  <span style={{ color: "#56645E" }}>Access duration</span>
-                  <span style={{ textAlign: "right", fontWeight: 600, maxWidth: 260 }}>
-                    {request.durationLabel}
-                  </span>
-                </div>
-                {request.sessionsCompleted > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #F1F5F2", paddingBottom: 9 }}>
-                    <span style={{ color: "#56645E" }}>Study activity on CrediQ</span>
-                    <strong style={{ color: "#16684A", textAlign: "right" }}>
-                      {request.sessionsCompleted} practice {request.sessionsCompleted === 1 ? "session" : "sessions"} completed
-                    </strong>
+              {/* Status Banner when Paid */}
+              {isPaid && (
+                <div
+                  style={{
+                    margin: "0 22px 18px",
+                    padding: "16px 16px",
+                    borderRadius: 12,
+                    background: "#F0FDF4",
+                    border: "1px solid #BBF7D0",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                    <span
+                      style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: "50%",
+                        background: "#16684A",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <CheckIcon size={14} color="#FFFFFF" />
+                    </span>
+                    <span style={{ fontSize: 14.5, fontWeight: 800, color: "#14532D" }}>
+                      {justVerified ? "Payment Verified — Access Activated" : "Already Paid — No Further Payment Needed"}
+                    </span>
                   </div>
-                )}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, paddingTop: 4 }}>
-                  <span style={{ fontSize: 15, fontWeight: 800 }}>Exact amount payable</span>
-                  <span style={{ fontSize: 28, fontWeight: 900, color: "#0B4644", letterSpacing: "-0.03em" }}>
+                  <p style={{ margin: "0 0 10px", fontSize: 13, color: "#166534", lineHeight: 1.5 }}>
+                    <strong>{studentName}</strong>&apos;s CrediQ account has been upgraded automatically. No receipt upload is required.
+                  </p>
+                  {request.reference && (
+                    <div style={{ fontSize: 12, color: "#166534", marginBottom: 12 }}>
+                      Transaction Reference: <code style={{ fontWeight: 700 }}>{request.reference}</code>
+                    </div>
+                  )}
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `I have just completed payment for your CrediQ ${request.examTrack} study plan (${request.planLabel}). Refresh CrediQ to start studying.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-block",
+                      padding: "10px 16px",
+                      borderRadius: 10,
+                      background: "#16684A",
+                      color: "#FFFFFF",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      textDecoration: "none",
+                    }}
+                  >
+                    Notify {studentName} on WhatsApp
+                  </a>
+                </div>
+              )}
+
+              {/* Status Banner when Expired */}
+              {isExpired && (
+                <div
+                  style={{
+                    margin: "0 22px 18px",
+                    padding: "15px 16px",
+                    borderRadius: 12,
+                    background: "#FEF2F2",
+                    border: "1px solid #FECACA",
+                  }}
+                >
+                  <div style={{ fontSize: 14, fontWeight: 800, color: "#991B1B", marginBottom: 4 }}>
+                    This payment link has expired
+                  </div>
+                  <p style={{ margin: 0, fontSize: 13, color: "#7F1D1D", lineHeight: 1.5 }}>
+                    For security, payment links expire after 72 hours. Please ask <strong>{studentName}</strong> to open CrediQ and generate a new link.
+                  </p>
+                </div>
+              )}
+
+              {/* Structured Invoice Details Table */}
+              <div
+                style={{
+                  borderTop: "1px solid #EDF1EF",
+                  borderBottom: "1px solid #EDF1EF",
+                  padding: "18px 22px",
+                  background: "#FAFBFB",
+                }}
+              >
+                <div style={{ display: "grid", gap: 12, fontSize: 13.5 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
+                    <span style={{ color: "#5A6B68" }}>Student account</span>
+                    <strong style={{ color: "#0F2928", textAlign: "right" }}>{studentName}</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
+                    <span style={{ color: "#5A6B68" }}>Examination</span>
+                    <strong style={{ color: "#0F2928", textAlign: "right" }}>{request.examTrack} 2027</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
+                    <span style={{ color: "#5A6B68" }}>Selected plan</span>
+                    <strong style={{ color: "#0F2928", textAlign: "right" }}>{request.planLabel}</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
+                    <span style={{ color: "#5A6B68" }}>Billing terms</span>
+                    <span style={{ color: "#16684A", fontWeight: 700, textAlign: "right" }}>
+                      One-time payment (No auto-debit)
+                    </span>
+                  </div>
+                  {request.sessionsCompleted > 0 && (
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
+                      <span style={{ color: "#5A6B68" }}>Verified study activity</span>
+                      <span style={{ color: "#0F2928", fontWeight: 700, textAlign: "right" }}>
+                        {request.sessionsCompleted} practice {request.sessionsCompleted === 1 ? "session" : "sessions"} completed
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 16,
+                    paddingTop: 14,
+                    borderTop: "1px dashed #D5DFDA",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                    gap: 12,
+                  }}
+                >
+                  <span style={{ fontSize: 14.5, fontWeight: 800, color: "#0F2928" }}>
+                    Amount payable
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 28,
+                      fontWeight: 900,
+                      color: "#0B4644",
+                      letterSpacing: "-0.03em",
+                    }}
+                  >
                     ₦{Number(request.amountNgn || 0).toLocaleString()}
                   </span>
                 </div>
               </div>
 
-              <div
-                style={{
-                  marginTop: 14,
-                  background: "#F2FAF5",
-                  border: "1px solid #CBE6D5",
-                  borderRadius: 14,
-                  padding: "10px 12px",
-                  fontSize: 12.5,
-                  color: "#16684A",
-                  fontWeight: 700,
-                }}
-              >
-                ✓ One-time payment · Zero auto-debit · Your card or bank is never charged again.
-              </div>
-            </div>
+              {/* Payment Action Section (Pending only) */}
+              {!isPaid && !isExpired && (
+                <div style={{ padding: "20px 22px 24px" }}>
+                  {error && (
+                    <div
+                      style={{
+                        background: "#FEF2F2",
+                        border: "1px solid #FECACA",
+                        color: "#991B1B",
+                        borderRadius: 10,
+                        padding: "11px 13px",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        marginBottom: 14,
+                      }}
+                    >
+                      {error}
+                    </div>
+                  )}
 
-            {error && (
-              <div
-                style={{
-                  background: "#FEF2F2",
-                  border: "1px solid #FECACA",
-                  color: "#991B1B",
-                  borderRadius: 14,
-                  padding: "12px 14px",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  marginBottom: 14,
-                }}
-              >
-                {error}
-              </div>
-            )}
-
-            {/* Pending Checkout Controls */}
-            {!isPaid && !isExpired && (
-              <div
-                style={{
-                  background: "#FFFFFF",
-                  borderRadius: 22,
-                  padding: "18px 18px 20px",
-                  border: "1px solid #E4EAE5",
-                  marginBottom: 16,
-                }}
-              >
-                <label
-                  htmlFor="parent-receipt-email"
-                  style={{
-                    display: "block",
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    color: "#0B4644",
-                    marginBottom: 6,
-                  }}
-                >
-                  Your email for payment receipt <span style={{ color: "#64748B", fontWeight: 500 }}>(optional)</span>
-                </label>
-                <input
-                  id="parent-receipt-email"
-                  type="email"
-                  value={parentEmail}
-                  onChange={(e) => setParentEmail(e.target.value)}
-                  placeholder="e.g. parent@gmail.com"
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    height: 46,
-                    borderRadius: 12,
-                    border: "1px solid #CBD5CE",
-                    padding: "0 13px",
-                    fontSize: 14,
-                    fontFamily: "'Onest', sans-serif",
-                    color: "#0B4644",
-                    marginBottom: 14,
-                  }}
-                />
-
-                <button
-                  type="button"
-                  onClick={handleCheckout}
-                  disabled={paying || verifying}
-                  style={{
-                    width: "100%",
-                    height: 54,
-                    borderRadius: 16,
-                    border: "none",
-                    background: paying || verifying ? "#94A3B8" : "#FAB008",
-                    color: "#042F2E",
-                    fontFamily: "'Onest', sans-serif",
-                    fontSize: 16,
-                    fontWeight: 900,
-                    cursor: paying || verifying ? "wait" : "pointer",
-                    boxShadow: "0 12px 26px rgba(250, 176, 8, 0.32)",
-                  }}
-                >
-                  {verifying
-                    ? "Confirming your payment…"
-                    : paying
-                    ? "Opening Secure Paystack…"
-                    : `Continue to Secure Payment · ₦${Number(request.amountNgn || 0).toLocaleString()} →`}
-                </button>
-
-                <div style={{ textAlign: "center", fontSize: 12, color: "#56645E", marginTop: 10 }}>
-                  Secured by <strong>Paystack</strong> · Pay with Bank Transfer, OPay, PalmPay, Card or USSD · No CrediQ account needed.
-                </div>
-
-                {returnedReference && (
-                  <button
-                    type="button"
-                    onClick={() => verifyPayment(returnedReference)}
-                    disabled={verifying}
+                  <label
+                    htmlFor="parent-receipt-email"
                     style={{
-                      width: "100%",
-                      marginTop: 10,
-                      height: 42,
-                      borderRadius: 12,
-                      border: "1px solid #0B4644",
-                      background: "transparent",
-                      color: "#0B4644",
-                      fontFamily: "'Onest', sans-serif",
-                      fontSize: 13.5,
-                      fontWeight: 800,
-                      cursor: "pointer",
+                      display: "block",
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      color: "#334155",
+                      marginBottom: 6,
                     }}
                   >
-                    {verifying ? "Checking…" : "Already completed transfer? Check Payment Status"}
-                  </button>
-                )}
-              </div>
-            )}
+                    Email address for Paystack receipt <span style={{ color: "#64748B", fontWeight: 500 }}>(optional)</span>
+                  </label>
+                  <input
+                    id="parent-receipt-email"
+                    type="email"
+                    value={parentEmail}
+                    onChange={(e) => setParentEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    style={{
+                      width: "100%",
+                      boxSizing: "border-box",
+                      height: 46,
+                      borderRadius: 10,
+                      border: "1px solid #CBD5CE",
+                      padding: "0 13px",
+                      fontSize: 14,
+                      fontFamily: "'Onest', sans-serif",
+                      color: "#0F2928",
+                      background: "#FFFFFF",
+                      marginBottom: 14,
+                    }}
+                  />
 
-            {/* Calm Trust, Safety & Verification Box */}
+                  <button
+                    type="button"
+                    onClick={handleCheckout}
+                    disabled={paying || verifying}
+                    style={{
+                      width: "100%",
+                      height: 52,
+                      borderRadius: 12,
+                      border: "none",
+                      background: paying || verifying ? "#64748B" : "#0B4644",
+                      color: "#FFFFFF",
+                      fontFamily: "'Onest', sans-serif",
+                      fontSize: 15.5,
+                      fontWeight: 800,
+                      cursor: paying || verifying ? "wait" : "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <LockIcon size={15} color="#FFFFFF" />
+                    <span>
+                      {verifying
+                        ? "Confirming payment…"
+                        : paying
+                        ? "Redirecting to Paystack…"
+                        : `Pay ₦${Number(request.amountNgn || 0).toLocaleString()} Securely`}
+                    </span>
+                  </button>
+
+                  <div
+                    style={{
+                      marginTop: 12,
+                      textAlign: "center",
+                      fontSize: 12,
+                      color: "#5A6B68",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    Bank Transfer · OPay · PalmPay · Debit Card · USSD
+                    <br />
+                    No CrediQ account required. Card and bank details are never shared with CrediQ.
+                  </div>
+
+                  {returnedReference && (
+                    <button
+                      type="button"
+                      onClick={() => verifyPayment(returnedReference)}
+                      disabled={verifying}
+                      style={{
+                        width: "100%",
+                        marginTop: 12,
+                        height: 42,
+                        borderRadius: 10,
+                        border: "1px solid #0B4644",
+                        background: "#FFFFFF",
+                        color: "#0B4644",
+                        fontFamily: "'Onest', sans-serif",
+                        fontSize: 13.5,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {verifying ? "Checking status…" : "Already completed transfer? Check Payment Status"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Quiet Verification & Security Assurance Footer */}
             <div
               style={{
                 background: "#FFFFFF",
-                borderRadius: 20,
-                padding: "18px 18px",
-                border: "1px solid #E4EAE5",
-                fontSize: 13,
-                color: "#475569",
-                lineHeight: 1.55,
+                borderRadius: 14,
+                border: "1px solid #E2E8E5",
+                padding: "16px 18px",
+                fontSize: 12.5,
+                color: "#4B5D5A",
+                lineHeight: 1.6,
               }}
             >
-              <div style={{ fontWeight: 800, color: "#0B4644", marginBottom: 8, fontSize: 14 }}>
-                How to verify &amp; what happens after payment
+              <div style={{ fontWeight: 800, color: "#0F2928", marginBottom: 6, fontSize: 13 }}>
+                Before you pay
               </div>
-              <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 7 }}>
-                <li>
-                  <strong>Confirm with your child first:</strong> If you are unsure about this link, please call or message <strong>{studentName}</strong> directly before paying.
-                </li>
-                <li>
-                  <strong>Automatic activation:</strong> As soon as Paystack confirms payment, <strong>{studentName}</strong>&apos;s CrediQ account upgrades automatically within seconds.
-                </li>
-                <li>
-                  <strong>Safe &amp; private:</strong> CrediQ never sees or stores your card or bank details. Payment is processed directly by Paystack.
-                </li>
-                <li>
-                  <strong>Verify CrediQ independently:</strong> Visit{" "}
-                  <a href="https://crediq.com.ng" target="_blank" rel="noopener noreferrer" style={{ color: "#16684A", fontWeight: 700 }}>
+              <p style={{ margin: "0 0 10px" }}>
+                <strong>Confirm with the student:</strong> If you were not expecting this payment request, please call or message <strong>{studentName}</strong> first to verify.
+              </p>
+              <p style={{ margin: "0 0 10px" }}>
+                <strong>Instant activation:</strong> Once Paystack confirms payment, <strong>{studentName}</strong>&apos;s CrediQ account upgrades automatically within seconds.
+              </p>
+              <div
+                style={{
+                  paddingTop: 10,
+                  borderTop: "1px solid #EDF1EF",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 8,
+                  fontSize: 12,
+                }}
+              >
+                <span>
+                  Official site:{" "}
+                  <a href="https://crediq.com.ng" target="_blank" rel="noopener noreferrer" style={{ color: "#0B4644", fontWeight: 700 }}>
                     crediq.com.ng
-                  </a>{" "}
-                  or reach official support on{" "}
+                  </a>
+                </span>
+                <span>
+                  Support:{" "}
                   <a
                     href="https://wa.me/2348028278538?text=Hello%20CrediQ%20Support%2C%20I%20am%20a%20parent%20inquiring%20about%20a%20payment%20request."
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "#16684A", fontWeight: 700 }}
+                    style={{ color: "#0B4644", fontWeight: 700 }}
                   >
-                    WhatsApp (+234 802 827 8538)
-                  </a>.
-                </li>
-              </ul>
+                    +234 802 827 8538
+                  </a>
+                </span>
+              </div>
             </div>
           </>
         )}
-      </div>
+      </main>
     </div>
   );
 }

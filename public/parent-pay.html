@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CrediQ Parent Support — Secure Payment Request</title>
+  <meta name="description" content="Official CrediQ Nigeria parent & sponsor payment page. Secured by Paystack — one-time payment, zero auto-debit." />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800;900&display=swap" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      background: #FFFCF3; color: #0B4644;
+      font-family: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page { max-width: 520px; margin: 0 auto; padding: 0 16px 64px; }
+    header {
+      padding: 20px 0 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand {
+      font-size: 24px; font-weight: 900; color: #0B4644;
+      text-decoration: none; letter-spacing: -0.03em;
+    }
+    .brand span { color: #FAB008; }
+    .lock-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700; color: #16684A;
+      background: #FFFFFF; border: 1px solid #DCE5E0;
+      padding: 6px 12px; border-radius: 999px;
+    }
+    .perch-wrap { margin-top: 6px; margin-bottom: 16px; }
+    .perch-row {
+      display: flex; align-items: flex-end; justify-content: flex-end;
+      gap: 10px; padding-right: 14px; margin-bottom: -18px;
+      position: relative; z-index: 1;
+    }
+    .bubble {
+      max-width: 210px; font-size: 13px; line-height: 1.35;
+      padding: 9px 13px; margin-bottom: 22px;
+      background: #FFFFFF; color: #0B4644;
+      border: 1px solid #DCE5E0; border-radius: 16px 16px 4px 16px;
+      box-shadow: 0 6px 16px rgba(11, 70, 68, 0.08);
+    }
+    .bubble b { font-weight: 800; display: block; }
+    .q-crop { width: 112px; height: 104px; overflow: hidden; flex-shrink: 0; }
+    .q-crop img { width: 100%; height: 120%; object-fit: contain; object-position: top center; display: block; }
+    .hero-card {
+      background: #0B4644; color: #FFFCF3; border-radius: 24px;
+      padding: 24px 22px 22px; position: relative; z-index: 2;
+      box-shadow: 0 14px 32px rgba(11, 70, 68, 0.16);
+    }
+    .eyebrow {
+      font-size: 11px; font-weight: 800; color: #FAB008;
+      letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .hero-card h1 {
+      margin: 0 0 8px; font-size: 23px; font-weight: 800;
+      color: #FFFFFF; line-height: 1.2; letter-spacing: -0.02em;
+    }
+    .hero-card p {
+      margin: 0; font-size: 13.5px; color: rgba(255, 252, 243, 0.86); line-height: 1.52;
+    }
+    .card {
+      background: #FFFFFF; border-radius: 20px; border: 1px solid #E1E8E4;
+      box-shadow: 0 8px 26px rgba(11, 70, 68, 0.05);
+      overflow: hidden; margin-bottom: 16px;
+    }
+    .summary { padding: 20px 20px 18px; }
+    .sec-title {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #56645E; margin-bottom: 14px;
+    }
+    .rows { display: grid; gap: 12px; font-size: 13.5px; }
+    .row { display: flex; justify-content: space-between; gap: 16px; }
+    .row .k { color: #5A6B68; }
+    .row .v { color: #0B4644; font-weight: 700; text-align: right; }
+    .row .v.green { color: #16684A; }
+    .total-row {
+      margin-top: 16px; padding-top: 14px; border-top: 1px dashed #D5DFDA;
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    }
+    .total-label { font-size: 14.5px; font-weight: 800; color: #0B4644; }
+    .total-amt { font-size: 30px; font-weight: 900; color: #0B4644; letter-spacing: -0.03em; }
+    .pay-zone {
+      border-top: 1px solid #EDF1EF; background: #FAFBF9; padding: 18px 20px 22px;
+    }
+    .pay-btn {
+      width: 100%; height: 52px; border-radius: 14px; border: none;
+      background: #0B4644; color: #FFFFFF; font-family: inherit;
+      font-size: 15.5px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .pay-btn:disabled { background: #64748B; cursor: wait; }
+    .pills {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 12px;
+    }
+    .pill {
+      font-size: 11px; font-weight: 700; color: #3F5754;
+      background: #FFFFFF; border: 1px solid #DCE5E0;
+      padding: 4px 9px; border-radius: 999px;
+    }
+    .note {
+      margin-top: 9px; text-align: center; font-size: 11.5px;
+      color: #5A6B68; line-height: 1.45;
+    }
+    .banner { margin: 18px 20px 0; padding: 16px; border-radius: 14px; }
+    .banner.paid { background: #F0FDF4; border: 1px solid #BBF7D0; color: #166534; }
+    .banner.expired { background: #FEF2F2; border: 1px solid #FECACA; color: #7F1D1D; }
+    .err-box {
+      background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B;
+      border-radius: 10px; padding: 11px 13px; font-size: 13px;
+      font-weight: 600; margin-bottom: 14px;
+    }
+    .retry-btn {
+      width: 100%; margin-top: 12px; height: 42px; border-radius: 12px;
+      border: 1px solid #0B4644; background: #FFFFFF; color: #0B4644;
+      font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .wa-btn {
+      display: inline-block; padding: 10px 16px; border-radius: 10px;
+      background: #16684A; color: #FFFFFF; font-size: 13px;
+      font-weight: 700; text-decoration: none; margin-top: 8px;
+    }
+    .steps-card {
+      background: #FFFFFF; border-radius: 18px; border: 1px solid #E1E8E4;
+      padding: 18px; font-size: 12.5px; color: #4B5D5A; line-height: 1.55;
+    }
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 14px; }
+    .step-box {
+      background: #FAFBF9; border: 1px solid #E8EFEA; border-radius: 12px; padding: 10px;
+    }
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%; background: #0B4644; color: #FAB008;
+      font-size: 11.5px; font-weight: 900; display: inline-flex;
+      align-items: center; justify-content: center; margin-bottom: 6px;
+    }
+    .step-txt { font-size: 11.5px; font-weight: 700; color: #0B4644; line-height: 1.35; }
+    .foot-links {
+      padding-top: 11px; border-top: 1px solid #EDF1EF;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px;
+    }
+    .foot-links a { color: #0B4644; font-weight: 700; }
+    .center-msg {
+      margin-top: 18px; background: #FFFFFF; border-radius: 20px;
+      padding: 40px 24px; text-align: center; border: 1px solid #E4EAE5;
+    }
+    @media (max-width: 400px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <a class="brand" href="https://crediq.com.ng" target="_blank" rel="noopener noreferrer">CrediQ<span>.</span></a>
+      <div class="lock-pill">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16684A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Secured by Paystack</span>
+      </div>
+    </header>
+    <main id="app">
+      <div class="center-msg">Loading payment details…</div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var app = document.getElementById("app");
+      var path = location.pathname.replace(/\/+$/, "");
+      var m = path.match(/^\/parent-pay\/([A-Za-z0-9_-]{10,40})$/);
+      var token = m ? m[1] : "";
+      var params = new URLSearchParams(location.search || "");
+      var returnedRef = (params.get("reference") || params.get("trxref") || "").trim();
+
+      var state = { req: null, error: "", paying: false, verifying: false, justVerified: false };
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function render() {
+        var r = state.req;
+        if (!r) {
+          app.innerHTML =
+            '<div class="center-msg">' +
+              '<h1 style="margin:0 0 8px;font-size:19px;font-weight:800;">Payment link not found</h1>' +
+              '<p style="margin:0 0 20px;font-size:14px;color:#56645E;line-height:1.55;">' + esc(state.error || "This link may be incomplete or invalid. Please ask the student to share a fresh link from CrediQ.") + '</p>' +
+              '<a href="https://crediq.com.ng" style="display:inline-block;padding:11px 20px;border-radius:12px;background:#0B4644;color:#FFF;font-weight:700;font-size:14px;text-decoration:none;">Visit crediq.com.ng</a>' +
+            '</div>';
+          return;
+        }
+
+        var name = r.studentName || "Your child";
+        var poss = name === "Your child" ? "your child's" : (name + "'s");
+        var isPaid = r.status === "paid";
+        var isExpired = r.status === "expired";
+        var amt = Number(r.amountNgn || 0).toLocaleString();
+        var qSrc = isPaid ? "/images/q/384/q-celebration.webp" : "/images/q/384/q-proud.webp";
+
+        var bannerHtml = "";
+        if (isPaid) {
+          var waTxt = encodeURIComponent("I have just completed payment for your CrediQ " + r.examTrack + " study plan (" + r.planLabel + "). Refresh CrediQ to start studying.");
+          bannerHtml =
+            '<div class="banner paid">' +
+              '<div style="font-size:14.5px;font-weight:800;color:#14532D;margin-bottom:6px;">' + (state.justVerified ? "Payment Verified — Access Activated" : "Already Paid — No Further Payment Needed") + '</div>' +
+              '<p style="margin:0 0 8px;font-size:13px;line-height:1.5;"><strong>' + esc(name) + '</strong>\'s CrediQ account has been upgraded automatically. No receipt upload is required.</p>' +
+              (r.reference ? '<div style="font-size:12px;margin-bottom:8px;">Transaction Reference: <code><strong>' + esc(r.reference) + '</strong></code></div>' : '') +
+              '<a class="wa-btn" href="https://wa.me/?text=' + waTxt + '" target="_blank" rel="noopener noreferrer">Notify ' + esc(name) + ' on WhatsApp</a>' +
+            '</div>';
+        } else if (isExpired) {
+          bannerHtml =
+            '<div class="banner expired">' +
+              '<div style="font-size:14px;font-weight:800;color:#991B1B;margin-bottom:4px;">This payment link has expired</div>' +
+              '<p style="margin:0;font-size:13px;line-height:1.5;">For security, payment links expire after 72 hours. Please ask <strong>' + esc(name) + '</strong> to open CrediQ and generate a new link.</p>' +
+            '</div>';
+        }
+
+        var payHtml = "";
+        if (!isPaid && !isExpired) {
+          var btnText = state.verifying ? "Confirming payment…" : (state.paying ? "Redirecting to Paystack…" : ("Pay ₦" + amt + " Securely"));
+          payHtml =
+            '<div class="pay-zone">' +
+              (state.error ? '<div class="err-box">' + esc(state.error) + '</div>' : '') +
+              '<button id="payBtn" type="button" class="pay-btn"' + (state.paying || state.verifying ? ' disabled' : '') + '>' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FAB008" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
+                '<span>' + btnText + '</span>' +
+              '</button>' +
+              '<div class="pills">' +
+                '<span class="pill">Bank Transfer</span><span class="pill">OPay</span><span class="pill">PalmPay</span><span class="pill">Debit Card</span><span class="pill">USSD</span>' +
+              '</div>' +
+              '<div class="note">No CrediQ account required. Card and bank details are processed exclusively by Paystack.</div>' +
+              (returnedRef ? '<button id="retryBtn" type="button" class="retry-btn"' + (state.verifying ? ' disabled' : '') + '>' + (state.verifying ? 'Checking status…' : 'Already completed transfer? Check Payment Status') + '</button>' : '') +
+            '</div>';
+        }
+
+        app.innerHTML =
+          '<div class="perch-wrap">' +
+            '<div class="perch-row">' +
+              '<div class="bubble"><div>' + (isPaid ? 'Payment confirmed' : 'Official study pass') + '</div><b>for ' + esc(name) + '.</b></div>' +
+              '<div class="q-crop"><img src="' + qSrc + '" alt="CrediQ Mascot Q" /></div>' +
+            '</div>' +
+            '<div class="hero-card">' +
+              '<div class="eyebrow">' + (isPaid ? 'PAYMENT CONFIRMED' : 'CREDIQ PARENT SUPPORT') + '</div>' +
+              '<h1>' + (isPaid ? (esc(name) + "'s CrediQ Pass is active.") : ('Support ' + esc(poss) + ' ' + esc(r.examTrack) + ' preparation.')) + '</h1>' +
+              '<p>CrediQ is an online exam preparation platform helping Nigerian students practise past questions, understand difficult topics step by step, and track their real readiness before exam day.</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card">' +
+            bannerHtml +
+            '<div class="summary">' +
+              '<div class="sec-title">Payment Summary</div>' +
+              '<div class="rows">' +
+                '<div class="row"><span class="k">Student account</span><span class="v">' + esc(name) + '</span></div>' +
+                '<div class="row"><span class="k">Examination</span><span class="v">' + esc(r.examTrack) + ' 2027</span></div>' +
+                '<div class="row"><span class="k">Selected plan</span><span class="v">' + esc(r.planLabel) + '</span></div>' +
+                '<div class="row"><span class="k">Billing terms</span><span class="v green">One-time payment (No auto-debit)</span></div>' +
+                (r.sessionsCompleted > 0 ? '<div class="row"><span class="k">Verified study activity</span><span class="v">' + r.sessionsCompleted + ' practice ' + (r.sessionsCompleted === 1 ? 'session' : 'sessions') + ' completed</span></div>' : '') +
+              '</div>' +
+              '<div class="total-row"><span class="total-label">Amount payable</span><span class="total-amt">₦' + amt + '</span></div>' +
+            '</div>' +
+            payHtml +
+          '</div>' +
+          '<div class="steps-card">' +
+            '<div style="font-weight:800;color:#0B4644;font-size:13px;">How this works</div>' +
+            '<div class="steps-grid">' +
+              '<div class="step-box"><div class="step-num">1</div><div class="step-txt">Confirm with ' + esc(name) + ' if unsure</div></div>' +
+              '<div class="step-box"><div class="step-num">2</div><div class="step-txt">Complete one-time payment on Paystack</div></div>' +
+              '<div class="step-box"><div class="step-num">3</div><div class="step-txt">' + esc(name) + '\'s Pass unlocks in seconds</div></div>' +
+            '</div>' +
+            '<div class="foot-links">' +
+              '<span>Official site: <a href="https://crediq.com.ng" target="_blank" rel="noopener noreferrer">crediq.com.ng</a></span>' +
+              '<span>Support: <a href="https://wa.me/2348028278538?text=Hello%20CrediQ%20Support%2C%20I%20am%20a%20parent%20inquiring%20about%20a%20payment%20request." target="_blank" rel="noopener noreferrer">+234 802 827 8538</a></span>' +
+            '</div>' +
+          '</div>';
+
+        var payBtn = document.getElementById("payBtn");
+        if (payBtn) payBtn.onclick = startCheckout;
+        var retryBtn = document.getElementById("retryBtn");
+        if (retryBtn) retryBtn.onclick = function () { verifyPayment(returnedRef); };
+      }
+
+      function startCheckout() {
+        if (state.paying || !state.req) return;
+        state.paying = true;
+        state.error = "";
+        render();
+        fetch("/api/parent-pay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "checkout", token: token })
+        })
+          .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, data: d }; }); })
+          .then(function (out) {
+            if (out.data && out.data.code === "ALREADY_PAID" && out.data.request) {
+              state.req = out.data.request;
+              state.paying = false;
+              render();
+              return;
+            }
+            if (!out.ok || !out.data || !out.data.authorizationUrl) {
+              state.error = (out.data && out.data.error) || "Could not open Paystack checkout. Please try again.";
+              state.paying = false;
+              render();
+              return;
+            }
+            location.href = out.data.authorizationUrl;
+          })
+          .catch(function () {
+            state.error = "Network error while opening Paystack checkout. Please try again.";
+            state.paying = false;
+            render();
+          });
+      }
+
+      function verifyPayment(ref) {
+        state.verifying = true;
+        state.error = "";
+        render();
+        fetch("/api/parent-pay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify", token: token, reference: ref || returnedRef || "" })
+        })
+          .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, data: d }; }); })
+          .then(function (out) {
+            state.verifying = false;
+            if (out.ok && out.data && out.data.verified && out.data.request) {
+              state.req = out.data.request;
+              state.justVerified = true;
+              try { history.replaceState({}, "", "/parent-pay/" + encodeURIComponent(token)); } catch (e) {}
+            } else if (out.data && out.data.pending) {
+              state.error = "Your payment is still being confirmed by Paystack. Wait a few seconds and tap Check Payment Status.";
+            } else {
+              state.error = (out.data && out.data.error) || "Payment has not been confirmed yet. If you were debited, wait a moment and tap Check Payment Status.";
+            }
+            render();
+          })
+          .catch(function () {
+            state.verifying = false;
+            state.error = "Could not reach CrediQ to confirm payment. Please check your connection and retry.";
+            render();
+          });
+      }
+
+      if (!token) {
+        state.error = "Invalid payment request link.";
+        render();
+        return;
+      }
+
+      fetch("/api/parent-pay?token=" + encodeURIComponent(token), { cache: "no-store" })
+        .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, data: d }; }); })
+        .then(function (out) {
+          if (!out.ok || !out.data || !out.data.request) {
+            state.error = (out.data && out.data.error) || "This payment request link was not found.";
+            state.req = null;
+            render();
+            return;
+          }
+          state.req = out.data.request;
+          render();
+          if (state.req.status === "pending" && returnedRef) {
+            verifyPayment(returnedRef);
+          }
+        })
+        .catch(function () {
+          state.error = "Network error while loading this payment request. Please refresh.";
+          render();
+        });
+    })();
+  </script>
+</body>
+</html>

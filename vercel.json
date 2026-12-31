@@ -547,6 +547,10 @@
       "destination": "/oou-medicine-cutoff-2027.html"
     },
     {
+      "source": "/parent-pay/:token",
+      "destination": "/parent-pay.html"
+    },
+    {
       "source": "/((?!api/|assets/|\\.well-known/|.*\\..*).*)",
       "destination": "/index.html"
     }

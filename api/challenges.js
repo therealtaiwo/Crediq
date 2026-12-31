@@ -115,10 +115,13 @@ function normalizeServerObjectiveQuestion(row, fallbackSubject) {
   const idToLetter = {};
   for (let i = 0; i < 4; i += 1) {
     const opt = rawOptions[i];
-    const text = stripHtml(typeof opt === "string" ? opt : opt?.text || opt?.label || "");
+    const text = stripHtml(typeof opt === "string" ? opt : opt?.content || opt?.text || opt?.label || "");
     if (!text) return null;
-    options[letters[i]] = text;
-    if (opt && opt.id) idToLetter[String(opt.id)] = letters[i];
+    const ltr = (opt && typeof opt.key === "string" && letters.includes(opt.key.toUpperCase()))
+      ? opt.key.toUpperCase()
+      : letters[i];
+    options[ltr] = text;
+    if (opt && opt.id) idToLetter[String(opt.id)] = ltr;
   }
 
   let answerLetter = "A";
@@ -521,9 +524,15 @@ export default async function handler(req, res) {
         }),
       }).catch(() => []);
 
-      const pool = (Array.isArray(rpcRows) ? rpcRows : [])
+      const rawList = Array.isArray(rpcRows) ? rpcRows : [];
+      // Prefer self-contained text questions (no external diagram dependency) first
+      const textOnlyPool = rawList
+        .filter((r) => !r?.assetPath)
         .map((r) => normalizeServerObjectiveQuestion(r, subject))
         .filter(Boolean);
+      const pool = textOnlyPool.length >= questionCount
+        ? textOnlyPool
+        : rawList.map((r) => normalizeServerObjectiveQuestion(r, subject)).filter(Boolean);
 
       if (pool.length < 3) {
         return res.status(400).json({

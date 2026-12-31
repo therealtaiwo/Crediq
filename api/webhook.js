@@ -363,6 +363,31 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Database entitlement grant failed" });
     }
 
+    // If this payment fulfilled a Parent Support link, mark it paid immediately (prevents double-pay)
+    const parentRequestToken = tx.metadata?.parentRequestToken;
+    if (parentRequestToken && typeof parentRequestToken === "string") {
+      try {
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/parent_payment_requests?token=eq.${encodeURIComponent(parentRequestToken)}`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: serviceRoleKey,
+              Authorization: `Bearer ${serviceRoleKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              status: "paid",
+              paid_at: startsAt,
+              paystack_reference: String(reference).trim(),
+            }),
+          }
+        );
+      } catch (parentPatchErr) {
+        console.warn("[webhook] Parent payment request status sync deferred:", parentPatchErr);
+      }
+    }
+
     if (entitlementType === "premium") {
       try {
         const { error: referralError } = await callSupabaseRpc(

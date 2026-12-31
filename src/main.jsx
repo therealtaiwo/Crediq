@@ -25,6 +25,7 @@ window.addEventListener('vite:preloadError', (event) => {
 const FounderHQScreen = lazy(() => import('./components/FounderHQScreen.jsx'));
 const PartnerPortalScreen = lazy(() => import('./components/PartnerPortalScreen.jsx'));
 const LiveTestChallengeScreen = lazy(() => import('./components/LiveTestChallengeScreen.jsx'));
+const ParentPayScreen = lazy(() => import('./components/ParentPayScreen.jsx'));
 const cleanPathname =
   typeof window !== 'undefined'
     ? window.location.pathname.replace(/\/+$/, '')
@@ -37,6 +38,8 @@ const classTestCode = (urlParams?.get('test') || urlParams?.get('classtest') || 
 const friendChallengeCode = (urlParams?.get('challenge') || '').trim();
 const isFounderRoute = cleanPathname === '/founder-hq';
 const isPartnerRoute = cleanPathname === '/partner' || cleanPathname === '/partners';
+const parentPayMatch = cleanPathname.match(/^\/parent-pay\/([A-Za-z0-9_-]{10,40})$/);
+const parentPayToken = parentPayMatch ? parentPayMatch[1] : '';
 
 // Apply saved theme immediately before first paint (zero white flash!)
 try {
@@ -51,7 +54,11 @@ try {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {isFounderRoute ? (
+    {parentPayToken ? (
+      <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', fontFamily: 'Onest, sans-serif', color: '#0B4644' }}>Loading CrediQ Parent Support…</div>}>
+        <ParentPayScreen token={parentPayToken} />
+      </Suspense>
+    ) : isFounderRoute ? (
       <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', fontFamily: 'Onest, sans-serif', color: '#0B4644' }}>Loading…</div>}>
         <FounderHQScreen
           onExit={() => {

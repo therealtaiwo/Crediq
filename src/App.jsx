@@ -3026,7 +3026,7 @@ const CREDIQ_PASS_PLANS = {
   },
 };
 
-function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
+function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
   const [restoreReference,setRestoreReference] = useState("");
   const configured = user?.examTracks || [user?.examTrack || "JAMB"];
   const isDualDefault = configured.length > 1 || user?.preparationMode === "BOTH";
@@ -3039,6 +3039,102 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
   const priceNaira = activeTier.priceNaira;
   const amountKobo = activeTier.amountKobo;
   const purpose = activeTier.purpose;
+
+  // Parent Support Payment state (resets automatically whenever student switches plan/billing)
+  const [parentLoading, setParentLoading] = useState(false);
+  const [parentError, setParentError] = useState("");
+  const [parentReq, setParentReq] = useState(null); // { url, request }
+  const [parentGreeting, setParentGreeting] = useState("Mum");
+  const [parentMessage, setParentMessage] = useState("");
+  const [parentCopied, setParentCopied] = useState("");
+
+  const buildParentDraft = (greeting, shareUrl, reqObj) => {
+    const trackLabel = planKey === "dual" ? "JAMB & JUPEB" : (reqObj?.examTrack || trackPlan.examTrack || "JAMB");
+    const planName = billing === "season" && trackPlan.season ? `${trackLabel} Pass (till exam day)` : `30-day ${trackLabel} Premium plan`;
+    const amt = Number(reqObj?.amountNgn || priceNaira).toLocaleString();
+    return `Good day ${greeting} ❤️\n\nI've been using CrediQ for my ${trackLabel} preparation. It helps me practise past questions, understand the ones I get wrong and see how I'm improving.\n\nI'd like to get the ${planName} so I can make more use of the learning tools as I prepare.\n\nIt's ₦${amt} (one-time, no auto-debit). Please, can you help me with it?\n\nHere's the official payment link:\n${shareUrl}\n\nThank you ❤️`;
+  };
+
+  useEffect(() => {
+    setParentReq(null);
+    setParentError("");
+    setParentCopied("");
+  }, [planKey, billing]);
+
+  const handleStartParentShare = async () => {
+    track("parent_support_clicked", { uid: user?.uid, planKey, billing, priceNaira });
+    if (user?.isGuest || !user?.email) {
+      if (onRequireAuth) onRequireAuth();
+      return;
+    }
+    setParentLoading(true);
+    setParentError("");
+    try {
+      const { data: sessData } = await supabase.auth.getSession();
+      const accessToken = sessData?.session?.access_token;
+      if (!accessToken) {
+        setParentLoading(false);
+        if (onRequireAuth) onRequireAuth();
+        return;
+      }
+      const res = await fetch("/api/parent-pay", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          action: "create",
+          purpose,
+          examTrack: trackPlan.examTrack,
+          studentName: user?.name || "",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && onRequireAuth) {
+        setParentLoading(false);
+        onRequireAuth();
+        return;
+      }
+      if (!res.ok || !data?.url) {
+        setParentError(data?.error || "Could not create parent link right now. Please try again.");
+        setParentLoading(false);
+        return;
+      }
+      setParentReq({ url: data.url, request: data.request });
+      setParentMessage(buildParentDraft(parentGreeting, data.url, data.request));
+      track("parent_payment_request_created", { uid: user?.uid, purpose, priceNaira });
+    } catch {
+      setParentError("Network error while creating your parent payment link. Please try again.");
+    } finally {
+      setParentLoading(false);
+    }
+  };
+
+  const handleGreetingSwap = (g) => {
+    setParentGreeting(g);
+    if (parentReq?.url) {
+      setParentMessage(buildParentDraft(g, parentReq.url, parentReq.request));
+    }
+  };
+
+  const handleOpenWhatsAppParent = () => {
+    const msg = parentMessage.trim() || (parentReq?.url ? buildParentDraft(parentGreeting, parentReq.url, parentReq.request) : "");
+    if (!msg) return;
+    track("parent_message_share_opened", { uid: user?.uid, purpose, greeting: parentGreeting });
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  };
+
+  const handleCopyParent = async (mode) => {
+    const text = mode === "link" ? parentReq?.url : parentMessage;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setParentCopied(mode);
+      track("parent_message_copied", { uid: user?.uid, mode, purpose });
+      setTimeout(() => setParentCopied(""), 2400);
+    } catch {}
+  };
 
   const topWeakTopic = (() => {
     const wt = user?.weakTopics;
@@ -3174,8 +3270,111 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,reason}) {
           <span>→</span>
         </button>
 
-        <div style={{textAlign:"center",fontSize:11.5,color:"#64748B",marginBottom:8}}>
+        <div style={{textAlign:"center",fontSize:11.5,color:"#64748B",marginBottom:12}}>
           Instant unlock · OPay, PalmPay, cards &amp; bank transfer · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{color:"#16684A",fontWeight:700}}>Terms</a>
+        </div>
+
+        {/* Parent Support Payment Route */}
+        <div style={{background:"#FFFFFF",border:"1.5px solid #DCE7E0",borderRadius:18,padding:"13px 14px",marginBottom:10}}>
+          <div style={{fontSize:12.5,fontWeight:800,color:"#0B4644",marginBottom:2}}>
+            Need help with payment?
+          </div>
+          <div style={{fontSize:12,color:"#56645E",lineHeight:1.4,marginBottom:10}}>
+            Your parent or guardian can support your CrediQ Premium access directly — no account needed for them.
+          </div>
+
+          {!parentReq ? (
+            <>
+              <button
+                type="button"
+                onClick={handleStartParentShare}
+                disabled={parentLoading}
+                style={{
+                  width:"100%",height:46,borderRadius:13,
+                  border:"1.5px solid #0B4644",background:"#F4FAF6",color:"#0B4644",
+                  fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:800,
+                  cursor:parentLoading?"wait":"pointer",
+                }}
+              >
+                {parentLoading ? "Creating secure parent link…" : "Share with My Parents ❤️"}
+              </button>
+              {parentError && (
+                <div style={{marginTop:8,fontSize:12,color:"#B91C1C",fontWeight:600}}>{parentError}</div>
+              )}
+            </>
+          ) : (
+            <div>
+              <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+                {["Mum","Dad","Guardian","Auntie","Uncle"].map((g)=>{
+                  const active = parentGreeting === g;
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={()=>handleGreetingSwap(g)}
+                      style={{
+                        padding:"5px 11px",borderRadius:999,fontSize:11.5,fontWeight:800,cursor:"pointer",
+                        border:active?"1.5px solid #0B4644":"1px solid #CBD5CE",
+                        background:active?"#0B4644":"#F8FAF9",
+                        color:active?"#FAB008":"#0B4644",
+                        fontFamily:"'Onest',sans-serif",
+                      }}
+                    >
+                      {g}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <textarea
+                value={parentMessage}
+                onChange={(e)=>setParentMessage(e.target.value)}
+                rows={5}
+                aria-label="Editable message to your parent or guardian"
+                style={{
+                  width:"100%",boxSizing:"border-box",borderRadius:12,border:"1px solid #CBD5CE",
+                  padding:"9px 11px",fontSize:12.5,lineHeight:1.45,color:"#0B4644",
+                  fontFamily:"'Onest',sans-serif",background:"#FFFCF3",marginBottom:8,resize:"vertical",
+                }}
+              />
+
+              <button
+                type="button"
+                onClick={handleOpenWhatsAppParent}
+                style={{
+                  width:"100%",height:46,borderRadius:13,border:"none",
+                  background:"#16684A",color:"#FFFFFF",
+                  fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:800,
+                  cursor:"pointer",marginBottom:7,
+                }}
+              >
+                Send on WhatsApp →
+              </button>
+
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
+                <button
+                  type="button"
+                  onClick={()=>handleCopyParent("message")}
+                  style={{
+                    height:38,borderRadius:10,border:"1px solid #CBD5CE",background:"#F8FAF9",
+                    color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:700,cursor:"pointer",
+                  }}
+                >
+                  {parentCopied === "message" ? "✓ Message Copied" : "Copy Message"}
+                </button>
+                <button
+                  type="button"
+                  onClick={()=>handleCopyParent("link")}
+                  style={{
+                    height:38,borderRadius:10,border:"1px solid #CBD5CE",background:"#F8FAF9",
+                    color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:700,cursor:"pointer",
+                  }}
+                >
+                  {parentCopied === "link" ? "✓ Link Copied" : "Copy Link"}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {onRestore&&(
@@ -16225,7 +16424,7 @@ export default function App() {
         />
       )}
 
-      {showPremiumGate&&user&&<PremiumGate user={user} reason={showPremiumGate} onClose={()=>setShowPremiumGate(false)} onGoToWhyPremium={()=>{setShowPremiumGate(false);setScreen("whypremium");}} onUpgrade={handleUpgradeToPremium} onRestore={ref=>handleManualVerify(ref||localStorage.getItem("cq_pending_ref"))} T={T}/>}
+      {showPremiumGate&&user&&<PremiumGate user={user} reason={showPremiumGate} onClose={()=>setShowPremiumGate(false)} onGoToWhyPremium={()=>{setShowPremiumGate(false);setScreen("whypremium");}} onUpgrade={handleUpgradeToPremium} onRequireAuth={()=>{setShowPremiumGate(false);show("Please sign in first so CrediQ knows which account to unlock when your parent pays.","info");setScreen("auth");}} onRestore={ref=>handleManualVerify(ref||localStorage.getItem("cq_pending_ref"))} T={T}/>}
 
       {/* ── ONBOARD COMPLETE TRANSITION ── */}
       {onboardComplete&&(

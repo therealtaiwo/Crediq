@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { QMascotImage } from "./CrediQIcons";
 import { reportAppEvent } from "../services/monitoring.js";
 
 function logParentEvent(eventName, meta = {}) {
@@ -23,7 +24,7 @@ function LockIcon({ size = 14, color = "#16684A" }) {
   );
 }
 
-function CheckIcon({ size = 18, color = "#16684A" }) {
+function CheckIcon({ size = 15, color = "#FFFFFF" }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M20 6 9 17l-5-5" />
@@ -165,18 +166,18 @@ export default function ParentPayScreen({ token }) {
     <div
       style={{
         minHeight: "100dvh",
-        background: "#F5F7F6",
-        color: "#0F2928",
+        background: "#FFFCF3",
+        color: "#0B4644",
         fontFamily: "'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         padding: "0 16px 64px",
       }}
     >
-      {/* Top Institutional Navigation Bar */}
-      <div
+      {/* Top CrediQ Institutional Header */}
+      <header
         style={{
-          maxWidth: 560,
+          maxWidth: 520,
           margin: "0 auto",
-          padding: "20px 0 18px",
+          padding: "20px 0 10px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -191,13 +192,13 @@ export default function ParentPayScreen({ token }) {
             display: "inline-flex",
             alignItems: "baseline",
             textDecoration: "none",
-            fontSize: 22,
+            fontSize: 24,
             fontWeight: 900,
             color: "#0B4644",
             letterSpacing: "-0.03em",
           }}
         >
-          CrediQ<span style={{ color: "#D99B00" }}>.</span>
+          CrediQ<span style={{ color: "#FAB008" }}>.</span>
         </a>
 
         <div
@@ -217,38 +218,40 @@ export default function ParentPayScreen({ token }) {
           <LockIcon size={13} color="#16684A" />
           <span>Secured by Paystack</span>
         </div>
-      </div>
+      </header>
 
-      <main style={{ maxWidth: 560, margin: "0 auto" }}>
+      <main style={{ maxWidth: 520, margin: "0 auto" }}>
         {loading ? (
           <div
             style={{
+              marginTop: 18,
               background: "#FFFFFF",
-              borderRadius: 16,
+              borderRadius: 20,
               padding: "48px 24px",
               textAlign: "center",
-              border: "1px solid #E2E8E5",
-              color: "#475569",
+              border: "1px solid #E4EAE5",
+              color: "#56645E",
               fontSize: 14.5,
               fontWeight: 600,
             }}
           >
-            Loading payment request…
+            Loading payment details…
           </div>
         ) : !request ? (
           <div
             style={{
+              marginTop: 18,
               background: "#FFFFFF",
-              borderRadius: 16,
+              borderRadius: 20,
               padding: "36px 24px",
               textAlign: "center",
-              border: "1px solid #E2E8E5",
+              border: "1px solid #E4EAE5",
             }}
           >
-            <h1 style={{ margin: "0 0 8px", fontSize: 19, fontWeight: 800, color: "#0F2928" }}>
+            <h1 style={{ margin: "0 0 8px", fontSize: 19, fontWeight: 800, color: "#0B4644" }}>
               Payment link not found
             </h1>
-            <p style={{ margin: "0 0 20px", fontSize: 14, color: "#475569", lineHeight: 1.55 }}>
+            <p style={{ margin: "0 0 20px", fontSize: 14, color: "#56645E", lineHeight: 1.55 }}>
               {error || "This link may be incomplete or invalid. Please ask the student to share a fresh link from CrediQ."}
             </p>
             <a
@@ -256,7 +259,7 @@ export default function ParentPayScreen({ token }) {
               style={{
                 display: "inline-block",
                 padding: "11px 20px",
-                borderRadius: 10,
+                borderRadius: 12,
                 background: "#0B4644",
                 color: "#FFFFFF",
                 fontWeight: 700,
@@ -269,68 +272,103 @@ export default function ParentPayScreen({ token }) {
           </div>
         ) : (
           <>
-            {/* Main Unified Invoice & Checkout Card */}
-            <div
-              style={{
-                background: "#FFFFFF",
-                borderRadius: 18,
-                border: "1px solid #DFE6E2",
-                boxShadow: "0 8px 30px rgba(15, 41, 40, 0.05)",
-                overflow: "hidden",
-                marginBottom: 16,
-              }}
-            >
-              {/* Clean Top Header Band (Solid Professional Accent Line, Zero AI Gradients) */}
-              <div style={{ height: 4, background: "#0B4644" }} />
+            {/* SIGNATURE CREDIQ HERO CARD — Q Perched OUTSIDE the Top-Right Corner */}
+            <div style={{ position: "relative", paddingTop: 46, marginBottom: 16 }}>
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  right: 18,
+                  width: 96,
+                  height: 92,
+                  zIndex: 3,
+                  pointerEvents: "none",
+                }}
+              >
+                <QMascotImage
+                  pose={isPaid ? "celebration" : "proud"}
+                  size={256}
+                  alt="CrediQ Mascot Q"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    filter: "drop-shadow(0 8px 14px rgba(11, 70, 68, 0.16))",
+                  }}
+                />
+              </div>
 
-              <div style={{ padding: "24px 22px 22px" }}>
+              <div
+                className="cq-nbs-card"
+                style={{
+                  background: "#0B4644",
+                  color: "#FFFCF3",
+                  borderRadius: 24,
+                  padding: "24px 22px 22px",
+                  position: "relative",
+                  zIndex: 2,
+                  boxShadow: "0 14px 32px rgba(11, 70, 68, 0.14)",
+                }}
+              >
                 <div
                   style={{
                     fontSize: 11,
                     fontWeight: 800,
+                    color: "#FAB008",
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
-                    color: "#56645E",
                     marginBottom: 6,
+                    paddingRight: 84,
                   }}
                 >
-                  Official Education Payment Request
+                  {isPaid ? "PAYMENT CONFIRMED" : "CREDIQ PARENT SUPPORT"}
                 </div>
-
                 <h1
                   style={{
                     margin: "0 0 8px",
-                    fontSize: 22,
+                    fontSize: 23,
                     fontWeight: 800,
-                    color: "#0F2928",
-                    lineHeight: 1.25,
+                    color: "#FFFFFF",
+                    lineHeight: 1.2,
                     letterSpacing: "-0.02em",
+                    paddingRight: 72,
                   }}
                 >
                   {isPaid
-                    ? `Payment confirmed for ${studentName}`
-                    : `Support ${possessiveName} ${request.examTrack} preparation`}
+                    ? `${studentName}'s CrediQ Pass is active.`
+                    : `Support ${possessiveName} ${request.examTrack} preparation.`}
                 </h1>
-
                 <p
                   style={{
                     margin: 0,
                     fontSize: 13.5,
-                    color: "#4B5D5A",
-                    lineHeight: 1.55,
+                    color: "rgba(255, 252, 243, 0.84)",
+                    lineHeight: 1.52,
                   }}
                 >
-                  CrediQ is an online exam preparation platform helping Nigerian students practise past questions, understand difficult topics step by step, and track readiness before exam day.
+                  CrediQ is an online exam preparation platform helping Nigerian students practise past questions, understand difficult topics step by step, and track their real readiness before exam day.
                 </p>
               </div>
+            </div>
 
+            {/* Bank-Grade Unified Invoice & Checkout Card */}
+            <div
+              style={{
+                background: "#FFFFFF",
+                borderRadius: 20,
+                border: "1px solid #E1E8E4",
+                boxShadow: "0 8px 26px rgba(11, 70, 68, 0.05)",
+                overflow: "hidden",
+                marginBottom: 16,
+              }}
+            >
               {/* Status Banner when Paid */}
               {isPaid && (
                 <div
                   style={{
-                    margin: "0 22px 18px",
-                    padding: "16px 16px",
-                    borderRadius: 12,
+                    margin: "18px 20px 0",
+                    padding: "16px",
+                    borderRadius: 14,
                     background: "#F0FDF4",
                     border: "1px solid #BBF7D0",
                   }}
@@ -388,9 +426,9 @@ export default function ParentPayScreen({ token }) {
               {isExpired && (
                 <div
                   style={{
-                    margin: "0 22px 18px",
+                    margin: "18px 20px 0",
                     padding: "15px 16px",
-                    borderRadius: 12,
+                    borderRadius: 14,
                     background: "#FEF2F2",
                     border: "1px solid #FECACA",
                   }}
@@ -405,26 +443,32 @@ export default function ParentPayScreen({ token }) {
               )}
 
               {/* Structured Invoice Details Table */}
-              <div
-                style={{
-                  borderTop: "1px solid #EDF1EF",
-                  borderBottom: "1px solid #EDF1EF",
-                  padding: "18px 22px",
-                  background: "#FAFBFB",
-                }}
-              >
+              <div style={{ padding: "20px 20px 18px" }}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    color: "#56645E",
+                    marginBottom: 14,
+                  }}
+                >
+                  Payment Summary
+                </div>
+
                 <div style={{ display: "grid", gap: 12, fontSize: 13.5 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
                     <span style={{ color: "#5A6B68" }}>Student account</span>
-                    <strong style={{ color: "#0F2928", textAlign: "right" }}>{studentName}</strong>
+                    <strong style={{ color: "#0B4644", textAlign: "right" }}>{studentName}</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
                     <span style={{ color: "#5A6B68" }}>Examination</span>
-                    <strong style={{ color: "#0F2928", textAlign: "right" }}>{request.examTrack} 2027</strong>
+                    <strong style={{ color: "#0B4644", textAlign: "right" }}>{request.examTrack} 2027</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
                     <span style={{ color: "#5A6B68" }}>Selected plan</span>
-                    <strong style={{ color: "#0F2928", textAlign: "right" }}>{request.planLabel}</strong>
+                    <strong style={{ color: "#0B4644", textAlign: "right" }}>{request.planLabel}</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
                     <span style={{ color: "#5A6B68" }}>Billing terms</span>
@@ -435,7 +479,7 @@ export default function ParentPayScreen({ token }) {
                   {request.sessionsCompleted > 0 && (
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
                       <span style={{ color: "#5A6B68" }}>Verified study activity</span>
-                      <span style={{ color: "#0F2928", fontWeight: 700, textAlign: "right" }}>
+                      <span style={{ color: "#0B4644", fontWeight: 700, textAlign: "right" }}>
                         {request.sessionsCompleted} practice {request.sessionsCompleted === 1 ? "session" : "sessions"} completed
                       </span>
                     </div>
@@ -453,12 +497,12 @@ export default function ParentPayScreen({ token }) {
                     gap: 12,
                   }}
                 >
-                  <span style={{ fontSize: 14.5, fontWeight: 800, color: "#0F2928" }}>
+                  <span style={{ fontSize: 14.5, fontWeight: 800, color: "#0B4644" }}>
                     Amount payable
                   </span>
                   <span
                     style={{
-                      fontSize: 28,
+                      fontSize: 30,
                       fontWeight: 900,
                       color: "#0B4644",
                       letterSpacing: "-0.03em",
@@ -471,7 +515,13 @@ export default function ParentPayScreen({ token }) {
 
               {/* Payment Action Section (Pending only) */}
               {!isPaid && !isExpired && (
-                <div style={{ padding: "20px 22px 24px" }}>
+                <div
+                  style={{
+                    borderTop: "1px solid #EDF1EF",
+                    background: "#FAFBF9",
+                    padding: "18px 20px 22px",
+                  }}
+                >
                   {error && (
                     <div
                       style={{
@@ -495,7 +545,7 @@ export default function ParentPayScreen({ token }) {
                       display: "block",
                       fontSize: 12.5,
                       fontWeight: 700,
-                      color: "#334155",
+                      color: "#0B4644",
                       marginBottom: 6,
                     }}
                   >
@@ -511,12 +561,12 @@ export default function ParentPayScreen({ token }) {
                       width: "100%",
                       boxSizing: "border-box",
                       height: 46,
-                      borderRadius: 10,
+                      borderRadius: 12,
                       border: "1px solid #CBD5CE",
                       padding: "0 13px",
                       fontSize: 14,
                       fontFamily: "'Onest', sans-serif",
-                      color: "#0F2928",
+                      color: "#0B4644",
                       background: "#FFFFFF",
                       marginBottom: 14,
                     }}
@@ -529,7 +579,7 @@ export default function ParentPayScreen({ token }) {
                     style={{
                       width: "100%",
                       height: 52,
-                      borderRadius: 12,
+                      borderRadius: 14,
                       border: "none",
                       background: paying || verifying ? "#64748B" : "#0B4644",
                       color: "#FFFFFF",
@@ -543,7 +593,7 @@ export default function ParentPayScreen({ token }) {
                       gap: 8,
                     }}
                   >
-                    <LockIcon size={15} color="#FFFFFF" />
+                    <LockIcon size={15} color="#FAB008" />
                     <span>
                       {verifying
                         ? "Confirming payment…"
@@ -564,7 +614,7 @@ export default function ParentPayScreen({ token }) {
                   >
                     Bank Transfer · OPay · PalmPay · Debit Card · USSD
                     <br />
-                    No CrediQ account required. Card and bank details are never shared with CrediQ.
+                    No CrediQ account required. Card and bank details are processed exclusively by Paystack.
                   </div>
 
                   {returnedReference && (
@@ -576,7 +626,7 @@ export default function ParentPayScreen({ token }) {
                         width: "100%",
                         marginTop: 12,
                         height: 42,
-                        borderRadius: 10,
+                        borderRadius: 12,
                         border: "1px solid #0B4644",
                         background: "#FFFFFF",
                         color: "#0B4644",
@@ -593,22 +643,22 @@ export default function ParentPayScreen({ token }) {
               )}
             </div>
 
-            {/* Quiet Verification & Security Assurance Footer */}
+            {/* Quiet Verification & Anti-Scam Assurance Footer */}
             <div
               style={{
                 background: "#FFFFFF",
-                borderRadius: 14,
-                border: "1px solid #E2E8E5",
+                borderRadius: 16,
+                border: "1px solid #E1E8E4",
                 padding: "16px 18px",
                 fontSize: 12.5,
                 color: "#4B5D5A",
                 lineHeight: 1.6,
               }}
             >
-              <div style={{ fontWeight: 800, color: "#0F2928", marginBottom: 6, fontSize: 13 }}>
+              <div style={{ fontWeight: 800, color: "#0B4644", marginBottom: 6, fontSize: 13 }}>
                 Before you pay
               </div>
-              <p style={{ margin: "0 0 10px" }}>
+              <p style={{ margin: "0 0 8px" }}>
                 <strong>Confirm with the student:</strong> If you were not expecting this payment request, please call or message <strong>{studentName}</strong> first to verify.
               </p>
               <p style={{ margin: "0 0 10px" }}>

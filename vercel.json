@@ -547,6 +547,182 @@
       "destination": "/oou-medicine-cutoff-2027.html"
     },
     {
+      "source": "/jamb-2027-use-of-english-syllabus-repeated-topics",
+      "destination": "/jamb-2027-use-of-english-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-biology-syllabus-repeated-topics",
+      "destination": "/jamb-2027-biology-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-chemistry-syllabus-repeated-topics",
+      "destination": "/jamb-2027-chemistry-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-physics-syllabus-repeated-topics",
+      "destination": "/jamb-2027-physics-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-mathematics-syllabus-repeated-topics",
+      "destination": "/jamb-2027-mathematics-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-government-syllabus-repeated-topics",
+      "destination": "/jamb-2027-government-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-literature-syllabus-repeated-topics",
+      "destination": "/jamb-2027-literature-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-economics-syllabus-repeated-topics",
+      "destination": "/jamb-2027-economics-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-crs-syllabus-repeated-topics",
+      "destination": "/jamb-2027-crs-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-accounting-syllabus-repeated-topics",
+      "destination": "/jamb-2027-accounting-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-commerce-syllabus-repeated-topics",
+      "destination": "/jamb-2027-commerce-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-geography-syllabus-repeated-topics",
+      "destination": "/jamb-2027-geography-syllabus-repeated-topics.html"
+    },
+    {
+      "source": "/jamb-2027-syllabus-all-subjects",
+      "destination": "/jamb-2027-syllabus-all-subjects.html"
+    },
+    {
+      "source": "/jupeb-2027-biology-syllabus-theory-guide",
+      "destination": "/jupeb-2027-biology-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-chemistry-syllabus-theory-guide",
+      "destination": "/jupeb-2027-chemistry-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-physics-syllabus-theory-guide",
+      "destination": "/jupeb-2027-physics-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-mathematics-syllabus-theory-guide",
+      "destination": "/jupeb-2027-mathematics-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-literature-syllabus-theory-guide",
+      "destination": "/jupeb-2027-literature-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-government-syllabus-theory-guide",
+      "destination": "/jupeb-2027-government-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-economics-syllabus-theory-guide",
+      "destination": "/jupeb-2027-economics-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-accounting-syllabus-theory-guide",
+      "destination": "/jupeb-2027-accounting-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-business-studies-syllabus-theory-guide",
+      "destination": "/jupeb-2027-business-studies-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-crs-syllabus-theory-guide",
+      "destination": "/jupeb-2027-crs-syllabus-theory-guide.html"
+    },
+    {
+      "source": "/jupeb-2027-syllabus-all-subjects",
+      "destination": "/jupeb-2027-syllabus-all-subjects.html"
+    },
+    {
+      "source": "/buk-medicine-cutoff-2027",
+      "destination": "/buk-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/buk-nursing-cutoff-2027",
+      "destination": "/buk-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/buk-law-cutoff-2027",
+      "destination": "/buk-law-cutoff-2027.html"
+    },
+    {
+      "source": "/buk-computer-science-cutoff-2027",
+      "destination": "/buk-computer-science-cutoff-2027.html"
+    },
+    {
+      "source": "/unizik-medicine-cutoff-2027",
+      "destination": "/unizik-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/unizik-nursing-cutoff-2027",
+      "destination": "/unizik-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/unizik-pharmacy-cutoff-2027",
+      "destination": "/unizik-pharmacy-cutoff-2027.html"
+    },
+    {
+      "source": "/unizik-law-cutoff-2027",
+      "destination": "/unizik-law-cutoff-2027.html"
+    },
+    {
+      "source": "/unizik-computer-science-cutoff-2027",
+      "destination": "/unizik-computer-science-cutoff-2027.html"
+    },
+    {
+      "source": "/futo-medicine-cutoff-2027",
+      "destination": "/futo-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/futo-computer-science-cutoff-2027",
+      "destination": "/futo-computer-science-cutoff-2027.html"
+    },
+    {
+      "source": "/futo-mechanical-engineering-cutoff-2027",
+      "destination": "/futo-mechanical-engineering-cutoff-2027.html"
+    },
+    {
+      "source": "/futo-electrical-engineering-cutoff-2027",
+      "destination": "/futo-electrical-engineering-cutoff-2027.html"
+    },
+    {
+      "source": "/delsu-medicine-cutoff-2027",
+      "destination": "/delsu-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/delsu-nursing-cutoff-2027",
+      "destination": "/delsu-nursing-cutoff-2027.html"
+    },
+    {
+      "source": "/delsu-law-cutoff-2027",
+      "destination": "/delsu-law-cutoff-2027.html"
+    },
+    {
+      "source": "/delsu-pharmacy-cutoff-2027",
+      "destination": "/delsu-pharmacy-cutoff-2027.html"
+    },
+    {
+      "source": "/uniabuja-medicine-cutoff-2027",
+      "destination": "/uniabuja-medicine-cutoff-2027.html"
+    },
+    {
+      "source": "/uniabuja-law-cutoff-2027",
+      "destination": "/uniabuja-law-cutoff-2027.html"
+    },
+    {
+      "source": "/unical-medicine-cutoff-2027",
+      "destination": "/unical-medicine-cutoff-2027.html"
+    },
+    {
       "source": "/parent-pay/:token",
       "destination": "/parent-pay.html"
     },

@@ -362,7 +362,19 @@ export function normalizeLearningText(raw, options = {}) {
   if (raw === null || raw === undefined) return "";
   const { subject = "" } = options;
 
-  let text = String(raw).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  let text = String(raw)
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    // Strip UTF-8 mojibake artifacts from legacy DB imports (e.g. "4Â & 4Â", "â€™", "Ã—")
+    .replace(/\u00c2\u00a0/g, " ")
+    .replace(/Â\s/g, " ")
+    .replace(/Â(?=[&\\,;:\)\]\}])/g, "")
+    .replace(/Â/g, "")
+    .replace(/â€™/g, "'")
+    .replace(/â€“|â€”/g, "-")
+    .replace(/âˆ’/g, "-")
+    .replace(/Ã—/g, "×")
+    .replace(/Ã·/g, "÷");
 
   // 1. Convert safe legacy HTML tags found in older DB questions into clean Markdown/text
   text = text

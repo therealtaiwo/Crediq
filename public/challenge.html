@@ -232,6 +232,8 @@
         submitting: false,
         revealing: false,
         hasAnimatedScore: false,
+        bragBusy: false,
+        bragStatus: "",
         qIndex: 0,
         answers: {},
         quizStartedAt: 0,
@@ -509,6 +511,169 @@
         }, 28);
       }
 
+      function rrect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function generateBragCard(ch, me, rankLine, estLine) {
+        if (state.bragBusy) return;
+        state.bragBusy = true;
+        state.bragStatus = "";
+        render();
+
+        var W = 1080, H = 1350;
+        var cv = document.createElement("canvas");
+        cv.width = W; cv.height = H;
+        var ctx = cv.getContext("2d");
+
+        // Deep Forest architectural background
+        var bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#0E5653");
+        bg.addColorStop(0.55, "#0B4644");
+        bg.addColorStop(1, "#062A28");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle warm gold spotlight behind Q
+        var glow = ctx.createRadialGradient(W / 2, 330, 30, W / 2, 330, 420);
+        glow.addColorStop(0, "rgba(250, 176, 8, 0.24)");
+        glow.addColorStop(1, "rgba(250, 176, 8, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Crisp inner frame
+        rrect(ctx, 42, 42, W - 84, H - 84, 44);
+        ctx.strokeStyle = "rgba(250, 176, 8, 0.35)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Header: CrediQ. + Room Code
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#FFFCF3";
+        ctx.font = "900 54px 'Onest', -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText("CrediQ", 92, 134);
+        var qW = ctx.measureText("CrediQ").width;
+        ctx.fillStyle = "#FAB008";
+        ctx.fillText(".", 92 + qW, 134);
+
+        // Code pill top right
+        var codeTxt = ch.code || code || "CREDIQ";
+        ctx.font = "800 28px 'Onest', sans-serif";
+        var pillW = Math.max(210, ctx.measureText(codeTxt).width + 56);
+        rrect(ctx, W - 92 - pillW, 88, pillW, 60, 30);
+        ctx.fillStyle = "rgba(255, 252, 243, 0.12)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(250, 176, 8, 0.5)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#FAB008";
+        ctx.textAlign = "center";
+        ctx.fillText(codeTxt, W - 92 - pillW / 2, 128);
+
+        function finishDraw(qImg) {
+          if (qImg) {
+            ctx.drawImage(qImg, W / 2 - 155, 168, 310, 310);
+          }
+
+          // Track & Subject eyebrow
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#FAB008";
+          ctx.font = "800 30px 'Onest', sans-serif";
+          ctx.fillText((String(ch.examTrack || "JAMB") + " · " + String(ch.subject || "CHALLENGE")).toUpperCase(), W / 2, 530);
+
+          // Nickname line
+          ctx.fillStyle = "#FFFCF3";
+          ctx.font = "900 52px 'Onest', sans-serif";
+          ctx.fillText((String(me.nickname || "STUDENT").toUpperCase()) + " SCORED", W / 2, 604);
+
+          // Giant Score
+          ctx.fillStyle = "#FAB008";
+          ctx.font = "900 176px 'Onest', sans-serif";
+          ctx.fillText(me.score + " / " + me.total, W / 2, 780);
+
+          // Accuracy & Time badge
+          var subLine = me.accuracyPct + "%  ·  " + me.elapsedSeconds + "s";
+          ctx.font = "800 38px 'Onest', sans-serif";
+          var bW = Math.max(360, ctx.measureText(subLine).width + 72);
+          rrect(ctx, W / 2 - bW / 2, 816, bW, 72, 36);
+          ctx.fillStyle = "rgba(255, 252, 243, 0.14)";
+          ctx.fill();
+          ctx.fillStyle = "#FFFCF3";
+          ctx.fillText(subLine, W / 2, 865);
+
+          // Rank / Pace line
+          ctx.fillStyle = "rgba(255, 252, 243, 0.88)";
+          ctx.font = "700 30px 'Onest', sans-serif";
+          ctx.fillText(rankLine.slice(0, 56), W / 2, 954);
+          if (estLine) {
+            ctx.fillStyle = "#7CE8B9";
+            ctx.font = "800 28px 'Onest', sans-serif";
+            ctx.fillText(estLine.slice(0, 58), W / 2, 1004);
+          }
+
+          // Bottom Warm Ivory Dare Banner
+          rrect(ctx, 84, 1068, W - 168, 192, 34);
+          ctx.fillStyle = "#FFFCF3";
+          ctx.fill();
+
+          ctx.fillStyle = "#0B4644";
+          ctx.font = "900 40px 'Onest', sans-serif";
+          ctx.fillText("Think you can beat my score?", W / 2, 1142);
+
+          ctx.fillStyle = "#16684A";
+          ctx.font = "800 32px 'Onest', sans-serif";
+          ctx.fillText("crediq.com.ng/challenge/" + codeTxt, W / 2, 1206);
+
+          cv.toBlob(function (blob) {
+            state.bragBusy = false;
+            if (!blob) { state.bragStatus = "Could not generate image."; render(); return; }
+            var fileName = "CrediQ-Score-" + codeTxt + ".png";
+            try {
+              var f = new File([blob], fileName, { type: "image/png" });
+              if (navigator.canShare && navigator.canShare({ files: [f] })) {
+                navigator.share({
+                  files: [f],
+                  title: "Beat my CrediQ score!",
+                  text: "I scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.subject + "! Beat me here: " + location.href,
+                }).then(function () {
+                  state.bragStatus = "✓ Shared! Drop it on your WhatsApp Status.";
+                  render();
+                }).catch(function () {
+                  triggerDownload(blob, fileName);
+                });
+                return;
+              }
+            } catch (e) {}
+            triggerDownload(blob, fileName);
+          }, "image/png");
+        }
+
+        function triggerDownload(blob, fileName) {
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          state.bragStatus = "✓ Status Card saved! Post it to your WhatsApp Status.";
+          render();
+        }
+
+        var img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = function () { finishDraw(img); };
+        img.onerror = function () { finishDraw(null); };
+        img.src = "/images/q/384/" + (me.accuracyPct >= 60 ? "q-celebration.webp" : "q-proud.webp");
+      }
+
       function render() {
         if (!state.data) {
           app.innerHTML = '<div class="card" style="text-align:center;">' +
@@ -627,11 +792,20 @@
             ) : '') +
             '<div class="card" style="display:grid;gap:10px;">' +
               '<a class="btn-gold" href="/?ref=CHALLENGE_RESULT">Fix My Weak Topics Free →</a>' +
-              '<a class="btn-dark" href="/?ref=HOST_OWN_CHALLENGE">Host Your Own Challenge →</a>' +
-              '<a class="btn-ghost" href="https://wa.me/?text=' + shareRes + '" target="_blank" rel="noopener noreferrer">Share My Score on WhatsApp</a>' +
+              '<button id="bragCardBtn" type="button" class="btn-dark"' + (state.bragBusy ? ' disabled' : '') + '>' + (state.bragBusy ? 'Building Status Card…' : 'Download WhatsApp Status Card (PNG) →') + '</button>' +
+              (state.bragStatus ? '<div style="text-align:center;font-size:12.5px;font-weight:800;color:#16684A;">' + esc(state.bragStatus) + '</div>' : '') +
+              '<a class="btn-ghost" href="https://wa.me/?text=' + shareRes + '" target="_blank" rel="noopener noreferrer">Share Score Link on WhatsApp</a>' +
+              '<a class="btn-ghost" href="/?ref=HOST_OWN_CHALLENGE">Host Your Own Challenge →</a>' +
             '</div>';
 
           animateResultScore(me.score, me.total, me.accuracyPct);
+          var bragBtn = document.getElementById("bragCardBtn");
+          if (bragBtn) {
+            var estPlain = isJupeb
+              ? ("Tracking ~" + estScore + "/16 pace in JUPEB " + ch.subject)
+              : ("Tracking ~" + estScore + "/400 pace in JAMB " + ch.subject);
+            bragBtn.onclick = function () { generateBragCard(ch, me, rankLine, estPlain); };
+          }
           var rBtns = app.querySelectorAll("[data-rev-idx]");
           for (var ri = 0; ri < rBtns.length; ri++) {
             rBtns[ri].onclick = function () {

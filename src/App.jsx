@@ -3028,6 +3028,7 @@ const CREDIQ_PASS_PLANS = {
 
 function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
   const [restoreReference,setRestoreReference] = useState("");
+  const [showRestoreBox,setShowRestoreBox] = useState(false);
   const configured = user?.examTracks || [user?.examTrack || "JAMB"];
   const isDualDefault = configured.length > 1 || user?.preparationMode === "BOTH";
   const defaultPlanKey = isDualDefault ? "dual" : (user?.examTrack === "JUPEB" ? "jupeb" : "jamb");
@@ -3244,19 +3245,17 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
           </div>
         </div>
 
-        <div style={{background:"#FFFFFF",border:"1px solid rgba(0,0,0,0.04)",borderRadius:22,padding:"15px 17px",marginBottom:14,boxShadow:"2px 4px 12px rgba(0,0,0,0.08)"}}>
-          {features.map((f,i,arr)=>(
-            <div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:i<arr.length-1?10:0}}>
-              <CheckCircle size={15} color="#16684A" strokeWidth={2.4}/>
+        {/* Clean 3-point value list — zero bulky card clutter */}
+        <div style={{padding:"4px 6px 14px",display:"grid",gap:9}}>
+          {features.slice(0,3).map((f,i)=>(
+            <div key={i} style={{display:"flex",alignItems:"center",gap:10}}>
+              <CheckCircle size={15} color="#16684A" strokeWidth={2.5} style={{flexShrink:0}}/>
               <span style={{fontSize:13.5,fontWeight:600,color:"#0B4644",lineHeight:1.35}}>{f}</span>
             </div>
           ))}
         </div>
 
-        <div style={{background:"#F4FAF6",border:"1px solid #D6E7DC",borderRadius:14,padding:"10px 13px",marginBottom:12,fontSize:12,color:"#264642",lineHeight:1.45}}>
-          <strong>Honest note:</strong> CrediQ needs small data (it doesn&apos;t work offline) because Q actually reads your answers and explains every mistake live — zero auto-debit.
-        </div>
-
+        {/* ONE Dominant Primary Action */}
         <button
           type="button"
           className="cq-nbs-cta"
@@ -3271,149 +3270,159 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
         </button>
 
         <div style={{textAlign:"center",fontSize:11.5,color:"#64748B",marginBottom:12}}>
-          Instant unlock · OPay, PalmPay, cards &amp; bank transfer · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{color:"#16684A",fontWeight:700}}>Terms</a>
+          One-time · Zero auto-debit · OPay, Transfer &amp; Card · Needs small data
         </div>
 
-        {/* Parent Support Payment Route */}
-        <div style={{background:"#FFFFFF",border:"1.5px solid #DCE7E0",borderRadius:18,padding:"13px 14px",marginBottom:10}}>
-          <div style={{fontSize:12.5,fontWeight:800,color:"#0B4644",marginBottom:2}}>
-            Need help with payment?
-          </div>
-          <div style={{fontSize:12,color:"#56645E",lineHeight:1.4,marginBottom:10}}>
-            Your parent or guardian can support your CrediQ Premium access directly — no account needed for them.
-          </div>
-
-          {!parentReq ? (
-            <>
-              <button
-                type="button"
-                onClick={handleStartParentShare}
-                disabled={parentLoading}
-                style={{
-                  width:"100%",height:46,borderRadius:13,
-                  border:"1.5px solid #0B4644",background:"#F4FAF6",color:"#0B4644",
-                  fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:800,
-                  cursor:parentLoading?"wait":"pointer",
-                }}
-              >
-                {parentLoading ? "Creating secure parent link…" : "Share with My Parents ❤️"}
-              </button>
-              {parentError && (
-                <div style={{marginTop:8,fontSize:12,color:"#B91C1C",fontWeight:600}}>{parentError}</div>
-              )}
-            </>
-          ) : (
-            <div>
-              <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
-                {["Mum","Dad","Guardian","Auntie","Uncle"].map((g)=>{
-                  const active = parentGreeting === g;
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={()=>handleGreetingSwap(g)}
-                      style={{
-                        padding:"5px 11px",borderRadius:999,fontSize:11.5,fontWeight:800,cursor:"pointer",
-                        border:active?"1.5px solid #0B4644":"1px solid #CBD5CE",
-                        background:active?"#0B4644":"#F8FAF9",
-                        color:active?"#FAB008":"#0B4644",
-                        fontFamily:"'Onest',sans-serif",
-                      }}
-                    >
-                      {g}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <textarea
-                value={parentMessage}
-                onChange={(e)=>setParentMessage(e.target.value)}
-                rows={5}
-                aria-label="Editable message to your parent or guardian"
-                style={{
-                  width:"100%",boxSizing:"border-box",borderRadius:12,border:"1px solid #CBD5CE",
-                  padding:"9px 11px",fontSize:12.5,lineHeight:1.45,color:"#0B4644",
-                  fontFamily:"'Onest',sans-serif",background:"#FFFCF3",marginBottom:8,resize:"vertical",
-                }}
-              />
-
-              <button
-                type="button"
-                onClick={handleOpenWhatsAppParent}
-                style={{
-                  width:"100%",height:46,borderRadius:13,border:"none",
-                  background:"#16684A",color:"#FFFFFF",
-                  fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:800,
-                  cursor:"pointer",marginBottom:7,
-                }}
-              >
-                Send on WhatsApp →
-              </button>
-
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
-                <button
-                  type="button"
-                  onClick={()=>handleCopyParent("message")}
-                  style={{
-                    height:38,borderRadius:10,border:"1px solid #CBD5CE",background:"#F8FAF9",
-                    color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:700,cursor:"pointer",
-                  }}
-                >
-                  {parentCopied === "message" ? "✓ Message Copied" : "Copy Message"}
-                </button>
-                <button
-                  type="button"
-                  onClick={()=>handleCopyParent("link")}
-                  style={{
-                    height:38,borderRadius:10,border:"1px solid #CBD5CE",background:"#F8FAF9",
-                    color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:700,cursor:"pointer",
-                  }}
-                >
-                  {parentCopied === "link" ? "✓ Link Copied" : "Copy Link"}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {onRestore&&(
-          <div style={{marginTop:8,padding:12,borderRadius:14,border:"1px solid #DCE5DF",background:"#F7FAF6"}}>
-            <div style={{fontSize:13,fontWeight:800,color:"#0B4644",marginBottom:5}}>Already paid?</div>
-            <div style={{fontSize:12,color:"#56645E",lineHeight:1.45,marginBottom:9}}>Paste your Paystack payment reference below. CrediQ will check the transaction and activate your Pass if payment is confirmed.</div>
-            <input
-              type="text"
-              value={restoreReference}
-              onChange={e=>setRestoreReference(e.target.value)}
-              onKeyDown={e=>{if(e.key==="Enter"&&restoreReference.trim())onRestore(restoreReference.trim());}}
-              placeholder="Paste Paystack reference"
-              autoComplete="off"
-              aria-label="Paystack payment reference"
-              style={{width:"100%",boxSizing:"border-box",height:44,padding:"0 12px",border:"1px solid #C9D8CF",borderRadius:10,background:"#FFFFFF",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:13,marginBottom:8}}
-            />
+        {/* ONE Quiet Secondary Route: Parent Support (expands cleanly only when tapped) */}
+        {!parentReq ? (
+          <div style={{marginBottom:10}}>
             <button
               type="button"
-              onClick={()=>onRestore(restoreReference.trim())}
-              disabled={!restoreReference.trim()}
-              style={{width:"100%",height:42,border:"none",borderRadius:11,background:restoreReference.trim()?"#0B4644":"#B8C4BE",color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:13,fontWeight:800,cursor:restoreReference.trim()?"pointer":"not-allowed"}}
+              onClick={handleStartParentShare}
+              disabled={parentLoading}
+              style={{
+                width:"100%",height:44,borderRadius:14,
+                border:"1px solid #D3E1D8",background:"#FFFFFF",color:"#0B4644",
+                fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,
+                cursor:parentLoading?"wait":"pointer",
+              }}
             >
-              Verify payment reference →
+              {parentLoading ? "Creating secure parent link…" : "Share with My Parents ❤️"}
             </button>
+            {parentError && (
+              <div style={{marginTop:6,textAlign:"center",fontSize:12,color:"#B91C1C",fontWeight:600}}>{parentError}</div>
+            )}
+          </div>
+        ) : (
+          <div style={{background:"#FFFFFF",border:"1.5px solid #0B4644",borderRadius:18,padding:"13px 14px",marginBottom:12}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+              <span style={{fontSize:12.5,fontWeight:800,color:"#0B4644"}}>Send to your parent or guardian</span>
+              <button type="button" onClick={()=>setParentReq(null)} style={{border:"none",background:"none",color:"#64748B",fontSize:12,fontWeight:700,cursor:"pointer"}}>Hide</button>
+            </div>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+              {["Mum","Dad","Guardian","Auntie","Uncle"].map((g)=>{
+                const active = parentGreeting === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={()=>handleGreetingSwap(g)}
+                    style={{
+                      padding:"5px 11px",borderRadius:999,fontSize:11.5,fontWeight:800,cursor:"pointer",
+                      border:active?"1.5px solid #0B4644":"1px solid #CBD5CE",
+                      background:active?"#0B4644":"#F8FAF9",
+                      color:active?"#FAB008":"#0B4644",
+                      fontFamily:"'Onest',sans-serif",
+                    }}
+                  >
+                    {g}
+                  </button>
+                );
+              })}
+            </div>
+
+            <textarea
+              value={parentMessage}
+              onChange={(e)=>setParentMessage(e.target.value)}
+              rows={4}
+              aria-label="Editable message to your parent or guardian"
+              style={{
+                width:"100%",boxSizing:"border-box",borderRadius:12,border:"1px solid #CBD5CE",
+                padding:"9px 11px",fontSize:12.5,lineHeight:1.45,color:"#0B4644",
+                fontFamily:"'Onest',sans-serif",background:"#FFFCF3",marginBottom:8,resize:"vertical",
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={handleOpenWhatsAppParent}
+              style={{
+                width:"100%",height:44,borderRadius:12,border:"none",
+                background:"#16684A",color:"#FFFFFF",
+                fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,
+                cursor:"pointer",marginBottom:7,
+              }}
+            >
+              Send on WhatsApp →
+            </button>
+
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
+              <button
+                type="button"
+                onClick={()=>handleCopyParent("message")}
+                style={{
+                  height:36,borderRadius:10,border:"1px solid #CBD5CE",background:"#F8FAF9",
+                  color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:700,cursor:"pointer",
+                }}
+              >
+                {parentCopied === "message" ? "✓ Message Copied" : "Copy Message"}
+              </button>
+              <button
+                type="button"
+                onClick={()=>handleCopyParent("link")}
+                style={{
+                  height:36,borderRadius:10,border:"1px solid #CBD5CE",background:"#F8FAF9",
+                  color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:700,cursor:"pointer",
+                }}
+              >
+                {parentCopied === "link" ? "✓ Link Copied" : "Copy Link"}
+              </button>
+            </div>
           </div>
         )}
 
-        <a
-          href="https://wa.me/2348028278538?text=Hi%20Taiwo%2C%20I%20need%20help%20with%20CrediQ%20payment"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{display:"block",width:"100%",textAlign:"center",padding:"4px 0 6px",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:600,textDecoration:"none"}}
-        >
-          Payment issue? <span style={{color:"#16684A",fontWeight:700}}>Message Taiwo on WhatsApp</span>
-        </a>
+        {/* Tucked-away restore reference input — only visible if tapped */}
+        {onRestore && showRestoreBox && (
+          <div style={{marginBottom:10,padding:12,borderRadius:14,border:"1px solid #DCE5DF",background:"#F7FAF6"}}>
+            <div style={{fontSize:12.5,fontWeight:800,color:"#0B4644",marginBottom:6}}>Paste Paystack payment reference</div>
+            <div style={{display:"flex",gap:6}}>
+              <input
+                type="text"
+                value={restoreReference}
+                onChange={e=>setRestoreReference(e.target.value)}
+                onKeyDown={e=>{if(e.key==="Enter"&&restoreReference.trim())onRestore(restoreReference.trim());}}
+                placeholder="e.g. crediq_..."
+                autoComplete="off"
+                aria-label="Paystack payment reference"
+                style={{flex:1,minWidth:0,height:40,padding:"0 11px",border:"1px solid #C9D8CF",borderRadius:10,background:"#FFFFFF",color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:13}}
+              />
+              <button
+                type="button"
+                onClick={()=>onRestore(restoreReference.trim())}
+                disabled={!restoreReference.trim()}
+                style={{height:40,padding:"0 14px",border:"none",borderRadius:10,background:restoreReference.trim()?"#0B4644":"#B8C4BE",color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:12.5,fontWeight:800,cursor:restoreReference.trim()?"pointer":"not-allowed"}}
+              >
+                Verify
+              </button>
+            </div>
+          </div>
+        )}
 
-        <button onClick={onClose} style={{width:"100%",padding:"8px 0",border:"none",background:"transparent",color:"#56645E",fontFamily:"'Onest',sans-serif",fontSize:13,fontWeight:600,cursor:"pointer"}}>
-          Continue on Free Plan
-        </button>
+        {/* Quiet Single-Line Utility Footer */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:12,flexWrap:"wrap",paddingTop:4,fontSize:12,color:"#64748B",fontWeight:600}}>
+          {onRestore && (
+            <button type="button" onClick={()=>setShowRestoreBox(v=>!v)} style={{border:"none",background:"none",padding:0,color:"#0B4644",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:700,cursor:"pointer"}}>
+              Already paid?
+            </button>
+          )}
+          <span>·</span>
+          <a
+            href="https://wa.me/2348028278538?text=Hi%20Taiwo%2C%20I%20need%20help%20with%20CrediQ%20payment"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{color:"#16684A",fontWeight:700,textDecoration:"none"}}
+          >
+            Need help?
+          </a>
+          <span>·</span>
+          <a href="/terms" target="_blank" rel="noopener noreferrer" style={{color:"#64748B",textDecoration:"none"}}>
+            Terms
+          </a>
+          <span>·</span>
+          <button type="button" onClick={onClose} style={{border:"none",background:"none",padding:0,color:"#64748B",fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:600,cursor:"pointer"}}>
+            Not now
+          </button>
+        </div>
       </div>
     </div>
   );

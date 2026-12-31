@@ -14,12 +14,13 @@ const JUPEB_SUBJECTS = [
 export default function ChallengesHubModal({ user, onClose, onRequireAuth }) {
   const examTrack = user?.examTrack === "JUPEB" ? "JUPEB" : "JAMB";
   const allSubjects = examTrack === "JUPEB" ? JUPEB_SUBJECTS : JAMB_SUBJECTS;
-  const userSubs = Array.isArray(user?.subjects)
-    ? user.subjects.filter((s) => allSubjects.includes(s))
-    : [];
-  const quickSubjects = userSubs.length >= 2
-    ? [...new Set([...userSubs, ...allSubjects])].slice(0, 6)
-    : allSubjects.slice(0, 6);
+  const rawTrackSubs = Array.isArray(user?.trackSubjects?.[examTrack]) && user.trackSubjects[examTrack].length > 0
+    ? user.trackSubjects[examTrack]
+    : (Array.isArray(user?.subjects) ? user.subjects : []);
+  const offeredSubjects = [...new Set(rawTrackSubs.filter((s) => allSubjects.includes(s)))];
+  const quickSubjects = offeredSubjects.length > 0
+    ? offeredSubjects
+    : (examTrack === "JUPEB" ? ["Biology", "Chemistry", "Physics"] : ["Use of English", "Biology", "Chemistry", "Physics"]);
 
   const [subject, setSubject] = useState(quickSubjects[0]);
   const [questionCount, setQuestionCount] = useState(5);

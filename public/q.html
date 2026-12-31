@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Try This Question — CrediQ</title>
+  <meta name="description" content="Attempt this JAMB / JUPEB question on CrediQ and see the step-by-step explanation — free in Chrome, no signup required." />
+  <meta property="og:title" content="Can you get this question right? — CrediQ" />
+  <meta property="og:description" content="Tap to attempt this JAMB/JUPEB question and see the official explanation on CrediQ." />
+  <meta property="og:image" content="https://crediq.com.ng/og-image.jpg?v=9" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800;900&display=swap" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      background: #FFFCF3; color: #0B4644;
+      font-family: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 64px; }
+    header {
+      padding: 20px 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .brand { font-size: 24px; font-weight: 900; color: #0B4644; text-decoration: none; letter-spacing: -0.03em; }
+    .brand span { color: #FAB008; }
+    .tag {
+      font-size: 11.5px; font-weight: 800; color: #16684A;
+      background: #ECF8F1; border: 1px solid #C6E6D3; padding: 5px 11px; border-radius: 999px;
+    }
+    .card {
+      background: #FFFFFF; border: 1px solid #E1E8E4; border-radius: 22px;
+      padding: 22px 20px; box-shadow: 0 10px 28px rgba(11, 70, 68, 0.06); margin-bottom: 16px;
+    }
+    .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .pill {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 999px; background: #0B4644; color: #FAB008;
+    }
+    .pill.soft { background: #F2F6F4; color: #3F5754; }
+    .q-text {
+      font-size: 16.5px; font-weight: 700; line-height: 1.52; color: #0B4644;
+      white-space: pre-wrap; margin: 0 0 18px;
+    }
+    .opts { display: grid; gap: 10px; }
+    .opt {
+      width: 100%; text-align: left; padding: 14px 15px; border-radius: 14px;
+      border: 1.5px solid #D8E2DC; background: #FAFBF9; color: #0B4644;
+      font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: flex-start; gap: 11px; line-height: 1.4;
+      transition: all 140ms ease;
+    }
+    .opt:hover:not(:disabled) { border-color: #0B4644; background: #FFFDF2; }
+    .opt .ltr {
+      width: 26px; height: 26px; border-radius: 8px; background: #E8EFEA; color: #0B4644;
+      font-size: 12.5px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .opt.correct { border-color: #16684A; background: #ECF8F1; }
+    .opt.correct .ltr { background: #16684A; color: #FFFFFF; }
+    .opt.wrong { border-color: #DC2626; background: #FEF2F2; }
+    .opt.wrong .ltr { background: #DC2626; color: #FFFFFF; }
+    .exp-box {
+      margin-top: 16px; padding: 16px; border-radius: 16px;
+      background: #F4FAF6; border: 1.5px solid #BFE3CD;
+    }
+    .exp-box.wrong { background: #FFF8F6; border-color: #FECACA; }
+    .exp-title { font-size: 14px; font-weight: 900; margin-bottom: 6px; }
+    .exp-body { font-size: 13.5px; line-height: 1.55; color: #1E3A38; white-space: pre-wrap; margin: 0; }
+    .cta-card {
+      background: #0B4644; color: #FFFCF3; border-radius: 22px; padding: 20px; text-align: center;
+    }
+    .cta-card h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; }
+    .cta-card p { margin: 0 0 16px; font-size: 13.5px; color: rgba(255,252,243,0.82); }
+    .btn-gold {
+      display: block; width: 100%; padding: 14px 18px; border-radius: 14px;
+      background: #FAB008; color: #0B4644; font-weight: 900; font-size: 15px;
+      text-decoration: none; border: none; cursor: pointer; font-family: inherit; margin-bottom: 8px;
+    }
+    .btn-ghost {
+      display: block; width: 100%; padding: 12px 16px; border-radius: 13px;
+      background: rgba(255,252,243,0.12); color: #FFFCF3; font-weight: 700; font-size: 13.5px;
+      text-decoration: none; border: 1px solid rgba(255,252,243,0.22); cursor: pointer; font-family: inherit;
+    }
+    .stats { margin-top: 12px; font-size: 12px; color: #5A6B68; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">CrediQ<span>.</span></a>
+      <span class="tag">Shared Question</span>
+    </header>
+    <main id="app">
+      <div class="card" style="text-align:center;padding:42px 20px;">Loading question…</div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var app = document.getElementById("app");
+      var m = location.pathname.replace(/\/+$/, "").match(/^\/q\/([A-Za-z0-9_-]{6,32})$/);
+      var token = m ? m[1] : "";
+      var qData = null;
+      var result = null;
+      var submitting = false;
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      }
+
+      function render() {
+        if (!qData) {
+          app.innerHTML =
+            '<div class="card" style="text-align:center;padding:36px 20px;">' +
+              '<h2 style="margin:0 0 8px;">Question not found</h2>' +
+              '<p style="color:#56645E;font-size:14px;margin:0 0 18px;">This question link may be invalid or expired.</p>' +
+              '<a class="btn-gold" href="/?ref=SHARED_Q_FALLBACK">Practise Free on CrediQ →</a>' +
+            '</div>';
+          return;
+        }
+
+        var letters = ["A", "B", "C", "D"];
+        var optsHtml = letters.filter(function (l) { return qData.options && qData.options[l]; }).map(function (l) {
+          var cls = "opt";
+          if (result) {
+            if (l === result.correctAnswer) cls += " correct";
+            else if (l === result.selected && !result.isCorrect) cls += " wrong";
+          }
+          return '<button type="button" class="' + cls + '" data-opt="' + l + '"' + (result || submitting ? ' disabled' : '') + '>' +
+            '<span class="ltr">' + l + '</span><span>' + esc(qData.options[l]) + '</span></button>';
+        }).join("");
+
+        var expHtml = "";
+        if (result) {
+          var pct = result.stats && result.stats.attemptsCount > 0
+            ? Math.round((result.stats.correctCount / result.stats.attemptsCount) * 100)
+            : 0;
+          expHtml =
+            '<div class="exp-box' + (result.isCorrect ? '' : ' wrong') + '">' +
+              '<div class="exp-title" style="color:' + (result.isCorrect ? '#16684A' : '#B91C1C') + ';">' +
+                (result.isCorrect ? 'Spot on! Correct answer: ' + result.correctAnswer : 'Not quite — Correct answer is ' + result.correctAnswer) +
+              '</div>' +
+              '<p class="exp-body">' + esc(result.explanation) + '</p>' +
+            '</div>' +
+            '<div class="stats">' + (result.stats ? (result.stats.attemptsCount + ' students tried this · ' + pct + '% got it right') : '') + '</div>';
+        }
+
+        var shareMsg = encodeURIComponent("Who can get this " + qData.examTrack + " " + qData.subject + " question right? Try it here:\n" + location.href);
+
+        app.innerHTML =
+          '<div class="card">' +
+            '<div class="meta-row">' +
+              '<span class="pill">' + esc(qData.examTrack) + '</span>' +
+              '<span class="pill soft">' + esc(qData.subject) + '</span>' +
+              (qData.topic && qData.topic !== qData.subject ? '<span class="pill soft">' + esc(qData.topic) + '</span>' : '') +
+            '</div>' +
+            '<p class="q-text">' + esc(qData.question) + '</p>' +
+            '<div class="opts">' + optsHtml + '</div>' +
+            expHtml +
+          '</div>' +
+          '<div class="cta-card">' +
+            '<h2>' + (result ? 'Want to check your real ' + esc(qData.examTrack) + ' score?' : 'Pick an option above to see the explanation') + '</h2>' +
+            '<p>Practise more ' + esc(qData.subject) + ' questions with Q explaining every mistake — free in Chrome, no download.</p>' +
+            '<a class="btn-gold" href="/?ref=SHARED_QUESTION">Practise ' + esc(qData.subject) + ' Free on CrediQ →</a>' +
+            '<a class="btn-ghost" href="https://wa.me/?text=' + shareMsg + '" target="_blank" rel="noopener noreferrer">Share this question on WhatsApp</a>' +
+          '</div>';
+
+        var btns = app.querySelectorAll("[data-opt]");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].onclick = function () {
+            submitOption(this.getAttribute("data-opt"));
+          };
+        }
+      }
+
+      function submitOption(letter) {
+        if (submitting || result) return;
+        submitting = true;
+        render();
+        fetch("/api/challenges", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "attempt_question", token: token, selected: letter })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            submitting = false;
+            if (d && d.ok) result = d;
+            render();
+          })
+          .catch(function () { submitting = false; render(); });
+      }
+
+      if (!token) { render(); return; }
+      fetch("/api/challenges?q=" + encodeURIComponent(token), { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.ok && d.question) qData = d.question;
+          render();
+        })
+        .catch(function () { render(); });
+    })();
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { AnimatedNumber } from "./components/MotionPrimitives";
 import { OfflineBanner as OfflineStatusPill, runWithThemeCircleReveal } from "./components/UiStatesAndMotion";
 import QCelebrationModal from "./components/QCelebrationModal";
+const ChallengesHubModal = lazy(() => import("./components/ChallengesHubModal"));
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, Play, Target, BarChart2, Shuffle, Flame, Sun, Moon, LogOut,
@@ -7404,6 +7405,129 @@ const AI_TUTOR_DELIGHT_LINES=[
   "This one trips up a lot of people on exam day.",
 ];
 
+function ShareQuestionButton({ question, subject, examTrack = "JAMB" }) {
+  const [busy, setBusy] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setShareUrl("");
+    setCopied(false);
+  }, [question?.id]);
+
+  if (!question || !question.options) return null;
+
+  const handleCreateShare = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const opts = Array.isArray(question.options)
+        ? { A: question.options[0], B: question.options[1], C: question.options[2], D: question.options[3] }
+        : question.options;
+      const correct = String(question.answer || question.correctAnswer || "A").trim().toUpperCase();
+      const { data: s } = await supabase.auth.getSession().catch(() => ({ data: null }));
+      const tok = s?.session?.access_token || "";
+      const res = await fetch("/api/challenges", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+        },
+        body: JSON.stringify({
+          action: "share_question",
+          examTrack,
+          subject: subject || question.subject || "General",
+          topic: question.topic || subject || "General",
+          question: question.question || question.q || "",
+          options: opts,
+          correctAnswer: correct,
+          explanation: question.explanation || "",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.url) {
+        setShareUrl(data.url);
+        track("question_share_clicked", { subject, examTrack });
+      }
+    } catch {}
+    setBusy(false);
+  };
+
+  if (!shareUrl) {
+    return (
+      <button
+        type="button"
+        onClick={handleCreateShare}
+        disabled={busy}
+        style={{
+          width: "100%",
+          marginTop: 8,
+          height: 44,
+          borderRadius: 14,
+          border: "1.5px solid #D5E2DA",
+          background: "#FFFFFF",
+          color: "#0B4644",
+          fontFamily: "'Onest', sans-serif",
+          fontSize: 13.5,
+          fontWeight: 800,
+          cursor: busy ? "wait" : "pointer",
+        }}
+      >
+        {busy ? "Creating question link…" : "Share Question with Friends / Group ↗"}
+      </button>
+    );
+  }
+
+  const waMsg = `Who can get this ${examTrack} ${subject || ""} question right? Try it here (no signup needed):\n${shareUrl}`;
+  return (
+    <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(waMsg)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          height: 42,
+          borderRadius: 12,
+          background: "#16684A",
+          color: "#FFFFFF",
+          fontFamily: "'Onest', sans-serif",
+          fontSize: 13,
+          fontWeight: 800,
+          textDecoration: "none",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        Send on WhatsApp →
+      </a>
+      <button
+        type="button"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          } catch {}
+        }}
+        style={{
+          height: 42,
+          borderRadius: 12,
+          border: "1px solid #CBD5CE",
+          background: "#FAFBF9",
+          color: "#0B4644",
+          fontFamily: "'Onest', sans-serif",
+          fontSize: 13,
+          fontWeight: 800,
+          cursor: "pointer",
+        }}
+      >
+        {copied ? "✓ Link Copied" : "Copy Question Link"}
+      </button>
+    </div>
+  );
+}
+
 function AiTutorButton({user,question,questionId,studentAnswer,onUpgrade,T,remainingToday,setRemainingToday}){
   const[state,setState]=useState("idle");
   const[explanation,setExplanation]=useState(null);
@@ -9341,6 +9465,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
 
             <AiTutorButton user={user} question={q} questionId={q.id} studentAnswer={selectedOpt} onUpgrade={onUpgrade} T={T} remainingToday={remainingToday} setRemainingToday={setRemainingToday}/>
             <TopicNotesButton user={user} subject={q.subject||selSub} topic={q.topic} T={T} onUpgrade={onUpgrade} onOpenStudy={onOpenStudy}/>
+            <ShareQuestionButton question={q} subject={q.subject||selSub} examTrack={user?.examTrack||"JAMB"} />
 
             <div style={{marginTop:16}}>
               <BtnPrimary onClick={next}>
@@ -14962,6 +15087,7 @@ export default function App() {
   const [theoryConfig,setTheoryConfig]=useState(null);
   const [examResult,setExamResult]=useState(null);
   const [showPremiumGate,setShowPremiumGate]=useState(false);
+  const [showChallengesHub,setShowChallengesHub]=useState(false);
   const [showSessionMismatch,setShowSessionMismatch]=useState(false);
   const [showReminderPrompt,setShowReminderPrompt]=useState(false);
   const [showSubjectFeeModal,setShowSubjectFeeModal]=useState(false);
@@ -16410,6 +16536,20 @@ export default function App() {
         />
       )}
 
+      {showChallengesHub && user && (
+        <Suspense fallback={null}>
+          <ChallengesHubModal
+            user={user}
+            onClose={() => setShowChallengesHub(false)}
+            onRequireAuth={() => {
+              setShowChallengesHub(false);
+              show("Sign in free to host a group challenge and track results.", "info");
+              setScreen("auth");
+            }}
+          />
+        </Suspense>
+      )}
+
       {showPremiumGate&&user&&<PremiumGate user={user} reason={showPremiumGate} onClose={()=>setShowPremiumGate(false)} onGoToWhyPremium={()=>{setShowPremiumGate(false);setScreen("whypremium");}} onUpgrade={handleUpgradeToPremium} onRequireAuth={()=>{setShowPremiumGate(false);show("Please sign in first so CrediQ knows which account to unlock when your parent pays.","info");setScreen("auth");}} onRestore={ref=>handleManualVerify(ref||localStorage.getItem("cq_pending_ref"))} T={T}/>}
 
       {/* ── ONBOARD COMPLETE TRANSITION ── */}
@@ -16540,6 +16680,7 @@ export default function App() {
               resumeSession={resumeCandidate}
               onResumeSession={handleResumeSession}
               onNav={handleNav}
+              onOpenChallenges={() => setShowChallengesHub(true)}
               onSelectSubject={(sub, opts) => {
                 if (isGuestAccount(user)) {
                   openAuthFlow("signup", "Create a free account or log in to unlock your study room & tests and save your plan.");

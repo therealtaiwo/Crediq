@@ -91,6 +91,7 @@ export default function HomeScreen({
   onOpenServerNotification,
   showSavePlanPrompt = false,
   onDismissSavePlan,
+  onOpenChallenges,
   dark = false,
   onToggleDark,
 }) {
@@ -724,6 +725,62 @@ export default function HomeScreen({
             })}
           </div>
         </section>
+
+        {/* ── 4B. First-Class Student Challenges Entry Card ── */}
+        {onOpenChallenges && (
+          <section aria-label="Student Challenges" style={{ marginTop: "20px" }}>
+            <button
+              type="button"
+              onClick={onOpenChallenges}
+              className="cq-apple-card cq-apple-card-interactive"
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+                padding: "16px 16px",
+                borderRadius: "22px",
+                border: "1.5px solid #0B4644",
+                background: "#0B4644",
+                color: "#FFFCF3",
+                textAlign: "left",
+                cursor: "pointer",
+                fontFamily: "'Onest', sans-serif",
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+                  <span style={{ fontSize: "10.5px", fontWeight: 900, letterSpacing: "0.08em", color: "#FAB008", textTransform: "uppercase" }}>
+                    CHALLENGES
+                  </span>
+                  <span style={{ fontSize: "10px", fontWeight: 800, background: "rgba(250,176,8,0.18)", color: "#FAB008", padding: "2px 7px", borderRadius: "999px" }}>
+                    GROUP QUIZ
+                  </span>
+                </div>
+                <div style={{ fontSize: "15.5px", fontWeight: 800, color: "#FFFFFF", lineHeight: 1.22 }}>
+                  Host or Join a Group Challenge
+                </div>
+                <div style={{ fontSize: "12.5px", color: "rgba(255,252,243,0.8)", marginTop: "3px" }}>
+                  Invite classmates on WhatsApp — zero login needed to join.
+                </div>
+              </div>
+              <span
+                style={{
+                  padding: "9px 13px",
+                  borderRadius: "12px",
+                  background: "#FAB008",
+                  color: "#0B4644",
+                  fontSize: "12.5px",
+                  fontWeight: 900,
+                  flexShrink: 0,
+                }}
+              >
+                Open →
+              </span>
+            </button>
+          </section>
+        )}
 
         {/* ── 5. Student WhatsApp Study Community Card ── */}
         <section aria-label="CrediQ student community" style={{ marginTop: "20px" }}>

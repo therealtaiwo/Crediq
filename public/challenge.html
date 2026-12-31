@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CrediQ Group Challenge — Join &amp; Compete</title>
+  <meta name="description" content="Join this live CrediQ JAMB/JUPEB student challenge with just a nickname — no signup required to compete." />
+  <meta property="og:title" content="You're invited to a CrediQ Study Challenge" />
+  <meta property="og:description" content="Join with a nickname, answer the same questions, and see where you rank — free in Chrome." />
+  <meta property="og:image" content="https://crediq.com.ng/og-image.jpg?v=9" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800;900&display=swap" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      background: #FFFCF3; color: #0B4644;
+      font-family: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 72px; }
+    header {
+      padding: 18px 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .brand { font-size: 24px; font-weight: 900; color: #0B4644; text-decoration: none; letter-spacing: -0.03em; }
+    .brand span { color: #FAB008; }
+    .code-pill {
+      font-size: 12px; font-weight: 800; color: #0B4644; background: #FFFFFF;
+      border: 1px solid #DCE5E0; padding: 5px 11px; border-radius: 999px; letter-spacing: 0.04em;
+    }
+    .perch {
+      display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px;
+      padding-right: 14px; margin-bottom: -18px; position: relative; z-index: 1;
+    }
+    .bubble {
+      max-width: 215px; font-size: 13px; line-height: 1.35; padding: 9px 13px; margin-bottom: 20px;
+      background: #FFFFFF; color: #0B4644; border: 1px solid #DCE5E0;
+      border-radius: 16px 16px 4px 16px; box-shadow: 0 6px 16px rgba(11,70,68,0.08);
+    }
+    .q-crop { width: 108px; height: 100px; overflow: hidden; flex-shrink: 0; }
+    .q-crop img { width: 100%; height: 120%; object-fit: contain; object-position: top center; }
+    .hero {
+      background: #0B4644; color: #FFFCF3; border-radius: 24px; padding: 22px 20px;
+      position: relative; z-index: 2; box-shadow: 0 14px 32px rgba(11,70,68,0.16); margin-bottom: 16px;
+    }
+    .eyebrow { font-size: 11px; font-weight: 800; color: #FAB008; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+    .hero h1 { margin: 0 0 8px; font-size: 23px; font-weight: 800; line-height: 1.2; }
+    .hero p { margin: 0; font-size: 13.5px; color: rgba(255,252,243,0.84); line-height: 1.5; }
+    .card {
+      background: #FFFFFF; border: 1px solid #E1E8E4; border-radius: 20px;
+      padding: 20px 18px; box-shadow: 0 8px 24px rgba(11,70,68,0.05); margin-bottom: 16px;
+    }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stat-box { background: #FAFBF9; border: 1px solid #E6ECE8; border-radius: 14px; padding: 10px; text-align: center; }
+    .stat-v { font-size: 16px; font-weight: 900; color: #0B4644; }
+    .stat-k { font-size: 11px; color: #5A6B68; font-weight: 600; margin-top: 2px; }
+    .input {
+      width: 100%; height: 50px; border-radius: 14px; border: 1.5px solid #CBD5CE;
+      padding: 0 14px; font-size: 15px; font-family: inherit; color: #0B4644; margin-bottom: 12px;
+    }
+    .btn-gold {
+      width: 100%; height: 52px; border-radius: 14px; border: none; background: #FAB008; color: #0B4644;
+      font-family: inherit; font-size: 15.5px; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+    }
+    .btn-dark {
+      width: 100%; height: 48px; border-radius: 14px; border: none; background: #0B4644; color: #FFFFFF;
+      font-family: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+    }
+    .btn-ghost {
+      width: 100%; height: 44px; border-radius: 12px; border: 1px solid #CBD5CE; background: #FAFBF9;
+      color: #0B4644; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .names-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .name-pill {
+      padding: 6px 12px; border-radius: 999px; background: #F2F7F4; border: 1px solid #D8E4DD;
+      font-size: 12.5px; font-weight: 700; color: #0B4644;
+    }
+    .prog-track { height: 8px; background: #E6ECE8; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .prog-fill { height: 100%; background: #FAB008; border-radius: 999px; transition: width 200ms ease; }
+    .q-text { font-size: 16px; font-weight: 700; line-height: 1.5; white-space: pre-wrap; margin: 0 0 16px; }
+    .opts { display: grid; gap: 10px; margin-bottom: 16px; }
+    .opt {
+      width: 100%; text-align: left; padding: 13px 14px; border-radius: 14px;
+      border: 1.5px solid #D8E2DC; background: #FAFBF9; color: #0B4644;
+      font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: flex-start; gap: 10px; line-height: 1.4;
+    }
+    .opt.sel { border-color: #0B4644; background: #FFFDF0; box-shadow: 0 0 0 2px #FAB008; }
+    .opt .ltr {
+      width: 26px; height: 26px; border-radius: 8px; background: #E8EFEA; color: #0B4644;
+      font-size: 12.5px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .opt.sel .ltr { background: #0B4644; color: #FAB008; }
+    .lb-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; border: 1px solid #EDF1EF; margin-bottom: 7px; font-size: 13.5px;
+    }
+    .lb-row.me { background: #FFFBEB; border-color: #FAB008; }
+    .err { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 11px 13px; border-radius: 12px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    .rev-item { border-top: 1px solid #EDF1EF; padding: 14px 0; }
+    .rev-item:first-child { border-top: none; padding-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">CrediQ<span>.</span></a>
+      <span class="code-pill" id="codePill">CHALLENGE</span>
+    </header>
+    <main id="app">
+      <div class="card" style="text-align:center;padding:42px 20px;">Loading challenge…</div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var app = document.getElementById("app");
+      var m = location.pathname.replace(/\/+$/, "").match(/^\/challenge\/([A-Za-z0-9-]{4,20})$/i);
+      var code = m ? m[1].toUpperCase() : "";
+      document.getElementById("codePill").textContent = code || "CHALLENGE";
+
+      var storageKey = "cq_ch_ptok_" + code;
+      var state = {
+        data: null,
+        pToken: (function () { try { return localStorage.getItem(storageKey) || ""; } catch (e) { return ""; } })(),
+        error: "",
+        joining: false,
+        submitting: false,
+        qIndex: 0,
+        answers: {},
+        quizStartedAt: 0,
+        timeLeft: 0,
+        timerId: null,
+        pollId: null,
+        showReview: false,
+      };
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      }
+      function fmtTime(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
+      function stopTimers() {
+        if (state.pollId) { clearInterval(state.pollId); state.pollId = null; }
+      }
+
+      function startQuizTimer(dur) {
+        if (state.timerId) return;
+        state.quizStartedAt = Date.now();
+        state.timeLeft = dur || 300;
+        state.timerId = setInterval(function () {
+          state.timeLeft -= 1;
+          var el = document.getElementById("timerVal");
+          if (el) el.textContent = fmtTime(state.timeLeft);
+          if (state.timeLeft <= 0) {
+            clearInterval(state.timerId);
+            state.timerId = null;
+            submitAnswers();
+          }
+        }, 1000);
+      }
+
+      function fetchState(silent) {
+        if (!code) { state.error = "Invalid challenge link."; render(); return; }
+        var url = "/api/challenges?code=" + encodeURIComponent(code) +
+          (state.pToken ? "&participantToken=" + encodeURIComponent(state.pToken) : "");
+        fetch(url, { cache: "no-store" })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (out) {
+            if (!out.ok || !out.d || !out.d.challenge) {
+              if (!silent) { state.error = (out.d && out.d.error) || "Challenge not found."; render(); }
+              return;
+            }
+            var prevStatus = state.data && state.data.challenge ? state.data.challenge.status : null;
+            state.data = out.d;
+            if (!silent || prevStatus !== out.d.challenge.status || out.d.challenge.status === "waiting") {
+              render();
+            }
+            // Poll while waiting for host to start
+            if (state.pToken && out.d.challenge.status === "waiting" && !state.pollId) {
+              state.pollId = setInterval(function () { fetchState(true); }, 2500);
+            } else if (out.d.challenge.status !== "waiting" && state.pollId) {
+              stopTimers();
+            }
+          })
+          .catch(function () {
+            if (!silent) { state.error = "Network error loading challenge. Please refresh."; render(); }
+          });
+      }
+
+      function joinChallenge() {
+        var inp = document.getElementById("nickInput");
+        var nick = inp ? inp.value.trim() : "";
+        if (nick.length < 2) { state.error = "Enter a nickname (at least 2 characters)."; render(); return; }
+        state.joining = true; state.error = ""; render();
+        fetch("/api/challenges", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "join", code: code, nickname: nick })
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (out) {
+            state.joining = false;
+            if (!out.ok || !out.d || !out.d.participantToken) {
+              state.error = (out.d && out.d.error) || "Could not join challenge.";
+              render();
+              return;
+            }
+            state.pToken = out.d.participantToken;
+            try { localStorage.setItem(storageKey, state.pToken); } catch (e) {}
+            fetchState(false);
+          })
+          .catch(function () { state.joining = false; state.error = "Network error. Please retry."; render(); });
+      }
+
+      function submitAnswers() {
+        if (state.submitting) return;
+        state.submitting = true;
+        if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+        var elapsed = state.quizStartedAt ? Math.max(1, Math.round((Date.now() - state.quizStartedAt) / 1000)) : 60;
+        render();
+        fetch("/api/challenges", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "submit",
+            code: code,
+            participantToken: state.pToken,
+            answers: state.answers,
+            elapsedSeconds: elapsed
+          })
+        })
+          .then(function () {
+            state.submitting = false;
+            fetchState(false);
+          })
+          .catch(function () { state.submitting = false; state.error = "Could not submit. Tap Submit again."; render(); });
+      }
+
+      function render() {
+        if (!state.data) {
+          app.innerHTML = '<div class="card" style="text-align:center;">' +
+            (state.error ? '<div class="err">' + esc(state.error) + '</div>' : '<p>Loading challenge…</p>') +
+            '<a class="btn-gold" href="/">Open CrediQ Home →</a></div>';
+          return;
+        }
+        var ch = state.data.challenge;
+        var me = state.data.myParticipant;
+        var qs = state.data.questions || [];
+
+        // 1. RESULTS SCREEN (Submitted)
+        if (me && me.status === "submitted") {
+          var lb = state.data.leaderboard || [];
+          var rev = state.data.myReview || [];
+          var lbHtml = lb.length > 0
+            ? lb.map(function (r) {
+                var medal = r.rank === 1 ? "🥇" : (r.rank === 2 ? "🥈" : (r.rank === 3 ? "🥉" : "#" + r.rank));
+                return '<div class="lb-row' + (r.isMe ? ' me' : '') + '">' +
+                  '<div><strong>' + medal + ' ' + esc(r.nickname) + (r.isMe ? ' (You)' : '') + '</strong></div>' +
+                  '<div><strong>' + r.score + '/' + r.total + '</strong> <span style="color:#5A6B68;font-size:12px;">(' + r.accuracyPct + '% · ' + r.elapsedSeconds + 's)</span></div>' +
+                '</div>';
+              }).join("")
+            : '<p style="font-size:13px;color:#5A6B68;margin:0;">Leaderboard is set to host-only for this challenge.</p>';
+
+          var revHtml = state.showReview ? rev.map(function (item, idx) {
+            return '<div class="rev-item">' +
+              '<div style="font-size:12px;font-weight:800;color:' + (item.isCorrect ? '#16684A' : '#DC2626') + ';margin-bottom:4px;">' +
+                'Q' + (idx + 1) + ' · ' + (item.isCorrect ? 'Correct (' + item.correctAnswer + ')' : 'Missed — Your pick: ' + (item.selected || 'None') + ' · Answer: ' + item.correctAnswer) +
+              '</div>' +
+              '<div style="font-size:14px;font-weight:700;margin-bottom:6px;">' + esc(item.question) + '</div>' +
+              '<div style="font-size:13px;color:#3F5754;background:#F4FAF6;padding:10px 12px;border-radius:10px;">' + esc(item.explanation) + '</div>' +
+            '</div>';
+          }).join("") : "";
+
+          var shareRes = encodeURIComponent("I just scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.hostName + "'s " + ch.subject + " challenge on CrediQ! Try it here:\n" + location.href);
+
+          app.innerHTML =
+            '<div class="perch">' +
+              '<div class="bubble"><div>Challenge complete!</div><strong>' + me.score + ' / ' + me.total + ' (' + me.accuracyPct + '%)</strong></div>' +
+              '<div class="q-crop"><img src="/images/q/384/' + (me.accuracyPct >= 60 ? 'q-celebration.webp' : 'q-proud.webp') + '" alt="Q" /></div>' +
+            '</div>' +
+            '<div class="hero">' +
+              '<div class="eyebrow">' + esc(ch.examTrack) + ' · ' + esc(ch.subject) + '</div>' +
+              '<h1>You scored ' + me.score + ' / ' + me.total + ' (' + me.accuracyPct + '%)</h1>' +
+              '<p>Finished in ' + me.elapsedSeconds + ' seconds. Save your result on CrediQ to fix your weak topics before exam day.</p>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div style="font-size:12px;font-weight:800;color:#5A6B68;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">Group Leaderboard</div>' +
+              lbHtml +
+            '</div>' +
+            '<div class="card">' +
+              '<button id="toggleRevBtn" type="button" class="btn-ghost" style="margin-bottom:' + (state.showReview ? '12px' : '0') + ';">' + (state.showReview ? 'Hide Question Explanations' : 'Review Answers & Explanations (' + rev.length + ')') + '</button>' +
+              revHtml +
+            '</div>' +
+            '<div class="card" style="display:grid;gap:10px;">' +
+              '<a class="btn-gold" href="/?ref=CHALLENGE_RESULT">Save My Score &amp; Practise Weak Topics Free →</a>' +
+              '<a class="btn-dark" href="/?ref=HOST_OWN_CHALLENGE">Host Your Own Group Challenge →</a>' +
+              '<a class="btn-ghost" style="display:flex;align-items:center;justify-content:center;text-decoration:none;" href="https://wa.me/?text=' + shareRes + '" target="_blank" rel="noopener noreferrer">Share My Score on WhatsApp</a>' +
+            '</div>';
+
+          document.getElementById("toggleRevBtn").onclick = function () { state.showReview = !state.showReview; render(); };
+          return;
+        }
+
+        // 2. JOIN SCREEN (No participant token yet)
+        if (!state.pToken || !me) {
+          var closed = ch.status === "cancelled" || ch.status === "completed" || ch.status === "expired";
+          app.innerHTML =
+            '<div class="perch">' +
+              '<div class="bubble"><div>Hosted by ' + esc(ch.hostName) + '</div><strong>Ready to compete?</strong></div>' +
+              '<div class="q-crop"><img src="/images/q/384/q-helpful.webp" alt="Q" /></div>' +
+            '</div>' +
+            '<div class="hero">' +
+              '<div class="eyebrow">' + esc(ch.examTrack) + ' GROUP CHALLENGE</div>' +
+              '<h1>' + esc(ch.title) + '</h1>' +
+              '<p>Hosted by <strong>' + esc(ch.hostName) + '</strong> · Same questions for everyone · Zero login required to join.</p>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="meta-grid">' +
+                '<div class="stat-box"><div class="stat-v">' + ch.questionCount + '</div><div class="stat-k">Questions</div></div>' +
+                '<div class="stat-box"><div class="stat-v">' + Math.round(ch.durationSeconds / 60) + 'm</div><div class="stat-k">Time Limit</div></div>' +
+                '<div class="stat-box"><div class="stat-v">' + ch.participantCount + '</div><div class="stat-k">Joined</div></div>' +
+              '</div>' +
+              (state.error ? '<div class="err">' + esc(state.error) + '</div>' : '') +
+              (closed
+                ? '<div class="err">This challenge is no longer accepting new entries (' + esc(ch.status) + ').</div><a class="btn-gold" href="/?ref=CHALLENGE_CLOSED">Start Free Practice on CrediQ →</a>'
+                : '<label style="display:block;font-size:13px;font-weight:800;margin-bottom:6px;">Your Nickname</label>' +
+                  '<input id="nickInput" class="input" type="text" maxlength="28" placeholder="e.g. Tunde, Ada, Scholar01" />' +
+                  '<button id="joinBtn" type="button" class="btn-gold"' + (state.joining ? ' disabled' : '') + '>' + (state.joining ? 'Joining…' : 'Join Challenge →') + '</button>') +
+            '</div>';
+
+          var jb = document.getElementById("joinBtn");
+          if (jb) jb.onclick = joinChallenge;
+          var ni = document.getElementById("nickInput");
+          if (ni) ni.onkeydown = function (e) { if (e.key === "Enter") joinChallenge(); };
+          return;
+        }
+
+        // 3. LIVE WAITING ROOM (Joined, waiting for host to start)
+        if (ch.status === "waiting") {
+          var names = (ch.waitingNames || []).map(function (w) {
+            return '<span class="name-pill">' + esc(w.nickname) + '</span>';
+          }).join("");
+          app.innerHTML =
+            '<div class="perch">' +
+              '<div class="bubble"><div>You\'re in, ' + esc(me.nickname) + '!</div><strong>Waiting for ' + esc(ch.hostName) + '…</strong></div>' +
+              '<div class="q-crop"><img src="/images/q/384/q-attentive.webp" alt="Q" /></div>' +
+            '</div>' +
+            '<div class="hero">' +
+              '<div class="eyebrow">WAITING ROOM · LIVE</div>' +
+              '<h1>' + esc(ch.title) + '</h1>' +
+              '<p>Stay on this screen — the challenge will start automatically the moment <strong>' + esc(ch.hostName) + '</strong> clicks Start.</p>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div style="font-size:14px;font-weight:800;margin-bottom:4px;">' + ch.participantCount + ' ' + (ch.participantCount === 1 ? 'student' : 'students') + ' in room</div>' +
+              '<div style="font-size:12.5px;color:#5A6B68;">Refreshing live every 2.5 seconds…</div>' +
+              '<div class="names-wrap">' + names + '</div>' +
+            '</div>';
+          return;
+        }
+
+        // 4. ACTIVE QUIZ SCREEN
+        if (qs.length === 0) {
+          app.innerHTML = '<div class="card">No questions loaded yet. <button class="btn-gold" onclick="location.reload()">Reload</button></div>';
+          return;
+        }
+        startQuizTimer(ch.durationSeconds);
+        var q = qs[state.qIndex] || qs[0];
+        var sel = state.answers[q.id] || "";
+        var letters = ["A", "B", "C", "D"];
+        var pct = Math.round(((state.qIndex + 1) / qs.length) * 100);
+        var answeredCount = Object.keys(state.answers).length;
+
+        var optsHtml = letters.filter(function (l) { return q.options && q.options[l]; }).map(function (l) {
+          return '<button type="button" class="opt' + (sel === l ? ' sel' : '') + '" data-opt="' + l + '">' +
+            '<span class="ltr">' + l + '</span><span>' + esc(q.options[l]) + '</span></button>';
+        }).join("");
+
+        app.innerHTML =
+          '<div class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:800;">' +
+              '<span>Question ' + (state.qIndex + 1) + ' of ' + qs.length + '</span>' +
+              '<span style="color:#B45309;background:#FEF3C7;padding:4px 10px;border-radius:999px;">⏱ <span id="timerVal">' + fmtTime(state.timeLeft) + '</span></span>' +
+            '</div>' +
+            '<div class="prog-track"><div class="prog-fill" style="width:' + pct + '%;"></div></div>' +
+            (state.error ? '<div class="err">' + esc(state.error) + '</div>' : '') +
+            '<p class="q-text">' + esc(q.question) + '</p>' +
+            '<div class="opts">' + optsHtml + '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+              '<button id="prevBtn" type="button" class="btn-ghost"' + (state.qIndex === 0 ? ' disabled' : '') + '>← Previous</button>' +
+              (state.qIndex < qs.length - 1
+                ? '<button id="nextBtn" type="button" class="btn-dark">Next →</button>'
+                : '<button id="subBtn" type="button" class="btn-gold"' + (state.submitting ? ' disabled' : '') + '>' + (state.submitting ? 'Scoring…' : 'Submit (' + answeredCount + '/' + qs.length + ') →') + '</button>') +
+            '</div>' +
+          '</div>';
+
+        var oBtns = app.querySelectorAll("[data-opt]");
+        for (var i = 0; i < oBtns.length; i++) {
+          oBtns[i].onclick = function () {
+            state.answers[q.id] = this.getAttribute("data-opt");
+            render();
+          };
+        }
+        var pb = document.getElementById("prevBtn");
+        if (pb) pb.onclick = function () { if (state.qIndex > 0) { state.qIndex -= 1; render(); } };
+        var nb = document.getElementById("nextBtn");
+        if (nb) nb.onclick = function () { if (state.qIndex < qs.length - 1) { state.qIndex += 1; render(); } };
+        var sb = document.getElementById("subBtn");
+        if (sb) sb.onclick = submitAnswers;
+      }
+
+      fetchState(false);
+    })();
+  </script>
+</body>
+</html>

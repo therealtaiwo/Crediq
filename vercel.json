@@ -727,6 +727,14 @@
       "destination": "/parent-pay.html"
     },
     {
+      "source": "/q/:token",
+      "destination": "/q.html"
+    },
+    {
+      "source": "/challenge/:code",
+      "destination": "/challenge.html"
+    },
+    {
       "source": "/((?!api/|assets/|\\.well-known/|.*\\..*).*)",
       "destination": "/index.html"
     }

@@ -15688,6 +15688,7 @@ export default function App() {
   const [tutorOnboardingCheck,setTutorOnboardingCheck]=useState(false);
   const [firstSessionWowSubject,setFirstSessionWowSubject]=useState(null);
   const [firstScoreReveal,setFirstScoreReveal]=useState(null);
+  const [scoreJumpToast,setScoreJumpToast]=useState(null);
   const [justFinishedFirstCheck,setJustFinishedFirstCheck]=useState(false);
 
   const handleGuidedPracticeComplete=async(result)=>{
@@ -15744,6 +15745,33 @@ export default function App() {
       setJustFinishedFirstCheck(true);
       setFirstScoreReveal({ ...result, examTrack: activeTrack });
       setScreen("analytics");
+    } else {
+      // Live Score Jump Celebration (Stage 3 WOW) — celebrate real upward movement!
+      try {
+        const trackKey = `cq_last_proj_${activeTrack}`;
+        const isJupeb = String(activeTrack).toUpperCase() === "JUPEB";
+        const trackHist = nextHist.filter((h) => !h.examTrack || String(h.examTrack).toUpperCase() === String(activeTrack).toUpperCase());
+        const recent = trackHist.slice(-5);
+        const avgPct = recent.length > 0
+          ? recent.reduce((acc, h) => acc + Number(h.pct ?? 0), 0) / recent.length
+          : Number(result.pct ?? 0);
+        const newScore = isJupeb
+          ? Math.max(4, Math.min(16, Math.round((avgPct / 100) * 15) + (avgPct >= 40 ? 1 : 0)))
+          : Math.max(140, Math.min(385, Math.round(140 + (avgPct / 100) * 230)));
+        const prevRaw = Number(localStorage.getItem(trackKey) || 0);
+        localStorage.setItem(trackKey, String(newScore));
+        if (prevRaw > 0 && newScore > prevRaw) {
+          setScoreJumpToast({
+            examTrack: activeTrack,
+            from: prevRaw,
+            to: newScore,
+            delta: newScore - prevRaw,
+            denom: isJupeb ? "/16" : "/400",
+            subject: result.subject || "",
+          });
+          setTimeout(() => setScoreJumpToast(null), 6500);
+        }
+      } catch {}
     }
   };
 
@@ -16740,6 +16768,69 @@ export default function App() {
                 setFirstSessionWowSubject(null);
               }}
             />
+          )}
+
+          {scoreJumpToast&&(
+            <div
+              style={{
+                position:"fixed",
+                left:"50%",
+                bottom:84,
+                transform:"translateX(-50%)",
+                zIndex:270,
+                width:"min(410px, calc(100vw - 28px))",
+                background:"#0B4644",
+                color:"#FFFCF3",
+                borderRadius:20,
+                border:"2px solid #FAB008",
+                padding:"14px 16px",
+                boxShadow:"0 20px 50px rgba(4, 24, 22, 0.45)",
+                display:"flex",
+                alignItems:"center",
+                justifyContent:"space-between",
+                gap:12,
+                fontFamily:"'Onest', sans-serif",
+              }}
+            >
+              <div style={{minWidth:0}}>
+                <div style={{fontSize:10.5,fontWeight:900,color:"#FAB008",letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:2}}>
+                  SCORE JUMP · +{scoreJumpToast.delta} {scoreJumpToast.examTrack==="JUPEB"?"PT":"PTS"}
+                </div>
+                <div style={{fontSize:19,fontWeight:900,color:"#FFFFFF",lineHeight:1.15}}>
+                  {scoreJumpToast.from} → <span style={{color:"#FAB008"}}>{scoreJumpToast.to}{scoreJumpToast.denom}</span>
+                </div>
+                <div style={{fontSize:12,color:"rgba(255,252,243,0.82)",marginTop:2}}>
+                  Your {scoreJumpToast.subject||scoreJumpToast.examTrack} practice is paying off!
+                </div>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `My projected ${scoreJumpToast.examTrack} score on CrediQ just jumped from ${scoreJumpToast.from} to ${scoreJumpToast.to}${scoreJumpToast.denom}! Check yours free: https://crediq.com.ng/?ref=SCORE_JUMP`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    padding:"8px 11px",
+                    borderRadius:10,
+                    background:"#FAB008",
+                    color:"#0B4644",
+                    fontSize:12,
+                    fontWeight:900,
+                    textDecoration:"none",
+                  }}
+                >
+                  Share ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={()=>setScoreJumpToast(null)}
+                  style={{border:"none",background:"none",color:"rgba(255,252,243,0.7)",fontSize:15,fontWeight:800,cursor:"pointer",padding:4}}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
           )}
 
           {firstScoreReveal&&user&&(

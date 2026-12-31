@@ -132,17 +132,30 @@
 
         var expHtml = "";
         if (result) {
-          var pct = result.stats && result.stats.attemptsCount > 0
-            ? Math.round((result.stats.correctCount / result.stats.attemptsCount) * 100)
-            : 0;
+          var attempts = result.stats ? Number(result.stats.attemptsCount || 0) : 0;
+          var correctCnt = result.stats ? Number(result.stats.correctCount || 0) : 0;
+          var pct = attempts > 0 ? Math.round((correctCnt / attempts) * 100) : 0;
+          var beatPct = Math.max(0, 100 - pct);
+          var crowdLine = "";
+          if (result.isCorrect) {
+            crowdLine = attempts <= 1
+              ? "First student to nail this question!"
+              : (pct < 85 ? ("Only " + pct + "% got this right — you beat " + beatPct + "% of students!") : (pct + "% of students got this right — sharp work!"));
+          } else {
+            crowdLine = attempts <= 1
+              ? "Good catch — now you won't miss this on exam day."
+              : (beatPct + "% of students missed this one too. Read Q's breakdown below.");
+          }
           expHtml =
+            '<div style="margin-top:14px;padding:11px 14px;border-radius:12px;background:' + (result.isCorrect ? '#0B4644' : '#FFF7ED') + ';color:' + (result.isCorrect ? '#FAB008' : '#9A3412') + ';font-size:13px;font-weight:800;text-align:center;">' +
+              esc(crowdLine) +
+            '</div>' +
             '<div class="exp-box' + (result.isCorrect ? '' : ' wrong') + '">' +
               '<div class="exp-title" style="color:' + (result.isCorrect ? '#16684A' : '#B91C1C') + ';">' +
                 (result.isCorrect ? 'Spot on! Correct answer: ' + result.correctAnswer : 'Not quite — Correct answer is ' + result.correctAnswer) +
               '</div>' +
               '<p class="exp-body">' + esc(result.explanation) + '</p>' +
-            '</div>' +
-            '<div class="stats">' + (result.stats ? (result.stats.attemptsCount + ' students tried this · ' + pct + '% got it right') : '') + '</div>';
+            '</div>';
         }
 
         var shareMsg = encodeURIComponent("Who can get this " + qData.examTrack + " " + qData.subject + " question right? Try it here:\n" + location.href);

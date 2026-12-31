@@ -1543,7 +1543,7 @@ export default function ProgressScreen({
                 background: "rgba(255, 252, 243, 0.08)",
                 borderRadius: "16px",
                 padding: "11px 14px",
-                marginBottom: "16px",
+                marginBottom: readinessSummary.hasData ? "10px" : "16px",
                 fontSize: "14px",
                 fontWeight: 700,
                 color: "#FFFFFF",
@@ -1552,6 +1552,35 @@ export default function ProgressScreen({
               <BrandTargetIcon size={17} color="#FAB008" />
               <span>{readinessSummary.nextStepLine}</span>
             </div>
+
+            {/* Stage 5 WOW: 1-Tap Parent / Sponsor Progress Update */}
+            {readinessSummary.hasData && (
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `Good day ❤️ Just wanted to share my CrediQ ${activeTrack} study update — my projected score is now ${readinessSummary.projectedLabel} (${readinessSummary.readinessPct}% readiness) after ${microSignals.totalQuestions || 0} practice questions. Thank you for supporting my exam prep! (https://crediq.com.ng/?ref=PARENT_PROGRESS_UPDATE)`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "10px",
+                  padding: "10px 14px",
+                  marginBottom: "14px",
+                  borderRadius: "14px",
+                  background: "rgba(250, 176, 8, 0.14)",
+                  border: "1px solid rgba(250, 176, 8, 0.36)",
+                  color: "#FAB008",
+                  fontSize: "12.5px",
+                  fontWeight: 800,
+                  textDecoration: "none",
+                }}
+              >
+                <span>Share Progress Update with Parent / Sponsor</span>
+                <span>→</span>
+              </a>
+            )}
 
             {readinessSummary.topBlocker && (
               <button

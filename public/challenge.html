@@ -281,6 +281,11 @@
 
           var shareRes = encodeURIComponent("I just scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.hostName + "'s " + ch.subject + " challenge on CrediQ! Try it here:\n" + location.href);
 
+          var myRow = lb.filter(function (x) { return x.isMe; })[0];
+          var rankLine = myRow && lb.length >= 2
+            ? ('Ranked #' + myRow.rank + ' of ' + lb.length + ' · Beat ' + Math.round(((lb.length - myRow.rank) / Math.max(1, lb.length - 1)) * 100) + '% of the group!')
+            : ('Finished in ' + me.elapsedSeconds + ' seconds.');
+
           app.innerHTML =
             '<div class="perch">' +
               '<div class="bubble"><div>Challenge complete!</div><strong>' + me.score + ' / ' + me.total + ' (' + me.accuracyPct + '%)</strong></div>' +
@@ -289,7 +294,8 @@
             '<div class="hero">' +
               '<div class="eyebrow">' + esc(ch.examTrack) + ' · ' + esc(ch.subject) + '</div>' +
               '<h1>You scored ' + me.score + ' / ' + me.total + ' (' + me.accuracyPct + '%)</h1>' +
-              '<p>Finished in ' + me.elapsedSeconds + ' seconds. Save your result on CrediQ to fix your weak topics before exam day.</p>' +
+              '<p style="color:#FAB008;font-weight:800;margin-bottom:6px;">' + esc(rankLine) + '</p>' +
+              '<p>Save your result on CrediQ to fix your weak topics before exam day.</p>' +
             '</div>' +
             '<div class="card">' +
               '<div style="font-size:12px;font-weight:800;color:#5A6B68;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">Group Leaderboard</div>' +

@@ -521,7 +521,7 @@
         ctx.closePath();
       }
 
-      function generateBragCard(ch, me, rankLine, estLine) {
+      function generateBragCard(ch, me, rankLine, estLine, revList) {
         if (state.bragBusy) return;
         state.bragBusy = true;
         state.bragStatus = "";
@@ -532,131 +532,221 @@
         cv.width = W; cv.height = H;
         var ctx = cv.getContext("2d");
 
-        // Deep Forest architectural background
-        var bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, "#0E5653");
-        bg.addColorStop(0.55, "#0B4644");
-        bg.addColorStop(1, "#062A28");
-        ctx.fillStyle = bg;
+        // 1. Signature CrediQ Warm Ivory studio backdrop (pops in dark WhatsApp chats!)
+        ctx.fillStyle = "#FFFCF3";
         ctx.fillRect(0, 0, W, H);
 
-        // Subtle warm gold spotlight behind Q
-        var glow = ctx.createRadialGradient(W / 2, 330, 30, W / 2, 330, 420);
-        glow.addColorStop(0, "rgba(250, 176, 8, 0.24)");
-        glow.addColorStop(1, "rgba(250, 176, 8, 0)");
-        ctx.fillStyle = glow;
+        // Subtle warm top-right sun wash
+        var wash = ctx.createRadialGradient(W - 140, 220, 20, W - 140, 220, 520);
+        wash.addColorStop(0, "rgba(250, 176, 8, 0.16)");
+        wash.addColorStop(1, "rgba(250, 176, 8, 0)");
+        ctx.fillStyle = wash;
         ctx.fillRect(0, 0, W, H);
 
-        // Crisp inner frame
-        rrect(ctx, 42, 42, W - 84, H - 84, 44);
-        ctx.strokeStyle = "rgba(250, 176, 8, 0.35)";
+        // Subtle outer architectural border
+        rrect(ctx, 28, 28, W - 56, H - 56, 44);
+        ctx.strokeStyle = "#E1E8E4";
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // Header: CrediQ. + Room Code
+        // 2. Top Brand Bar: CrediQ. + Live Result Pill
         ctx.textAlign = "left";
-        ctx.fillStyle = "#FFFCF3";
-        ctx.font = "900 54px 'Onest', -apple-system, BlinkMacSystemFont, sans-serif";
-        ctx.fillText("CrediQ", 92, 134);
+        ctx.fillStyle = "#0B4644";
+        ctx.font = "900 58px 'Onest', -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText("CrediQ", 74, 124);
         var qW = ctx.measureText("CrediQ").width;
         ctx.fillStyle = "#FAB008";
-        ctx.fillText(".", 92 + qW, 134);
+        ctx.fillText(".", 74 + qW, 124);
 
-        // Code pill top right
         var codeTxt = ch.code || code || "CREDIQ";
-        ctx.font = "800 28px 'Onest', sans-serif";
-        var pillW = Math.max(210, ctx.measureText(codeTxt).width + 56);
-        rrect(ctx, W - 92 - pillW, 88, pillW, 60, 30);
-        ctx.fillStyle = "rgba(255, 252, 243, 0.12)";
+        var badgeTxt = "CHALLENGE · " + codeTxt;
+        ctx.font = "800 25px 'Onest', sans-serif";
+        var pillW = Math.max(250, ctx.measureText(badgeTxt).width + 48);
+        rrect(ctx, W - 74 - pillW, 76, pillW, 56, 28);
+        ctx.fillStyle = "#FFFFFF";
         ctx.fill();
-        ctx.strokeStyle = "rgba(250, 176, 8, 0.5)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#D4E0DA";
+        ctx.lineWidth = 2.5;
         ctx.stroke();
-        ctx.fillStyle = "#FAB008";
+        ctx.fillStyle = "#0B4644";
         ctx.textAlign = "center";
-        ctx.fillText(codeTxt, W - 92 - pillW / 2, 128);
+        ctx.fillText(badgeTxt, W - 74 - pillW / 2, 113);
 
         function finishDraw(qImg) {
+          var nick = String(me.nickname || "Student").trim();
+          var nickUpper = nick.toUpperCase();
+
+          // 3. Signature CrediQ Mascot Perch (Q tucked BEHIND top-right of Deep Forest card!)
+          // White speech bubble to Q's left
+          var bubbleLine1 = me.accuracyPct >= 80
+            ? (nick + " cooked this!")
+            : (me.accuracyPct >= 60 ? (nick + " set the bar!") : (nick + " threw the dare!"));
+          var bubbleLine2 = me.accuracyPct >= 60
+            ? ("Who in this group can beat " + me.score + "/" + me.total + "?")
+            : ("Think you can beat " + me.score + "/" + me.total + "? Prove it!");
+
+          ctx.save();
+          ctx.shadowColor = "rgba(11, 70, 68, 0.10)";
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetY = 8;
+          rrect(ctx, 74, 178, 636, 136, 30);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fill();
+          ctx.strokeStyle = "#D8E4DD";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#5A6B68";
+          ctx.font = "700 28px 'Onest', sans-serif";
+          ctx.fillText(bubbleLine1.slice(0, 34), 108, 232);
+          ctx.fillStyle = "#0B4644";
+          ctx.font = "900 31px 'Onest', sans-serif";
+          ctx.fillText(bubbleLine2.slice(0, 34), 108, 280);
+
+          // Draw Q behind the card's top-right corner
           if (qImg) {
             ctx.save();
-            ctx.shadowColor = "rgba(4, 24, 22, 0.42)";
-            ctx.shadowBlur = 32;
-            ctx.shadowOffsetY = 16;
-            ctx.drawImage(qImg, W / 2 - 155, 164, 310, 310);
+            ctx.shadowColor = "rgba(11, 70, 68, 0.20)";
+            ctx.shadowBlur = 26;
+            ctx.shadowOffsetY = 12;
+            ctx.drawImage(qImg, W - 360, 128, 290, 290);
             ctx.restore();
           }
 
-          // Track & Subject eyebrow pill
-          var eyeTxt = (String(ch.examTrack || "JAMB") + " · " + String(ch.subject || "CHALLENGE")).toUpperCase();
-          ctx.textAlign = "center";
-          ctx.font = "800 26px 'Onest', sans-serif";
-          var eW = Math.max(260, ctx.measureText(eyeTxt).width + 54);
-          rrect(ctx, W / 2 - eW / 2, 488, eW, 48, 24);
-          ctx.fillStyle = "rgba(250, 176, 8, 0.14)";
+          // 4. Signature Deep Forest Hero Score Card (overlaps Q's bottom cleanly!)
+          var cardX = 68, cardY = 342, cardW = W - 136, cardH = 568;
+          ctx.save();
+          ctx.shadowColor = "rgba(11, 70, 68, 0.24)";
+          ctx.shadowBlur = 42;
+          ctx.shadowOffsetY = 18;
+          rrect(ctx, cardX, cardY, cardW, cardH, 42);
+          var cardGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+          cardGrad.addColorStop(0, "#0E5552");
+          cardGrad.addColorStop(0.6, "#0B4644");
+          cardGrad.addColorStop(1, "#07302E");
+          ctx.fillStyle = cardGrad;
           ctx.fill();
-          ctx.strokeStyle = "rgba(250, 176, 8, 0.42)";
+          ctx.restore();
+
+          // Subtle gold top accent line inside card
+          rrect(ctx, cardX + 2, cardY + 2, cardW - 4, cardH - 4, 40);
+          ctx.strokeStyle = "rgba(250, 176, 8, 0.34)";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          // Eyebrow
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#FAB008";
+          ctx.font = "800 26px 'Onest', sans-serif";
+          ctx.fillText((String(ch.examTrack || "JAMB") + " · " + String(ch.subject || "CHALLENGE")).toUpperCase(), cardX + 50, cardY + 72);
+
+          // Player Name Headline
+          ctx.fillStyle = "#FFFCF3";
+          ctx.font = "900 44px 'Onest', sans-serif";
+          ctx.fillText(nickUpper + "'S SCORE", cardX + 50, cardY + 132);
+
+          // Giant Score + Accuracy Badge side-by-side
+          ctx.fillStyle = "#FAB008";
+          ctx.font = "900 156px 'Onest', sans-serif";
+          var scoreStr = me.score + " / " + me.total;
+          ctx.fillText(scoreStr, cardX + 46, cardY + 286);
+          var scW = ctx.measureText(scoreStr).width;
+
+          var pctStr = me.accuracyPct + "%";
+          ctx.font = "900 44px 'Onest', sans-serif";
+          var pctW = Math.max(150, ctx.measureText(pctStr).width + 52);
+          var pctX = Math.min(cardX + cardW - pctW - 46, cardX + 76 + scW);
+          rrect(ctx, pctX, cardY + 194, pctW, 82, 24);
+          ctx.fillStyle = me.accuracyPct >= 60 ? "rgba(52, 211, 153, 0.22)" : "rgba(250, 176, 8, 0.20)";
+          ctx.fill();
+          ctx.strokeStyle = me.accuracyPct >= 60 ? "rgba(52, 211, 153, 0.55)" : "rgba(250, 176, 8, 0.50)";
           ctx.lineWidth = 2;
           ctx.stroke();
-          ctx.fillStyle = "#FAB008";
-          ctx.fillText(eyeTxt, W / 2, 521);
+          ctx.fillStyle = me.accuracyPct >= 60 ? "#6EE7B7" : "#FDE047";
+          ctx.textAlign = "center";
+          ctx.fillText(pctStr, pctX + pctW / 2, cardY + 250);
 
-          // Nickname line
-          ctx.fillStyle = "#FFFCF3";
-          ctx.font = "900 50px 'Onest', sans-serif";
-          ctx.fillText((String(me.nickname || "STUDENT").toUpperCase()) + " SCORED", W / 2, 602);
-
-          // Giant Score with subtle depth
-          ctx.save();
-          ctx.shadowColor = "rgba(250, 176, 8, 0.28)";
-          ctx.shadowBlur = 24;
-          ctx.fillStyle = "#FAB008";
-          ctx.font = "900 176px 'Onest', sans-serif";
-          ctx.fillText(me.score + " / " + me.total, W / 2, 774);
-          ctx.restore();
-
-          // Accuracy & Time badge
-          var subLine = me.accuracyPct + "%  ·  " + me.elapsedSeconds + "s";
-          ctx.font = "800 36px 'Onest', sans-serif";
-          var bW = Math.max(360, ctx.measureText(subLine).width + 72);
-          rrect(ctx, W / 2 - bW / 2, 812, bW, 70, 35);
-          ctx.fillStyle = "rgba(255, 252, 243, 0.14)";
-          ctx.fill();
-          ctx.fillStyle = "#FFFCF3";
-          ctx.fillText(subLine, W / 2, 860);
-
-          // Rank / Pace line
-          ctx.fillStyle = "rgba(255, 252, 243, 0.90)";
-          ctx.font = "700 29px 'Onest', sans-serif";
-          ctx.fillText(rankLine.slice(0, 56), W / 2, 948);
-          if (estLine) {
-            ctx.fillStyle = "#7CE8B9";
-            ctx.font = "800 28px 'Onest', sans-serif";
-            ctx.fillText(estLine.slice(0, 58), W / 2, 996);
+          // Visual Question-by-Question Strip (Q1 ✓  Q2 ✗  Q3 ✓ ...) — makes group members curious!
+          var items = Array.isArray(revList) && revList.length > 0 ? revList.slice(0, 10) : [];
+          if (items.length > 0) {
+            var gap = 14;
+            var cols = items.length;
+            var chipW = Math.min(154, Math.floor((cardW - 100 - gap * (cols - 1)) / cols));
+            var chipY = cardY + 330;
+            for (var qi = 0; qi < cols; qi++) {
+              var cx = cardX + 50 + qi * (chipW + gap);
+              var okQ = Boolean(items[qi].isCorrect);
+              rrect(ctx, cx, chipY, chipW, 64, 18);
+              ctx.fillStyle = okQ ? "rgba(22, 163, 110, 0.24)" : "rgba(239, 68, 68, 0.22)";
+              ctx.fill();
+              ctx.strokeStyle = okQ ? "rgba(110, 231, 183, 0.55)" : "rgba(252, 165, 165, 0.55)";
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.fillStyle = okQ ? "#A7F3D0" : "#FECACA";
+              ctx.font = "900 26px 'Onest', sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText("Q" + (qi + 1) + (okQ ? " ✓" : " ✗"), cx + chipW / 2, chipY + 41);
+            }
           }
 
-          // Bottom Warm Ivory Dare Banner
-          ctx.save();
-          ctx.shadowColor = "rgba(4, 24, 22, 0.30)";
-          ctx.shadowBlur = 24;
-          ctx.shadowOffsetY = 10;
-          rrect(ctx, 84, 1054, W - 168, 206, 34);
-          ctx.fillStyle = "#FFFCF3";
+          // Bottom 2 Frosted Stat Chips inside the Deep Forest Card
+          var statY = cardY + 428;
+          var statW = (cardW - 116) / 2;
+          // Chip 1: Speed / Rank
+          rrect(ctx, cardX + 50, statY, statW, 92, 22);
+          ctx.fillStyle = "rgba(255, 252, 243, 0.09)";
           ctx.fill();
+          ctx.textAlign = "left";
+          ctx.fillStyle = "rgba(255, 252, 243, 0.68)";
+          ctx.font = "700 22px 'Onest', sans-serif";
+          ctx.fillText("FINISH TIME", cardX + 76, statY + 36);
+          ctx.fillStyle = "#FFFCF3";
+          ctx.font = "900 32px 'Onest', sans-serif";
+          ctx.fillText(me.elapsedSeconds + " seconds", cardX + 76, statY + 74);
+
+          // Chip 2: Exam Pace
+          rrect(ctx, cardX + 66 + statW, statY, statW, 92, 22);
+          ctx.fillStyle = "rgba(255, 252, 243, 0.09)";
+          ctx.fill();
+          ctx.fillStyle = "rgba(255, 252, 243, 0.68)";
+          ctx.font = "700 22px 'Onest', sans-serif";
+          ctx.fillText("EXAM PACE", cardX + 92 + statW, statY + 36);
+          ctx.fillStyle = "#FAB008";
+          ctx.font = "900 30px 'Onest', sans-serif";
+          ctx.fillText((estLine || rankLine).slice(0, 22), cardX + 92 + statW, statY + 74);
+
+          // 5. Enticing White Group-Dare Card at the Bottom
+          var ctaY = 950;
+          ctx.save();
+          ctx.shadowColor = "rgba(11, 70, 68, 0.10)";
+          ctx.shadowBlur = 28;
+          ctx.shadowOffsetY = 10;
+          rrect(ctx, 68, ctaY, W - 136, 316, 38);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fill();
+          ctx.strokeStyle = "#0B4644";
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = "#0B4644";
-          ctx.font = "900 40px 'Onest', sans-serif";
-          ctx.fillText("Think you can beat my score?", W / 2, 1126);
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#16684A";
+          ctx.font = "800 24px 'Onest', sans-serif";
+          ctx.fillText("SAME " + me.total + " QUESTIONS  ·  ZERO LOGIN  ·  FREE IN CHROME", W / 2, ctaY + 62);
 
-          // Gold CTA strip inside footer
-          var linkTxt = "crediq.com.ng/challenge/" + codeTxt;
-          ctx.font = "800 30px 'Onest', sans-serif";
-          var lW = Math.min(W - 220, Math.max(540, ctx.measureText(linkTxt).width + 64));
-          rrect(ctx, W / 2 - lW / 2, 1158, lW, 66, 20);
+          ctx.fillStyle = "#0B4644";
+          ctx.font = "900 48px 'Onest', sans-serif";
+          ctx.fillText("Can you beat " + nick + "'s score?", W / 2, ctaY + 132);
+
+          // Big Gold CTA Strip
+          rrect(ctx, 114, ctaY + 174, W - 228, 96, 26);
           ctx.fillStyle = "#FAB008";
           ctx.fill();
           ctx.fillStyle = "#0B4644";
-          ctx.fillText(linkTxt, W / 2, 1201);
+          ctx.font = "900 34px 'Onest', sans-serif";
+          ctx.fillText("crediq.com.ng/challenge/" + codeTxt + "  →", W / 2, ctaY + 234);
 
           cv.toBlob(function (blob) {
             state.bragBusy = false;
@@ -667,10 +757,10 @@
               if (navigator.canShare && navigator.canShare({ files: [f] })) {
                 navigator.share({
                   files: [f],
-                  title: "Beat my CrediQ score!",
-                  text: "I scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.subject + "! Beat me here: " + location.href,
+                  title: "Can you beat my CrediQ score?",
+                  text: "I just scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.examTrack + " " + ch.subject + " in " + me.elapsedSeconds + "s! Same questions, zero login — beat me here: " + location.href,
                 }).then(function () {
-                  state.bragStatus = "✓ Shared! Drop it on your WhatsApp Status.";
+                  state.bragStatus = "✓ Shared! Watch your group try to beat you.";
                   render();
                 }).catch(function () {
                   triggerDownload(blob, fileName);
@@ -691,7 +781,7 @@
           a.click();
           document.body.removeChild(a);
           setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-          state.bragStatus = "✓ Status Card saved! Post it to your WhatsApp Status.";
+          state.bragStatus = "✓ Card saved! Drop it in your WhatsApp group or Status.";
           render();
         }
 
@@ -790,7 +880,9 @@
             '</div>'
           ) : "";
 
-          var shareRes = encodeURIComponent("I just scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.hostName + "'s " + ch.subject + " challenge on CrediQ! Beat my score here:\n" + location.href);
+          var shareRes = encodeURIComponent(
+            "I just scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.examTrack + " " + ch.subject + " in " + me.elapsedSeconds + "s on CrediQ!\n\nSame " + me.total + " questions · Zero login · Takes 90 seconds.\nThink you can beat my score? 👇\n" + location.href
+          );
 
           app.innerHTML =
             '<div class="perch pop-in">' +
@@ -833,9 +925,9 @@
           var bragBtn = document.getElementById("bragCardBtn");
           if (bragBtn) {
             var estPlain = isJupeb
-              ? ("Tracking ~" + estScore + "/16 pace in JUPEB " + ch.subject)
-              : ("Tracking ~" + estScore + "/400 pace in JAMB " + ch.subject);
-            bragBtn.onclick = function () { generateBragCard(ch, me, rankLine, estPlain); };
+              ? ("~" + estScore + "/16 JUPEB pace")
+              : ("~" + estScore + "/400 JAMB pace");
+            bragBtn.onclick = function () { generateBragCard(ch, me, rankLine, estPlain, rev); };
           }
           var rBtns = app.querySelectorAll("[data-rev-idx]");
           for (var ri = 0; ri < rBtns.length; ri++) {

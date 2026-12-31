@@ -270,30 +270,62 @@ export default function ParentPayScreen({ token }) {
           </div>
         ) : (
           <>
-            {/* SIGNATURE CREDIQ HERO CARD — Q Perched OUTSIDE the Top-Right Corner */}
-            <div style={{ position: "relative", paddingTop: 46, marginBottom: 16 }}>
+            {/* SIGNATURE CREDIQ PERCH — Q tucked BEHIND top-right of Deep Forest card */}
+            <div style={{ marginTop: 6, marginBottom: 16 }}>
               <div
+                className="cq-mascot-perch"
                 style={{
-                  position: "absolute",
-                  top: 0,
-                  right: 18,
-                  width: 96,
-                  height: 92,
-                  zIndex: 3,
-                  pointerEvents: "none",
+                  display: "flex",
+                  alignItems: "flex-end",
+                  justifyContent: "flex-end",
+                  gap: 10,
+                  paddingRight: 14,
+                  marginBottom: -18,
+                  position: "relative",
+                  zIndex: 1,
                 }}
               >
-                <QMascotImage
-                  pose={isPaid ? "celebration" : "proud"}
-                  size={256}
-                  alt="CrediQ Mascot Q"
+                <div
+                  className="cq-speech-bubble"
                   style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "contain",
-                    filter: "drop-shadow(0 8px 14px rgba(11, 70, 68, 0.16))",
+                    maxWidth: 210,
+                    fontSize: 13,
+                    lineHeight: 1.35,
+                    padding: "9px 13px",
+                    marginBottom: 22,
+                    background: "#FFFFFF",
+                    color: "#0B4644",
+                    border: "1px solid #DCE5E0",
+                    borderRadius: "16px 16px 4px 16px",
+                    boxShadow: "0 6px 16px rgba(11, 70, 68, 0.08)",
                   }}
-                />
+                >
+                  <div>{isPaid ? "Payment confirmed" : "Official study pass"}</div>
+                  <div style={{ fontWeight: 800 }}>
+                    {isPaid ? `for ${studentName}.` : `for ${studentName}.`}
+                  </div>
+                </div>
+                <div
+                  className="cq-mascot-crop"
+                  style={{
+                    width: 112,
+                    height: 104,
+                    overflow: "hidden",
+                    flexShrink: 0,
+                  }}
+                >
+                  <QMascotImage
+                    pose={isPaid ? "celebration" : "proud"}
+                    size={384}
+                    alt="CrediQ Mascot Q"
+                    style={{
+                      width: "100%",
+                      height: "120%",
+                      objectFit: "contain",
+                      objectPosition: "top center",
+                    }}
+                  />
+                </div>
               </div>
 
               <div
@@ -305,7 +337,7 @@ export default function ParentPayScreen({ token }) {
                   padding: "24px 22px 22px",
                   position: "relative",
                   zIndex: 2,
-                  boxShadow: "0 14px 32px rgba(11, 70, 68, 0.14)",
+                  boxShadow: "0 14px 32px rgba(11, 70, 68, 0.16)",
                 }}
               >
                 <div
@@ -316,7 +348,6 @@ export default function ParentPayScreen({ token }) {
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
                     marginBottom: 6,
-                    paddingRight: 84,
                   }}
                 >
                   {isPaid ? "PAYMENT CONFIRMED" : "CREDIQ PARENT SUPPORT"}
@@ -329,7 +360,6 @@ export default function ParentPayScreen({ token }) {
                     color: "#FFFFFF",
                     lineHeight: 1.2,
                     letterSpacing: "-0.02em",
-                    paddingRight: 72,
                   }}
                 >
                   {isPaid
@@ -340,7 +370,7 @@ export default function ParentPayScreen({ token }) {
                   style={{
                     margin: 0,
                     fontSize: 13.5,
-                    color: "rgba(255, 252, 243, 0.84)",
+                    color: "rgba(255, 252, 243, 0.86)",
                     lineHeight: 1.52,
                   }}
                 >
@@ -570,15 +600,39 @@ export default function ParentPayScreen({ token }) {
 
                   <div
                     style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      flexWrap: "wrap",
+                      gap: 6,
                       marginTop: 12,
-                      textAlign: "center",
-                      fontSize: 12,
-                      color: "#5A6B68",
-                      lineHeight: 1.5,
                     }}
                   >
-                    Bank Transfer · OPay · PalmPay · Debit Card · USSD
-                    <br />
+                    {["Bank Transfer", "OPay", "PalmPay", "Debit Card", "USSD"].map((m) => (
+                      <span
+                        key={m}
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: "#3F5754",
+                          background: "#FFFFFF",
+                          border: "1px solid #DCE5E0",
+                          padding: "4px 9px",
+                          borderRadius: 999,
+                        }}
+                      >
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 9,
+                      textAlign: "center",
+                      fontSize: 11.5,
+                      color: "#5A6B68",
+                      lineHeight: 1.45,
+                    }}
+                  >
                     No CrediQ account required. Card and bank details are processed exclusively by Paystack.
                   </div>
 
@@ -608,30 +662,62 @@ export default function ParentPayScreen({ token }) {
               )}
             </div>
 
-            {/* Quiet Verification & Anti-Scam Assurance Footer */}
+            {/* Quiet Verification & 3-Step Assurance Footer */}
             <div
               style={{
                 background: "#FFFFFF",
-                borderRadius: 16,
+                borderRadius: 18,
                 border: "1px solid #E1E8E4",
-                padding: "16px 18px",
+                padding: "18px 18px",
                 fontSize: 12.5,
                 color: "#4B5D5A",
-                lineHeight: 1.6,
+                lineHeight: 1.55,
               }}
             >
-              <div style={{ fontWeight: 800, color: "#0B4644", marginBottom: 6, fontSize: 13 }}>
-                Before you pay
+              <div style={{ fontWeight: 800, color: "#0B4644", marginBottom: 12, fontSize: 13 }}>
+                How this works
               </div>
-              <p style={{ margin: "0 0 8px" }}>
-                <strong>Confirm with the student:</strong> If you were not expecting this payment request, please call or message <strong>{studentName}</strong> first to verify.
-              </p>
-              <p style={{ margin: "0 0 10px" }}>
-                <strong>Instant activation:</strong> Once Paystack confirms payment, <strong>{studentName}</strong>&apos;s CrediQ account upgrades automatically within seconds.
-              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 14 }}>
+                {[
+                  { n: "1", t: `Confirm with ${studentName} if unsure` },
+                  { n: "2", t: "Complete one-time payment on Paystack" },
+                  { n: "3", t: `${studentName}'s Pass unlocks in seconds` },
+                ].map((s) => (
+                  <div
+                    key={s.n}
+                    style={{
+                      background: "#FAFBF9",
+                      border: "1px solid #E8EFEA",
+                      borderRadius: 12,
+                      padding: "10px 10px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: "50%",
+                        background: "#0B4644",
+                        color: "#FAB008",
+                        fontSize: 11.5,
+                        fontWeight: 900,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        marginBottom: 6,
+                      }}
+                    >
+                      {s.n}
+                    </div>
+                    <div style={{ fontSize: 11.5, fontWeight: 700, color: "#0B4644", lineHeight: 1.35 }}>
+                      {s.t}
+                    </div>
+                  </div>
+                ))}
+              </div>
               <div
                 style={{
-                  paddingTop: 10,
+                  paddingTop: 11,
                   borderTop: "1px solid #EDF1EF",
                   display: "flex",
                   justifyContent: "space-between",

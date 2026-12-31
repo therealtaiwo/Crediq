@@ -36,6 +36,22 @@ export default {
       });
     }
 
+    // Serve instant 5KB Parent Support page directly at Lagos edge (zero 1.3MB SPA splash!)
+    if (url.pathname.startsWith("/parent-pay/")) {
+      const parentUrl = new URL("/parent-pay.html", url.origin);
+      const parentRes = await env.ASSETS.fetch(new Request(parentUrl, { method: "GET" }));
+      const pHeaders = new Headers(parentRes.headers);
+      pHeaders.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      pHeaders.set("X-Content-Type-Options", "nosniff");
+      pHeaders.set("X-Frame-Options", "DENY");
+      pHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
+      return new Response(parentRes.body, {
+        status: parentRes.status,
+        statusText: parentRes.statusText,
+        headers: pHeaders,
+      });
+    }
+
     // Serve static assets & SPA fallback from ./dist
     const assetRes = await env.ASSETS.fetch(request);
     const secHeaders = new Headers(assetRes.headers);

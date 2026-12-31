@@ -116,25 +116,32 @@ export default function ParentShareInline({
 
   if (!reqData) {
     return (
-      <div style={{ marginBottom: 10 }}>
+      <div style={{ marginBottom: 12 }}>
         <button
           type="button"
+          className="btn-press"
           onClick={handleStart}
           disabled={loading}
           style={{
             width: "100%",
-            height: 44,
-            borderRadius: 14,
-            border: "1px solid #D3E1D8",
-            background: "#FFFFFF",
-            color: "#0B4644",
+            height: 50,
+            borderRadius: 15,
+            border: "1.5px solid #0B4644",
+            background: "#0B4644",
+            color: "#FFFCF3",
             fontFamily: "'Onest', sans-serif",
-            fontSize: 13.5,
+            fontSize: 14.5,
             fontWeight: 800,
             cursor: loading ? "wait" : "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            boxShadow: "0 8px 20px rgba(11, 70, 68, 0.22)",
           }}
         >
-          {loading ? "Creating secure link…" : "Ask a Parent or Sponsor to Pay"}
+          <span>{loading ? "Creating secure link…" : "Ask a Parent or Sponsor to Pay"}</span>
+          {!loading && <span style={{ color: "#FAB008", fontWeight: 900 }}>→</span>}
         </button>
         {error && (
           <div style={{ marginTop: 6, textAlign: "center", fontSize: 12, color: "#B91C1C", fontWeight: 600 }}>

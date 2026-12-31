@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "../config/supabase";
 import { QMascotImage } from "./CrediQIcons";
+import SwipeableSheet from "./SwipeableSheet";
 
 const JAMB_SUBJECTS = [
   "Use of English", "Biology", "Chemistry", "Physics", "Mathematics",
@@ -151,38 +152,23 @@ export default function ChallengesHubModal({ user, onClose, onRequireAuth }) {
     : "";
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 250,
-        background: "rgba(6, 24, 22, 0.58)",
-        backdropFilter: "blur(6px)",
-        display: "flex",
-        alignItems: "flex-end",
-        justifyContent: "center",
-        fontFamily: "'Onest', -apple-system, BlinkMacSystemFont, sans-serif",
-      }}
+    <SwipeableSheet
+      onClose={onClose}
+      zIndex={250}
+      maxWidth={460}
+      maxHeight="90dvh"
+      background="#FFFCF3"
+      borderRadius="28px 28px 0 0"
+      padding="2px 18px 26px"
+      ariaLabel="Student Challenges"
+      sheetStyle={{ color: "#0B4644" }}
     >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 460,
-          background: "#FFFCF3",
-          borderRadius: "28px 28px 0 0",
-          padding: "16px 18px 26px",
-          maxHeight: "90dvh",
-          overflowY: "auto",
-          position: "relative",
-          color: "#0B4644",
-        }}
-      >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close Challenges"
           style={{
-            position: "absolute", top: 14, right: 14, zIndex: 5,
+            position: "absolute", top: 2, right: 14, zIndex: 5,
             width: 34, height: 34, borderRadius: "50%", background: "#FFFFFF",
             border: "1px solid #DCE5E0", color: "#0B4644", fontWeight: 800, cursor: "pointer",
           }}
@@ -504,7 +490,6 @@ export default function ChallengesHubModal({ user, onClose, onRequireAuth }) {
             )}
           </div>
         )}
-      </div>
-    </div>
+    </SwipeableSheet>
   );
 }

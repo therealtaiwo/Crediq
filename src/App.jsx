@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { AnimatedNumber } from "./components/MotionPrimitives";
 import { OfflineBanner as OfflineStatusPill, runWithThemeCircleReveal } from "./components/UiStatesAndMotion";
 import QCelebrationModal from "./components/QCelebrationModal";
+import SwipeableSheet from "./components/SwipeableSheet";
 const ChallengesHubModal = lazy(() => import("./components/ChallengesHubModal"));
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -2903,8 +2904,19 @@ function ReportModal({question,user,onClose,onSubmit}) {
     }
   };
   return (
-    <div style={{position:"fixed",inset:0,zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",background:"rgba(11,70,68,0.48)",backdropFilter:"blur(4px)"}} onClick={onClose}>
-      <div className="confirm-slide" onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:480,background:"#FFFCF3",borderRadius:"24px 24px 0 0",padding:"24px 20px 36px",border:"2px solid #0B4644",borderBottom:"none",maxHeight:"84vh",overflowY:"auto",boxShadow:"0 -16px 40px rgba(11,70,68,0.24)"}}>
+    <SwipeableSheet
+      onClose={onClose}
+      zIndex={300}
+      maxWidth={480}
+      maxHeight="84vh"
+      background="#FFFCF3"
+      borderRadius="24px 24px 0 0"
+      padding="8px 20px 36px"
+      overlayBackground="rgba(11,70,68,0.48)"
+      ariaLabel="Flag this question"
+      sheetClassName="confirm-slide"
+      sheetStyle={{border:"2px solid #0B4644",borderBottom:"none",boxShadow:"0 -16px 40px rgba(11,70,68,0.24)"}}
+    >
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
           <div style={{fontFamily:"'Onest',sans-serif",fontSize:21,fontWeight:800,color:"#0B4644"}}>Flag this question<span className="cq-gold-dot">.</span></div>
           <button onClick={onClose} style={{width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid #E4E8E3",cursor:"pointer",color:"#0B4644",display:"inline-flex",alignItems:"center",justifyContent:"center"}}><X size={17}/></button>
@@ -2930,16 +2942,26 @@ function ReportModal({question,user,onClose,onSubmit}) {
             </button>
           </>
         )}
-      </div>
-    </div>
+    </SwipeableSheet>
   );
 }
 
 // ─── CONFIRM QUIT ─────────────────────────────────────────────────────────────
 function ConfirmQuit({onConfirm,onCancel,answered,total}) {
   return (
-    <div className="modal-overlay" style={{position:"fixed",inset:0,zIndex:200,display:"flex",alignItems:"flex-end",background:"rgba(11,70,68,0.45)",backdropFilter:"blur(4px)"}}>
-      <div className="confirm-slide" style={{width:"100%",maxWidth:480,margin:"0 auto",background:"#FFFCF3",borderRadius:"24px 24px 0 0",padding:"24px 20px 36px",border:"1.5px solid #E4E8E3",borderBottom:"none",boxShadow:"0 -16px 40px rgba(11,70,68,0.22)"}}>
+    <SwipeableSheet
+      onClose={onCancel}
+      zIndex={200}
+      maxWidth={480}
+      maxHeight="80vh"
+      background="#FFFCF3"
+      borderRadius="24px 24px 0 0"
+      padding="8px 20px 36px"
+      overlayBackground="rgba(11,70,68,0.45)"
+      ariaLabel="Leave this session"
+      sheetClassName="confirm-slide"
+      sheetStyle={{border:"1.5px solid #E4E8E3",borderBottom:"none",boxShadow:"0 -16px 40px rgba(11,70,68,0.22)"}}
+    >
         <div style={{textAlign:"center",marginBottom:20}}>
           <AlertTriangle size={28} color="#D99B00" style={{margin:"0 auto 10px"}}/>
           <div style={{fontFamily:"'Onest',sans-serif",fontSize:22,fontWeight:800,color:"#0B4644",marginBottom:6}}>Leave this session<span className="cq-gold-dot">?</span></div>
@@ -2949,8 +2971,7 @@ function ConfirmQuit({onConfirm,onCancel,answered,total}) {
           <button className="btn-press" onClick={onCancel} style={{width:"100%",height:54,border:"none",borderRadius:16,background:"#0B4644",color:"#FFFFFF",fontFamily:"'Onest',sans-serif",fontSize:16,fontWeight:800,cursor:"pointer"}}>Keep Practising</button>
           <button className="btn-press" onClick={onConfirm} style={{width:"100%",height:48,border:"1.5px solid #F3B7B2",borderRadius:14,background:"#FDECEC",color:"#C93B2B",fontFamily:"'Onest',sans-serif",fontSize:14,fontWeight:800,cursor:"pointer"}}>Exit Session</button>
         </div>
-      </div>
-    </div>
+    </SwipeableSheet>
   );
 }
 
@@ -3157,9 +3178,20 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
   ];
 
   return (
-    <div className="modal-overlay" style={{position:"fixed",inset:0,zIndex:220,display:"flex",alignItems:"flex-end",background:"rgba(6,24,22,0.56)",backdropFilter:"blur(6px)"}}>
-      <div className="slide-up spring-in" style={{width:"100%",maxWidth:460,margin:"0 auto",background:"#FFFCF3",borderRadius:"28px 28px 0 0",padding:"20px 20px 30px",border:"1px solid rgba(0,0,0,0.06)",borderBottom:"none",boxShadow:"0 -16px 44px rgba(0,0,0,0.22)",position:"relative",maxHeight:"92dvh",overflowY:"auto"}}>
-        <button onClick={onClose} style={{position:"absolute",top:16,right:16,width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid rgba(0,0,0,0.06)",boxShadow:"2px 4px 12px rgba(0,0,0,0.08)",cursor:"pointer",color:"#0B4644",fontWeight:800,zIndex:4}}>✕</button>
+    <SwipeableSheet
+      onClose={onClose}
+      zIndex={220}
+      maxWidth={460}
+      maxHeight="92dvh"
+      background="#FFFCF3"
+      borderRadius="28px 28px 0 0"
+      padding="4px 20px 30px"
+      overlayBackground="rgba(6,24,22,0.56)"
+      ariaLabel="CrediQ Pass Upgrade"
+      sheetClassName="slide-up spring-in"
+      sheetStyle={{border:"1px solid rgba(0,0,0,0.06)",borderBottom:"none",boxShadow:"0 -16px 44px rgba(0,0,0,0.22)"}}
+    >
+        <button onClick={onClose} aria-label="Close upgrade sheet" style={{position:"absolute",top:2,right:16,width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid rgba(0,0,0,0.06)",boxShadow:"2px 4px 12px rgba(0,0,0,0.08)",cursor:"pointer",color:"#0B4644",fontWeight:800,zIndex:4}}>✕</button>
 
         {/* Clean Minimalist Hero Card — ONE price, zero visual clutter */}
         <div className="cq-nbs-card" style={{padding:"20px 18px 18px",marginBottom:12,marginTop:8}}>
@@ -3251,21 +3283,25 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
           One-time · Zero auto-debit · OPay, Transfer &amp; Card · Needs small data
         </div>
 
-        {/* ONE Quiet Secondary Route: Parent Support (expands cleanly only when tapped) */}
+        {/* Clear Secondary CTA: Parent Support (high-contrast Deep Forest button, expands cleanly when tapped) */}
         {!parentReq ? (
-          <div style={{marginBottom:10}}>
+          <div style={{marginBottom:12}}>
             <button
               type="button"
+              className="btn-press"
               onClick={handleStartParentShare}
               disabled={parentLoading}
               style={{
-                width:"100%",height:44,borderRadius:14,
-                border:"1px solid #D3E1D8",background:"#FFFFFF",color:"#0B4644",
-                fontFamily:"'Onest',sans-serif",fontSize:13.5,fontWeight:800,
+                width:"100%",height:50,borderRadius:15,
+                border:"1.5px solid #0B4644",background:"#0B4644",color:"#FFFCF3",
+                fontFamily:"'Onest',sans-serif",fontSize:14.5,fontWeight:800,
                 cursor:parentLoading?"wait":"pointer",
+                display:"flex",alignItems:"center",justifyContent:"center",gap:8,
+                boxShadow:"0 8px 20px rgba(11,70,68,0.22)",
               }}
             >
-              {parentLoading ? "Creating secure link…" : "Ask a Parent or Sponsor to Pay"}
+              <span>{parentLoading ? "Creating secure link…" : "Ask a Parent or Sponsor to Pay"}</span>
+              {!parentLoading && <span style={{color:"#FAB008",fontWeight:900}}>→</span>}
             </button>
             {parentError && (
               <div style={{marginTop:6,textAlign:"center",fontSize:12,color:"#B91C1C",fontWeight:600}}>{parentError}</div>
@@ -3401,8 +3437,7 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
             Not now
           </button>
         </div>
-      </div>
-    </div>
+    </SwipeableSheet>
   );
 }
 
@@ -10557,8 +10592,17 @@ function PointsCalculatorModal({user,subjectStats,history,T,onClose}) {
   const gap=cutoff-total;
 
   return (
-    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.6)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={onClose}>
-      <div onClick={e=>e.stopPropagation()} style={{background:T.bg,borderRadius:"16px 16px 0 0",padding:"20px 20px 28px",width:"100%",maxWidth:480,maxHeight:"85vh",overflowY:"auto"}}>
+    <SwipeableSheet
+      onClose={onClose}
+      zIndex={300}
+      maxWidth={480}
+      maxHeight="85vh"
+      background={T.bg}
+      borderRadius="20px 20px 0 0"
+      padding="6px 20px 28px"
+      overlayBackground="rgba(0,0,0,0.6)"
+      ariaLabel="Points Calculator"
+    >
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
           <div style={{fontFamily:"'Playfair Display',serif",fontSize:18,fontWeight:900,color:T.text}}>Points Calculator</div>
           <button onClick={onClose} style={{background:"none",border:"none",color:T.muted,cursor:"pointer"}}><X size={18}/></button>
@@ -10607,8 +10651,7 @@ function PointsCalculatorModal({user,subjectStats,history,T,onClose}) {
           color:gap<=0?"#4ade80":"#f97316"}}>
           {gap<=0?`✓ You meet the ${cutoff}-point requirement`:`Gap: ${gap} pt${gap!==1?"s":""} — improve one subject by one grade to close it`}
         </div>
-      </div>
-    </div>
+    </SwipeableSheet>
   );
 }
 
@@ -14558,38 +14601,29 @@ function StudyReminderPromptModal({ user, onClose, onEnabled, dark }) {
   };
 
   return (
-    <div
-      className="modal-overlay"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 520,
-        display: "flex",
-        alignItems: "flex-end",
-        justifyContent: "center",
-        padding: "16px 14px 24px",
-        background: "rgba(6, 22, 21, 0.56)",
-        fontFamily: "'Onest',sans-serif",
+    <SwipeableSheet
+      onClose={handleDismiss}
+      zIndex={520}
+      maxWidth={430}
+      maxHeight="88dvh"
+      background={surface}
+      borderRadius="24px"
+      padding="6px 20px 20px"
+      overlayBackground="rgba(6, 22, 21, 0.56)"
+      overlayPadding="16px 14px 24px"
+      handleColor={dark ? "rgba(255, 252, 243, 0.28)" : "rgba(11, 70, 68, 0.22)"}
+      ariaLabel="Study Reminders"
+      sheetStyle={{
+        border: `1.5px solid ${border}`,
+        boxShadow: "0 22px 54px rgba(6, 22, 21, 0.34)",
       }}
     >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 430,
-          background: surface,
-          border: `1.5px solid ${border}`,
-          borderRadius: 24,
-          padding: "22px 20px 20px",
-          boxShadow: "0 22px 54px rgba(6, 22, 21, 0.34)",
-          position: "relative",
-        }}
-      >
         <button
           onClick={handleDismiss}
           aria-label="Close"
           style={{
             position: "absolute",
-            top: 14,
+            top: 2,
             right: 14,
             width: 32,
             height: 32,
@@ -14732,8 +14766,7 @@ function StudyReminderPromptModal({ user, onClose, onEnabled, dark }) {
         >
           Not right now
         </button>
-      </div>
-    </div>
+    </SwipeableSheet>
   );
 }
 

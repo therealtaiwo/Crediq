@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import SwipeableSheet from "./SwipeableSheet";
 import {
   ChecklistPillIcon,
   ArrowRightBoldIcon,
@@ -1138,37 +1139,22 @@ export default function TestsScreen({
 
       {/* ── CUSTOM BRANDED TOPIC PICKER SHEET MODAL ───────────────────────── */}
       {topicPickerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Choose a topic"
-          onClick={() => setTopicPickerOpen(false)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(6, 43, 41, 0.54)",
-            backdropFilter: "blur(5px)",
-            zIndex: 400,
-            display: "flex",
-            alignItems: "flex-end",
-            justifyContent: "center",
-            padding: "14px",
+        <SwipeableSheet
+          onClose={() => setTopicPickerOpen(false)}
+          zIndex={400}
+          maxWidth={480}
+          maxHeight="80dvh"
+          background="#FAF7F0"
+          borderRadius="24px"
+          padding="4px 18px 24px"
+          overlayBackground="rgba(6, 43, 41, 0.54)"
+          overlayPadding="14px"
+          ariaLabel="Choose a topic"
+          sheetStyle={{
+            border: "1px solid #ECE7DB",
+            boxShadow: "0 20px 48px rgba(6, 43, 41, 0.28)",
           }}
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "480px",
-              maxHeight: "80dvh",
-              overflowY: "auto",
-              background: "#FAF7F0",
-              borderRadius: "24px",
-              border: "1px solid #ECE7DB",
-              padding: "20px 18px 24px",
-              boxShadow: "0 20px 48px rgba(6, 43, 41, 0.28)",
-            }}
-          >
             <div
               style={{
                 display: "flex",
@@ -1313,8 +1299,7 @@ export default function TestsScreen({
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+        </SwipeableSheet>
       )}
     </div>
   );

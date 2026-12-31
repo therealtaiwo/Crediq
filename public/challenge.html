@@ -12,6 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800;900&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="window.__cqOnKatex&&window.__cqOnKatex()"></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -294,14 +296,44 @@
           .replace(/"/g, "&quot;");
       }
 
-      // Clean Chemistry & Math LaTeX -> Crisp HTML renderer (zero bloat!)
-      function fmtMath(raw) {
-        var s = esc(raw);
-        // Strip \( \) and $ $ delimiters while formatting inside
-        s = s.replace(/\\\(([\s\S]*?)\\\)/g, "$1");
-        s = s.replace(/\$\$([\s\S]*?)\$\$/g, "$1");
-        s = s.replace(/\$([^$]+)\$/g, "$1");
-        // Common LaTeX symbols
+      function cleanMojibake(raw) {
+        return String(raw == null ? "" : raw)
+          .replace(/\u00c2\u00a0/g, " ")
+          .replace(/Â\s/g, " ")
+          .replace(/Â(?=[&\\,;:\)\]\}])/g, "")
+          .replace(/Â/g, "")
+          .replace(/â€™/g, "'")
+          .replace(/â€“|â€”/g, "-")
+          .replace(/âˆ’/g, "-")
+          .replace(/Ã—/g, "×")
+          .replace(/Ã·/g, "÷");
+      }
+
+      function renderTex(expr) {
+        var cleaned = cleanMojibake(expr).trim();
+        if (window.katex && window.katex.renderToString) {
+          try {
+            return window.katex.renderToString(cleaned, { throwOnError: false, displayMode: false });
+          } catch (e) {}
+        }
+        return fallbackMathHtml(cleaned);
+      }
+
+      function fallbackMathHtml(raw) {
+        var s = esc(cleanMojibake(raw));
+        // Fallback matrix renderer if KaTeX hasn't loaded yet
+        s = s.replace(/\\begin\{[pbvBV]?matrix\}([\s\S]*?)\\end\{[pbvBV]?matrix\}/g, function (_, inner) {
+          var rows = inner.split("\\\\").map(function (r) {
+            return "<tr>" + r.split("&").map(function (c) {
+              return '<td style="padding:2px 6px;text-align:center;">' + c.trim() + "</td>";
+            }).join("") + "</tr>";
+          }).join("");
+          return '<span style="display:inline-flex;align-items:center;vertical-align:middle;margin:0 3px;"><span style="font-size:1.8em;font-weight:400;line-height:1;">(</span><table style="border-collapse:collapse;display:inline-table;font-size:0.92em;">' + rows + '</table><span style="font-size:1.8em;font-weight:400;line-height:1;">)</span></span>';
+        });
+        // Nested-brace \frac{num}{den}
+        for (var pass = 0; pass < 3; pass++) {
+          s = s.replace(/\\frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/g, "($1)/($2)");
+        }
         s = s.replace(/\\times/g, "×")
              .replace(/\\div/g, "÷")
              .replace(/\\pm/g, "±")
@@ -324,16 +356,74 @@
              .replace(/\\cdot/g, "·")
              .replace(/\\infty/g, "∞")
              .replace(/\\sqrt\{([^}]+)\}/g, "√($1)")
-             .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")
              .replace(/\\text\{([^}]+)\}/g, "$1")
              .replace(/\\mathrm\{([^}]+)\}/g, "$1");
-        // Subscripts & superscripts: _{10}, _2, ^{2+}, ^2
         s = s.replace(/_\{([^}]+)\}/g, "<sub>$1</sub>");
         s = s.replace(/\^\{([^}]+)\}/g, "<sup>$1</sup>");
         s = s.replace(/_([0-9A-Za-z+\-]+)/g, "<sub>$1</sub>");
         s = s.replace(/\^([0-9+\-]+)/g, "<sup>$1</sup>");
         return s;
       }
+
+      // Real KaTeX + clean fallback for matrices, nested fractions, chemistry & math
+      function fmtMath(raw) {
+        var str = cleanMojibake(raw);
+        if (!str) return "";
+        var hasDelim = /\\\(|\\\[|\$\$?/.test(str);
+        var hasBareTex = /\\begin\{[a-zA-Z*]+\}|\\frac\{|\\sqrt\{|\\int\b|\\sum\b|\\times\b|\\div\b|\\pi\b|\\theta\b/.test(str);
+
+        if (window.katex && window.katex.renderToString) {
+          // 1. Delimited \(...\), \[...\], $$...$$, $...$
+          if (hasDelim) {
+            var out = "";
+            var re = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$\n]+\$)/g;
+            var last = 0, m;
+            while ((m = re.exec(str)) !== null) {
+              if (m.index > last) out += fmtBareTexSegment(str.slice(last, m.index));
+              var tok = m[0];
+              var inner = tok.startsWith("\\(") || tok.startsWith("\\[")
+                ? tok.slice(2, -2)
+                : (tok.startsWith("$$") ? tok.slice(2, -2) : tok.slice(1, -1));
+              out += renderTex(inner);
+              last = re.lastIndex;
+            }
+            if (last < str.length) out += fmtBareTexSegment(str.slice(last));
+            return out;
+          }
+          // 2. Bare LaTeX without delimiters (e.g. \begin{pmatrix}...\end{pmatrix} or \frac{{2x+1}^4}{8} + C)
+          if (hasBareTex) {
+            return fmtBareTexSegment(str);
+          }
+        }
+        return fallbackMathHtml(str);
+      }
+
+      function fmtBareTexSegment(seg) {
+        if (!seg) return "";
+        // If the entire segment is a pure math option like "\frac{{2x+1}^4}{8} + C" or "\begin{pmatrix}...\end{pmatrix}"
+        var trimmed = seg.trim();
+        if (/^(\\begin\{[pbvBV]?matrix\}[\s\S]*\\end\{[pbvBV]?matrix\}|\\frac\{[\s\S]*)$/.test(trimmed) && !/\b(Let|Find|Integrate|Differentiate|Calculate|Solve|Evaluate|If|The|What|Which)\b/i.test(trimmed)) {
+          return renderTex(trimmed);
+        }
+        // Mixed prose + bare LaTeX blocks (e.g. "Let A = \begin{pmatrix}...\end{pmatrix} and B = ...")
+        var reBare = /(\\begin\{[a-zA-Z*]+\}[\s\S]*?\\end\{[a-zA-Z*]+\}|\\frac\{(?:[^{}]|\{[^{}]*\})*\}\{(?:[^{}]|\{[^{}]*\})*\}|\\sqrt\{(?:[^{}]|\{[^{}]*\})*\})/g;
+        if (reBare.test(seg)) {
+          reBare.lastIndex = 0;
+          var out = "", last = 0, mm;
+          while ((mm = reBare.exec(seg)) !== null) {
+            if (mm.index > last) out += fallbackMathHtml(seg.slice(last, mm.index));
+            out += renderTex(mm[0]);
+            last = reBare.lastIndex;
+          }
+          if (last < seg.length) out += fallbackMathHtml(seg.slice(last));
+          return out;
+        }
+        return fallbackMathHtml(seg);
+      }
+
+      window.__cqOnKatex = function () {
+        if (state.data && !state.revealing) render();
+      };
 
       function fmtTime(sec) {
         sec = Math.max(0, Math.floor(sec));

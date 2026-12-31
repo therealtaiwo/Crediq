@@ -12,6 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800;900&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="window.__cqOnKatexQ&&window.__cqOnKatexQ()"></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -109,20 +111,63 @@
       function esc(s) {
         return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       }
-      function fmtMath(raw) {
-        var s = esc(raw);
-        s = s.replace(/\\\(([\s\S]*?)\\\)/g, "$1").replace(/\$\$([\s\S]*?)\$\$/g, "$1").replace(/\$([^$]+)\$/g, "$1");
+      function cleanMojibake(raw) {
+        return String(raw == null ? "" : raw)
+          .replace(/\u00c2\u00a0/g, " ").replace(/Â\s/g, " ").replace(/Â/g, "")
+          .replace(/â€™/g, "'").replace(/â€“|â€”|âˆ’/g, "-").replace(/Ã—/g, "×").replace(/Ã·/g, "÷");
+      }
+      function renderTex(expr) {
+        var cleaned = cleanMojibake(expr).trim();
+        if (window.katex && window.katex.renderToString) {
+          try { return window.katex.renderToString(cleaned, { throwOnError: false, displayMode: false }); } catch (e) {}
+        }
+        return fallbackMathHtml(cleaned);
+      }
+      function fallbackMathHtml(raw) {
+        var s = esc(cleanMojibake(raw));
+        for (var p = 0; p < 3; p++) s = s.replace(/\\frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/g, "($1)/($2)");
         s = s.replace(/\\times/g, "×").replace(/\\div/g, "÷").replace(/\\pm/g, "±")
              .replace(/\\le/g, "≤").replace(/\\ge/g, "≥").replace(/\\ne/g, "≠").replace(/\\approx/g, "≈")
              .replace(/\\rightarrow|\\to/g, "→").replace(/\\rightleftharpoons/g, "⇌")
              .replace(/\\pi/g, "π").replace(/\\theta/g, "θ").replace(/\\alpha/g, "α").replace(/\\beta/g, "β")
              .replace(/\\Delta/g, "Δ").replace(/\\Omega/g, "Ω").replace(/\\degree|\^\{\\circ\}|\^\\circ/g, "°")
-             .replace(/\\sqrt\{([^}]+)\}/g, "√($1)").replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")
-             .replace(/\\text\{([^}]+)\}/g, "$1").replace(/\\mathrm\{([^}]+)\}/g, "$1");
+             .replace(/\\sqrt\{([^}]+)\}/g, "√($1)").replace(/\\text\{([^}]+)\}/g, "$1").replace(/\\mathrm\{([^}]+)\}/g, "$1");
         s = s.replace(/_\{([^}]+)\}/g, "<sub>$1</sub>").replace(/\^\{([^}]+)\}/g, "<sup>$1</sup>")
              .replace(/_([0-9A-Za-z+\-]+)/g, "<sub>$1</sub>").replace(/\^([0-9+\-]+)/g, "<sup>$1</sup>");
         return s;
       }
+      function fmtMath(raw) {
+        var str = cleanMojibake(raw);
+        if (!str) return "";
+        if (window.katex && window.katex.renderToString) {
+          if (/\\\(|\\\[|\$\$?/.test(str)) {
+            var out = "", re = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$\n]+\$)/g, last = 0, mm;
+            while ((mm = re.exec(str)) !== null) {
+              if (mm.index > last) out += fmtMath(str.slice(last, mm.index));
+              var t = mm[0];
+              var inner = (t.startsWith("\\(") || t.startsWith("\\[") || t.startsWith("$$")) ? t.slice(2, -2) : t.slice(1, -1);
+              out += renderTex(inner);
+              last = re.lastIndex;
+            }
+            if (last < str.length) out += fmtMath(str.slice(last));
+            return out;
+          }
+          var reBare = /(\\begin\{[a-zA-Z*]+\}[\s\S]*?\\end\{[a-zA-Z*]+\}|\\frac\{(?:[^{}]|\{[^{}]*\})*\}\{(?:[^{}]|\{[^{}]*\})*\}|\\sqrt\{(?:[^{}]|\{[^{}]*\})*\})/g;
+          if (reBare.test(str)) {
+            reBare.lastIndex = 0;
+            var out2 = "", last2 = 0, m2;
+            while ((m2 = reBare.exec(str)) !== null) {
+              if (m2.index > last2) out2 += fallbackMathHtml(str.slice(last2, m2.index));
+              out2 += renderTex(m2[0]);
+              last2 = reBare.lastIndex;
+            }
+            if (last2 < str.length) out2 += fallbackMathHtml(str.slice(last2));
+            return out2;
+          }
+        }
+        return fallbackMathHtml(str);
+      }
+      window.__cqOnKatexQ = function () { if (qData) render(); };
 
       function render() {
         if (!qData) {

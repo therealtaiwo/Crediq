@@ -73,6 +73,14 @@ function stripHtml(html) {
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    .replace(/\u00c2\u00a0/g, " ")
+    .replace(/Â\s/g, " ")
+    .replace(/Â(?=[&\\,;:\)\]\}])/g, "")
+    .replace(/â€™/g, "'")
+    .replace(/â€“|â€”/g, "-")
+    .replace(/âˆ’/g, "-")
+    .replace(/Ã—/g, "×")
+    .replace(/Ã·/g, "÷")
     .trim();
 }
 

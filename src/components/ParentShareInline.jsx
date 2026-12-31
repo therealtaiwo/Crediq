@@ -134,7 +134,7 @@ export default function ParentShareInline({
             cursor: loading ? "wait" : "pointer",
           }}
         >
-          {loading ? "Creating secure parent link…" : "Share with My Parents ❤️"}
+          {loading ? "Creating secure link…" : "Ask a Parent or Sponsor to Pay"}
         </button>
         {error && (
           <div style={{ marginTop: 6, textAlign: "center", fontSize: 12, color: "#B91C1C", fontWeight: 600 }}>
@@ -197,20 +197,21 @@ export default function ParentShareInline({
       <textarea
         value={message}
         onChange={(e) => setMessage(e.target.value)}
-        rows={4}
-        aria-label="Editable message to your parent or guardian"
+        rows={9}
+        aria-label="Editable message to your parent or sponsor"
         style={{
           width: "100%",
           boxSizing: "border-box",
-          borderRadius: 12,
+          minHeight: 205,
+          borderRadius: 14,
           border: "1px solid #CBD5CE",
-          padding: "9px 11px",
-          fontSize: 12.5,
-          lineHeight: 1.45,
+          padding: "12px 13px",
+          fontSize: 13.5,
+          lineHeight: 1.5,
           color: "#0B4644",
           fontFamily: "'Onest', sans-serif",
           background: "#FFFCF3",
-          marginBottom: 8,
+          marginBottom: 10,
           resize: "vertical",
         }}
       />

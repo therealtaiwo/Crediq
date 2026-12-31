@@ -3264,7 +3264,7 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
                 cursor:parentLoading?"wait":"pointer",
               }}
             >
-              {parentLoading ? "Creating secure parent link…" : "Share with My Parents ❤️"}
+              {parentLoading ? "Creating secure link…" : "Ask a Parent or Sponsor to Pay"}
             </button>
             {parentError && (
               <div style={{marginTop:6,textAlign:"center",fontSize:12,color:"#B91C1C",fontWeight:600}}>{parentError}</div>
@@ -3301,12 +3301,12 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
             <textarea
               value={parentMessage}
               onChange={(e)=>setParentMessage(e.target.value)}
-              rows={4}
-              aria-label="Editable message to your parent or guardian"
+              rows={9}
+              aria-label="Editable message to your parent or sponsor"
               style={{
-                width:"100%",boxSizing:"border-box",borderRadius:12,border:"1px solid #CBD5CE",
-                padding:"9px 11px",fontSize:12.5,lineHeight:1.45,color:"#0B4644",
-                fontFamily:"'Onest',sans-serif",background:"#FFFCF3",marginBottom:8,resize:"vertical",
+                width:"100%",boxSizing:"border-box",minHeight:205,borderRadius:14,border:"1px solid #CBD5CE",
+                padding:"12px 13px",fontSize:13.5,lineHeight:1.5,color:"#0B4644",
+                fontFamily:"'Onest',sans-serif",background:"#FFFCF3",marginBottom:10,resize:"vertical",
               }}
             />
 

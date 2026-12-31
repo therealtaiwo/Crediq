@@ -14,6 +14,7 @@ import {
   BrandStreakFlameIcon,
 } from "./CrediQIcons";
 import { getUniqueConfiguredSubjects } from "../services/nbsEngine";
+import ParentShareInline from "./ParentShareInline";
 import {
   readNotificationPrefs,
   enableStudyNotifications,
@@ -1178,178 +1179,82 @@ export default function ProfileNewScreen({
             <span>Profile</span>
           </button>
 
+          {/* Clean Minimalist Hero + Single Price */}
           <div
             style={{
               background: "#0B4644",
               borderRadius: "24px",
-              padding: "22px 20px",
-              color: "#FFFFFF",
-              marginBottom: "18px",
-              boxShadow: "var(--cq-shadow-hero)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "10px" }}>
-              <div style={{ width: "68px", height: "68px", flexShrink: 0 }}>
-                <QMascotImage
-                  pose="celebration"
-                  size={256}
-                  alt="CrediQ Pass"
-                  style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                />
-              </div>
-              <div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 800,
-                    color: "#FAB008",
-                    letterSpacing: "0.06em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  CREDIQ PASS
-                </div>
-                <h1
-                  style={{
-                    fontSize: "26px",
-                    fontWeight: 800,
-                    color: "#FFFFFF",
-                    lineHeight: 1.12,
-                  }}
-                >
-                  One simple plan<span className="cq-gold-dot">.</span>
-                </h1>
-              </div>
-            </div>
-            <p
-              style={{
-                fontSize: "14px",
-                color: "rgba(255, 252, 243, 0.86)",
-                lineHeight: 1.45,
-                margin: 0,
-              }}
-            >
-              Know your real score before exam day — full study notes, Q explanations, and theory marking with zero automatic renewal.
-            </p>
-          </div>
-
-          {/* 2027 Exam & Billing Selector */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: passOptions.length === 1 ? "1fr" : "1fr 1fr",
-              gap: "8px",
+              padding: "22px 20px 20px",
               marginBottom: "14px",
+              color: "#FFFCF3",
             }}
           >
-            {passOptions.map((s) => {
-              const on = activeOpt.id === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSelectedPlan(s.id)}
-                  style={{
-                    border: on ? "2px solid #0B4644" : "1px solid #D8E2DC",
-                    borderRadius: "14px",
-                    padding: "10px 10px",
-                    cursor: "pointer",
-                    background: on ? "#FFFDF2" : "#FFFFFF",
-                    color: "#0B4644",
-                    boxShadow: on ? "0 4px 12px rgba(11,70,68,0.10)" : "none",
-                    fontFamily: "'Onest', sans-serif",
-                    textAlign: "left",
-                  }}
-                >
-                  <div style={{ fontSize: "12.5px", fontWeight: 800 }}>{s.label}</div>
-                  <div style={{ fontSize: "15px", fontWeight: 900, color: on ? "#16684A" : "#0B4644", marginTop: "2px" }}>
-                    ₦{s.price.toLocaleString()}
-                  </div>
-                  <div style={{ fontSize: "10.5px", color: "#56645E", marginTop: "1px" }}>{s.sub}</div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Active Plan Summary Card */}
-          <div
-            style={{
-              background: "#FFFDF6",
-              border: "2.5px solid #FAB008",
-              borderRadius: "22px",
-              padding: "20px 18px",
-              marginBottom: "16px",
-              textAlign: "center",
-            }}
-          >
-            <div
-              style={{
-                fontSize: "11px",
-                fontWeight: 800,
-                color: "#B88100",
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
-                marginBottom: "4px",
-              }}
-            >
-              CREDIQ PASS · {activeOpt.label.toUpperCase()}
+            <div style={{ fontSize: "11px", fontWeight: 800, color: "#FAB008", letterSpacing: "0.07em", textTransform: "uppercase", marginBottom: "6px" }}>
+              CREDIQ PASS
             </div>
-            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: "4px" }}>
-              <span style={{ fontSize: "38px", fontWeight: 900, color: "#0B4644", letterSpacing: "-0.03em" }}>
+            <h1 style={{ fontSize: "23px", fontWeight: 800, color: "#FFFFFF", lineHeight: 1.15, margin: "0 0 14px" }}>
+              Know your real score before exam day.
+            </h1>
+
+            {passOptions.length > 1 && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "6px",
+                  background: "rgba(255,252,243,0.10)",
+                  borderRadius: "14px",
+                  padding: "4px",
+                  marginBottom: "14px",
+                }}
+              >
+                {passOptions.map((s) => {
+                  const on = activeOpt.id === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setSelectedPlan(s.id)}
+                      style={{
+                        border: "none",
+                        borderRadius: "11px",
+                        padding: "9px 8px",
+                        cursor: "pointer",
+                        background: on ? "#FAB008" : "transparent",
+                        color: on ? "#0B4644" : "#FFFCF3",
+                        fontFamily: "'Onest', sans-serif",
+                        fontSize: "13px",
+                        fontWeight: 800,
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div style={{ display: "flex", alignItems: "baseline", gap: "6px" }}>
+              <span style={{ fontSize: "38px", fontWeight: 900, color: "#FAB008", letterSpacing: "-0.03em", lineHeight: 1 }}>
                 ₦{priceNaira.toLocaleString()}
               </span>
-              <span style={{ fontSize: "14px", color: "#56645E", fontWeight: 700 }}>{activeOpt.suffix}</span>
-            </div>
-            <div style={{ fontSize: "12.5px", color: "#16684A", marginTop: "4px", fontWeight: 700 }}>
-              {activeOpt.sub} · Zero auto-debit
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #E4E8E3",
-              borderRadius: "20px",
-              padding: "18px",
-              marginBottom: "16px",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: "11px" }}>
-              {passFeatures.map((feat) => (
-                <div
-                  key={feat}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "10px",
-                    fontSize: "14px",
-                    color: "#0B4644",
-                    fontWeight: 600,
-                  }}
-                >
-                  <span
-                    style={{
-                      width: "20px",
-                      height: "20px",
-                      borderRadius: "50%",
-                      background: "#E6F4EC",
-                      color: "#16684A",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: "12px",
-                      fontWeight: 800,
-                      flexShrink: 0,
-                    }}
-                  >
-                    ✓
-                  </span>
-                  <span>{feat}</span>
-                </div>
-              ))}
+              <span style={{ fontSize: "13px", color: "rgba(255,252,243,0.8)", fontWeight: 600 }}>
+                {activeOpt.suffix} · Zero auto-debit
+              </span>
             </div>
           </div>
 
+          {/* 3 Clean Checkmarks — No Bulky Box */}
+          <div style={{ padding: "4px 6px 14px", display: "grid", gap: "9px" }}>
+            {passFeatures.slice(0, 3).map((feat) => (
+              <div key={feat} style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13.5px", color: "#0B4644", fontWeight: 600 }}>
+                <span style={{ color: "#16684A", fontWeight: 900 }}>✓</span>
+                <span>{feat}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* ONE Dominant Primary Action */}
           <button
             type="button"
             onClick={() => {
@@ -1367,19 +1272,20 @@ export default function ProfileNewScreen({
             }}
             style={{
               width: "100%",
-              height: "56px",
+              height: "54px",
               borderRadius: "16px",
               background: "#FAB008",
               color: "#0B4644",
-              border: "2px solid #0B4644",
-              fontSize: "16.5px",
-              fontWeight: 800,
+              border: "none",
+              fontSize: "16px",
+              fontWeight: 900,
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              gap: "10px",
+              gap: "8px",
               marginBottom: "8px",
+              boxShadow: "0 10px 24px rgba(250,176,8,0.32)",
             }}
           >
             <span>
@@ -1387,12 +1293,22 @@ export default function ProfileNewScreen({
                 ? `Sign in to continue (₦${priceNaira.toLocaleString()})`
                 : `Unlock Now · ₦${priceNaira.toLocaleString()}`}
             </span>
-            <ArrowRightBoldIcon size={19} />
+            <ArrowRightBoldIcon size={18} />
           </button>
 
           <div style={{ textAlign: "center", fontSize: "11.5px", color: "#64748B", marginBottom: "12px" }}>
-            Instant unlock · OPay, PalmPay, cards &amp; bank transfer · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#16684A", fontWeight: 700 }}>Terms</a>
+            One-time · OPay, Transfer &amp; Card · <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#16684A", fontWeight: 700 }}>Terms</a>
           </div>
+
+          {/* Quiet Secondary Route: Share with My Parents ❤️ */}
+          <ParentShareInline
+            user={user}
+            purpose={activePurpose}
+            examTrack={activeOpt.track}
+            planLabel={activeOpt.label}
+            priceNaira={priceNaira}
+            onRequireAuth={onSignIn}
+          />
 
           {pendingPaystackRef && onManualVerifyPayment && (
             <div

@@ -3160,23 +3160,12 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
       <div className="slide-up spring-in" style={{width:"100%",maxWidth:460,margin:"0 auto",background:"#FFFCF3",borderRadius:"28px 28px 0 0",padding:"20px 20px 30px",border:"1px solid rgba(0,0,0,0.06)",borderBottom:"none",boxShadow:"0 -16px 44px rgba(0,0,0,0.22)",position:"relative",maxHeight:"92dvh",overflowY:"auto"}}>
         <button onClick={onClose} style={{position:"absolute",top:16,right:16,width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid rgba(0,0,0,0.06)",boxShadow:"2px 4px 12px rgba(0,0,0,0.08)",cursor:"pointer",color:"#0B4644",fontWeight:800,zIndex:4}}>✕</button>
 
-        {/* Signature Perched Q + Speech Bubble Above CrediQ Pass Hero Card */}
-        <div className="cq-mascot-perch" style={{paddingRight:14,marginBottom:-14,marginTop:4}}>
-          <div className="cq-speech-bubble" style={{maxWidth:190,fontSize:13.5,padding:"9px 14px"}}>
-            <div>{isStuck ? "Keep your momentum" : activeTier === trackPlan.monthly ? "Full 30-day access," : "Pay once, study all"}</div>
-            <div style={{fontWeight:800}}>{isStuck ? "going strong!" : activeTier === trackPlan.monthly ? "zero auto-debit." : "the way to exam day."}</div>
-          </div>
-          <div className="cq-mascot-crop" style={{width:116,height:108}}>
-            <QMascotImage pose="proud" size={256} alt="Q presenting CrediQ Pass" />
-          </div>
-        </div>
-
-        {/* Deep-Forest CrediQ Pass Hero Card */}
-        <div className="cq-nbs-card" style={{padding:"20px 20px 18px",marginBottom:14}}>
-          <div style={{fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.07em",textTransform:"uppercase",marginBottom:6}}>
+        {/* Clean Minimalist Hero Card — ONE price, zero visual clutter */}
+        <div className="cq-nbs-card" style={{padding:"20px 18px 18px",marginBottom:12,marginTop:8}}>
+          <div style={{fontSize:11,fontWeight:800,color:"#FAB008",letterSpacing:"0.07em",textTransform:"uppercase",marginBottom:5}}>
             {isStuck ? "DAILY FREE LIMIT REACHED" : "CREDIQ PASS"}
           </div>
-          <div style={{fontFamily:"'Onest',sans-serif",fontSize:22,fontWeight:800,color:"#FFFFFF",lineHeight:1.16,letterSpacing:"-0.02em",marginBottom:12}}>
+          <div style={{fontFamily:"'Onest',sans-serif",fontSize:21,fontWeight:800,color:"#FFFFFF",lineHeight:1.16,letterSpacing:"-0.02em",marginBottom:12}}>
             {topWeakTopic
               ? `Fix "${topWeakTopic}" before exam day.`
               : isStuck
@@ -3184,64 +3173,52 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
               : "Know your real score before exam day."}
           </div>
 
-          {/* Exam Track Selector */}
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:4,background:"rgba(255,252,243,0.1)",borderRadius:16,padding:4,marginBottom:10}}>
+          {/* Clean Track Pills (Names only — zero competing mini prices!) */}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:4,background:"rgba(255,252,243,0.10)",borderRadius:13,padding:3,marginBottom:8}}>
             {Object.values(CREDIQ_PASS_PLANS).map((s)=>{
               const on = planKey === s.id;
-              const headlinePrice = s.season ? s.season.shortPrice : s.monthly.shortPrice;
-              const headlineSub = s.season ? "or " + s.monthly.shortPrice + "/mo" : "per month";
               return (
                 <button key={s.id} type="button" onClick={()=>{setPlanKey(s.id); if(!s.season) setBilling("monthly");}}
                   style={{
-                    border:"none",borderRadius:12,padding:"8px 6px",cursor:"pointer",
+                    border:"none",borderRadius:10,padding:"8px 4px",cursor:"pointer",
                     background:on?"#FAB008":"transparent",
                     color:on?"#0B4644":"#FFFCF3",
-                    fontFamily:"'Onest',sans-serif",
+                    fontFamily:"'Onest',sans-serif",fontSize:12.5,fontWeight:800,
                     transition:"all 150ms ease",
                   }}>
-                  <div style={{fontSize:12.5,fontWeight:800}}>{s.label}</div>
-                  <div style={{fontSize:12,fontWeight:900,marginTop:1}}>{headlinePrice}</div>
-                  <div style={{fontSize:9.5,opacity:on?0.85:0.72,marginTop:1}}>{headlineSub}</div>
+                  {s.label}
                 </button>
               );
             })}
           </div>
 
-          {/* Billing Toggle (Till Exam Day vs Monthly) when track supports both */}
+          {/* Clean Billing Toggle (Names only — zero duplicate prices!) */}
           {trackPlan.season && (
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:14}}>
               {[
-                { id:"season", title:"Till Exam Day", price:trackPlan.season.shortPrice, tag:"Best value" },
-                { id:"monthly", title:"Monthly (30d)", price:trackPlan.monthly.shortPrice, tag:"Flexible" },
+                { id:"season", title:"Till Exam Day" },
+                { id:"monthly", title:"30 Days" },
               ].map((opt)=>{
                 const on = billing === opt.id;
                 return (
                   <button key={opt.id} type="button" onClick={()=>setBilling(opt.id)}
                     style={{
-                      border:on?"1.5px solid #FAB008":"1px solid rgba(255,252,243,0.18)",
-                      borderRadius:12,padding:"7px 10px",cursor:"pointer",textAlign:"left",
-                      background:on?"rgba(250,176,8,0.16)":"rgba(255,252,243,0.06)",
-                      color:"#FFFCF3",fontFamily:"'Onest',sans-serif",
+                      border:on?"1.5px solid #FAB008":"1px solid rgba(255,252,243,0.16)",
+                      borderRadius:10,padding:"7px 10px",cursor:"pointer",textAlign:"center",
+                      background:on?"rgba(250,176,8,0.16)":"transparent",
+                      color:on?"#FAB008":"rgba(255,252,243,0.8)",
+                      fontFamily:"'Onest',sans-serif",fontSize:12,fontWeight:800,
                     }}>
-                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:4}}>
-                      <span style={{fontSize:11.5,fontWeight:800}}>{opt.title}</span>
-                      <span style={{fontSize:10,fontWeight:800,color:on?"#FAB008":"rgba(255,252,243,0.65)"}}>{opt.tag}</span>
-                    </div>
-                    <div style={{fontSize:13.5,fontWeight:900,color:on?"#FAB008":"#FFFFFF",marginTop:2}}>{opt.price}</div>
+                    {opt.title}
                   </button>
                 );
               })}
             </div>
           )}
 
-          <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-            <div style={{display:"flex",alignItems:"baseline",gap:5}}>
-              <span style={{fontSize:36,fontWeight:800,color:"#FAB008",letterSpacing:"-0.03em",lineHeight:1}}>₦{priceNaira.toLocaleString()}</span>
-              <span style={{fontSize:12.5,fontWeight:600,color:"rgba(255,252,243,0.78)"}}>{activeTier.billingNote}</span>
-            </div>
-            <span style={{fontSize:11.5,fontWeight:700,color:"#6EE7B7"}}>
-              {activeTier.badgeNote}
-            </span>
+          <div style={{display:"flex",alignItems:"baseline",gap:6,flexWrap:"wrap"}}>
+            <span style={{fontSize:36,fontWeight:900,color:"#FAB008",letterSpacing:"-0.03em",lineHeight:1}}>₦{priceNaira.toLocaleString()}</span>
+            <span style={{fontSize:12.5,fontWeight:600,color:"rgba(255,252,243,0.82)"}}>{activeTier.billingNote} · Zero auto-debit</span>
           </div>
         </div>
 

@@ -232,5 +232,31 @@
       </main>
     </noscript>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      // Auto-recover if a browser cached an older index.html pointing to a deleted JS hash after a deploy
+      (function () {
+        var recoveredKey = "cq_boot_recover_at";
+        function tryRecover() {
+          try {
+            var last = Number(sessionStorage.getItem(recoveredKey) || 0);
+            if (Date.now() - last < 20000) return;
+            sessionStorage.setItem(recoveredKey, String(Date.now()));
+            if ("serviceWorker" in navigator) {
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                regs.forEach(function (r) { r.unregister(); });
+              }).catch(function () {});
+            }
+            var sep = location.search ? "&" : "?";
+            location.replace(location.pathname + location.search + sep + "_r=" + Date.now());
+          } catch (e) {}
+        }
+        window.addEventListener("error", function (ev) {
+          var t = ev && ev.target;
+          if (t && t.tagName === "SCRIPT" && t.src && t.src.indexOf("/assets/") !== -1) {
+            tryRecover();
+          }
+        }, true);
+      })();
+    </script>
   </body>
 </html>

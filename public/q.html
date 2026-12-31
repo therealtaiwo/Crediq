@@ -43,6 +43,8 @@
       font-size: 16.5px; font-weight: 700; line-height: 1.52; color: #0B4644;
       white-space: pre-wrap; margin: 0 0 18px;
     }
+    .q-text sub, .opt sub, .exp-body sub { font-size: 0.72em; vertical-align: sub; line-height: 0; }
+    .q-text sup, .opt sup, .exp-body sup { font-size: 0.72em; vertical-align: super; line-height: 0; }
     .opts { display: grid; gap: 10px; }
     .opt {
       width: 100%; text-align: left; padding: 14px 15px; border-radius: 14px;
@@ -107,6 +109,20 @@
       function esc(s) {
         return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       }
+      function fmtMath(raw) {
+        var s = esc(raw);
+        s = s.replace(/\\\(([\s\S]*?)\\\)/g, "$1").replace(/\$\$([\s\S]*?)\$\$/g, "$1").replace(/\$([^$]+)\$/g, "$1");
+        s = s.replace(/\\times/g, "×").replace(/\\div/g, "÷").replace(/\\pm/g, "±")
+             .replace(/\\le/g, "≤").replace(/\\ge/g, "≥").replace(/\\ne/g, "≠").replace(/\\approx/g, "≈")
+             .replace(/\\rightarrow|\\to/g, "→").replace(/\\rightleftharpoons/g, "⇌")
+             .replace(/\\pi/g, "π").replace(/\\theta/g, "θ").replace(/\\alpha/g, "α").replace(/\\beta/g, "β")
+             .replace(/\\Delta/g, "Δ").replace(/\\Omega/g, "Ω").replace(/\\degree|\^\{\\circ\}|\^\\circ/g, "°")
+             .replace(/\\sqrt\{([^}]+)\}/g, "√($1)").replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")
+             .replace(/\\text\{([^}]+)\}/g, "$1").replace(/\\mathrm\{([^}]+)\}/g, "$1");
+        s = s.replace(/_\{([^}]+)\}/g, "<sub>$1</sub>").replace(/\^\{([^}]+)\}/g, "<sup>$1</sup>")
+             .replace(/_([0-9A-Za-z+\-]+)/g, "<sub>$1</sub>").replace(/\^([0-9+\-]+)/g, "<sup>$1</sup>");
+        return s;
+      }
 
       function render() {
         if (!qData) {
@@ -127,7 +143,7 @@
             else if (l === result.selected && !result.isCorrect) cls += " wrong";
           }
           return '<button type="button" class="' + cls + '" data-opt="' + l + '"' + (result || submitting ? ' disabled' : '') + '>' +
-            '<span class="ltr">' + l + '</span><span>' + esc(qData.options[l]) + '</span></button>';
+            '<span class="ltr">' + l + '</span><span>' + fmtMath(qData.options[l]) + '</span></button>';
         }).join("");
 
         var expHtml = "";
@@ -154,7 +170,7 @@
               '<div class="exp-title" style="color:' + (result.isCorrect ? '#16684A' : '#B91C1C') + ';">' +
                 (result.isCorrect ? 'Spot on! Correct answer: ' + result.correctAnswer : 'Not quite — Correct answer is ' + result.correctAnswer) +
               '</div>' +
-              '<p class="exp-body">' + esc(result.explanation) + '</p>' +
+              '<p class="exp-body">' + fmtMath(result.explanation) + '</p>' +
             '</div>';
         }
 
@@ -167,7 +183,7 @@
               '<span class="pill soft">' + esc(qData.subject) + '</span>' +
               (qData.topic && qData.topic !== qData.subject ? '<span class="pill soft">' + esc(qData.topic) + '</span>' : '') +
             '</div>' +
-            '<p class="q-text">' + esc(qData.question) + '</p>' +
+            '<p class="q-text">' + fmtMath(qData.question) + '</p>' +
             '<div class="opts">' + optsHtml + '</div>' +
             expHtml +
           '</div>' +

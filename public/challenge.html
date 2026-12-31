@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CrediQ Group Challenge — Join &amp; Compete</title>
-  <meta name="description" content="Join this live CrediQ JAMB/JUPEB student challenge with just a nickname — no signup required to compete." />
+  <meta name="description" content="Join this live CrediQ JAMB/JUPEB student challenge with just a nickname — same questions for everyone, no signup required." />
   <meta property="og:title" content="You're invited to a CrediQ Study Challenge" />
-  <meta property="og:description" content="Join with a nickname, answer the same questions, and see where you rank — free in Chrome." />
+  <meta property="og:description" content="Join with a nickname, answer the exact same questions, and see where you rank — free in Chrome." />
   <meta property="og:image" content="https://crediq.com.ng/og-image.jpg?v=9" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,8 +18,9 @@
       margin: 0; padding: 0; min-height: 100dvh;
       background: #FFFCF3; color: #0B4644;
       font-family: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 72px; }
+    .wrap { max-width: 540px; margin: 0 auto; padding: 0 16px 76px; }
     header {
       padding: 18px 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
@@ -27,81 +28,181 @@
     .brand span { color: #FAB008; }
     .code-pill {
       font-size: 12px; font-weight: 800; color: #0B4644; background: #FFFFFF;
-      border: 1px solid #DCE5E0; padding: 5px 11px; border-radius: 999px; letter-spacing: 0.04em;
+      border: 1.5px solid #D8E4DD; padding: 5px 12px; border-radius: 999px; letter-spacing: 0.04em;
     }
     .perch {
       display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px;
       padding-right: 14px; margin-bottom: -18px; position: relative; z-index: 1;
     }
     .bubble {
-      max-width: 215px; font-size: 13px; line-height: 1.35; padding: 9px 13px; margin-bottom: 20px;
-      background: #FFFFFF; color: #0B4644; border: 1px solid #DCE5E0;
-      border-radius: 16px 16px 4px 16px; box-shadow: 0 6px 16px rgba(11,70,68,0.08);
+      max-width: 224px; font-size: 13.5px; line-height: 1.35; padding: 10px 14px; margin-bottom: 20px;
+      background: #FFFFFF; color: #0B4644; border: 1.5px solid #DCE5E0;
+      border-radius: 18px 18px 4px 18px; box-shadow: 0 8px 20px rgba(11,70,68,0.09);
     }
-    .q-crop { width: 108px; height: 100px; overflow: hidden; flex-shrink: 0; }
-    .q-crop img { width: 100%; height: 120%; object-fit: contain; object-position: top center; }
+    .q-crop { width: 112px; height: 104px; overflow: hidden; flex-shrink: 0; }
+    .q-crop img {
+      width: 100%; height: 120%; object-fit: contain; object-position: top center;
+      filter: drop-shadow(0 10px 16px rgba(11,70,68,0.18));
+    }
     .hero {
-      background: #0B4644; color: #FFFCF3; border-radius: 24px; padding: 22px 20px;
-      position: relative; z-index: 2; box-shadow: 0 14px 32px rgba(11,70,68,0.16); margin-bottom: 16px;
+      background: #0B4644; color: #FFFCF3; border-radius: 26px; padding: 22px 20px;
+      position: relative; z-index: 2; box-shadow: 0 16px 36px rgba(11,70,68,0.18); margin-bottom: 16px;
+      overflow: hidden;
     }
     .eyebrow { font-size: 11px; font-weight: 800; color: #FAB008; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
-    .hero h1 { margin: 0 0 8px; font-size: 23px; font-weight: 800; line-height: 1.2; }
-    .hero p { margin: 0; font-size: 13.5px; color: rgba(255,252,243,0.84); line-height: 1.5; }
+    .hero h1 { margin: 0 0 8px; font-size: 24px; font-weight: 900; line-height: 1.18; letter-spacing: -0.02em; }
+    .hero p { margin: 0; font-size: 13.5px; color: rgba(255,252,243,0.86); line-height: 1.5; }
     .card {
-      background: #FFFFFF; border: 1px solid #E1E8E4; border-radius: 20px;
-      padding: 20px 18px; box-shadow: 0 8px 24px rgba(11,70,68,0.05); margin-bottom: 16px;
+      background: #FFFFFF; border: 1px solid #E1E8E4; border-radius: 22px;
+      padding: 20px 18px; box-shadow: 0 10px 26px rgba(11,70,68,0.05); margin-bottom: 14px;
     }
-    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-    .stat-box { background: #FAFBF9; border: 1px solid #E6ECE8; border-radius: 14px; padding: 10px; text-align: center; }
-    .stat-v { font-size: 16px; font-weight: 900; color: #0B4644; }
-    .stat-k { font-size: 11px; color: #5A6B68; font-weight: 600; margin-top: 2px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+    .stat-box { background: #FAFBF9; border: 1px solid #E6ECE8; border-radius: 14px; padding: 11px 8px; text-align: center; }
+    .stat-v { font-size: 17px; font-weight: 900; color: #0B4644; }
+    .stat-k { font-size: 11px; color: #5A6B68; font-weight: 700; margin-top: 2px; }
+
+    /* Big enticing nickname box */
+    .nick-label {
+      display: block; font-size: 14px; font-weight: 900; color: #0B4644;
+      margin-bottom: 8px; letter-spacing: -0.01em;
+    }
+    .nick-sub { font-size: 12px; font-weight: 600; color: #5A6B68; margin-left: 6px; }
     .input {
-      width: 100%; height: 50px; border-radius: 14px; border: 1.5px solid #CBD5CE;
-      padding: 0 14px; font-size: 15px; font-family: inherit; color: #0B4644; margin-bottom: 12px;
+      width: 100%; height: 60px; border-radius: 16px; border: 2px solid #0B4644;
+      background: #FFFCF3; padding: 0 16px; font-size: 18px; font-weight: 800;
+      font-family: inherit; color: #0B4644; margin-bottom: 14px;
+      transition: box-shadow 160ms ease, border-color 160ms ease, background 160ms ease;
     }
+    .input::placeholder { color: #8A9C96; font-weight: 600; font-size: 15.5px; }
+    .input:focus {
+      outline: none; background: #FFFFFF; border-color: #0B4644;
+      box-shadow: 0 0 0 4px rgba(250, 176, 8, 0.32);
+    }
+
     .btn-gold {
-      width: 100%; height: 52px; border-radius: 14px; border: none; background: #FAB008; color: #0B4644;
-      font-family: inherit; font-size: 15.5px; font-weight: 900; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+      width: 100%; min-height: 54px; padding: 13px 18px; border-radius: 16px; border: none;
+      background: #FAB008; color: #0B4644; font-family: inherit; font-size: 15.5px; font-weight: 900;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none; text-align: center; line-height: 1.25;
+      box-shadow: 0 10px 24px rgba(250, 176, 8, 0.30);
+      transition: transform 140ms ease, box-shadow 140ms ease;
     }
+    .btn-gold:active { transform: scale(0.98); }
+    .btn-gold:disabled { opacity: 0.65; cursor: not-allowed; }
+
     .btn-dark {
-      width: 100%; height: 48px; border-radius: 14px; border: none; background: #0B4644; color: #FFFFFF;
-      font-family: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+      width: 100%; min-height: 50px; padding: 12px 18px; border-radius: 15px; border: none;
+      background: #0B4644; color: #FFFCF3; font-family: inherit; font-size: 14.5px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none; text-align: center; line-height: 1.25;
+      box-shadow: 0 8px 20px rgba(11, 70, 68, 0.20);
+      transition: transform 140ms ease;
     }
+    .btn-dark:active { transform: scale(0.98); }
+
     .btn-ghost {
-      width: 100%; height: 44px; border-radius: 12px; border: 1px solid #CBD5CE; background: #FAFBF9;
-      color: #0B4644; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 14px;
+      border: 1.5px solid #CBD5CE; background: #FAFBF9; color: #0B4644;
+      font-family: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; text-align: center;
     }
+    .btn-ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+
     .names-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
     .name-pill {
       padding: 6px 12px; border-radius: 999px; background: #F2F7F4; border: 1px solid #D8E4DD;
       font-size: 12.5px; font-weight: 700; color: #0B4644;
     }
     .prog-track { height: 8px; background: #E6ECE8; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
-    .prog-fill { height: 100%; background: #FAB008; border-radius: 999px; transition: width 200ms ease; }
-    .q-text { font-size: 16px; font-weight: 700; line-height: 1.5; white-space: pre-wrap; margin: 0 0 16px; }
+    .prog-fill { height: 100%; background: linear-gradient(90deg, #FAB008, #16A36E); border-radius: 999px; transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .q-text { font-size: 17px; font-weight: 800; line-height: 1.5; white-space: pre-wrap; margin: 0 0 16px; color: #0B4644; }
+    .q-text sub, .opt sub, .rev-body sub { font-size: 0.72em; vertical-align: sub; line-height: 0; }
+    .q-text sup, .opt sup, .rev-body sup { font-size: 0.72em; vertical-align: super; line-height: 0; }
+
     .opts { display: grid; gap: 10px; margin-bottom: 16px; }
     .opt {
-      width: 100%; text-align: left; padding: 13px 14px; border-radius: 14px;
+      width: 100%; text-align: left; padding: 14px 15px; border-radius: 15px;
       border: 1.5px solid #D8E2DC; background: #FAFBF9; color: #0B4644;
-      font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
-      display: flex; align-items: flex-start; gap: 10px; line-height: 1.4;
+      font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 11px; line-height: 1.4;
+      transition: transform 130ms ease, border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
     }
-    .opt.sel { border-color: #0B4644; background: #FFFDF0; box-shadow: 0 0 0 2px #FAB008; }
+    .opt:active { transform: scale(0.985); }
+    .opt.sel {
+      border-color: #0B4644; background: #FFFDF0;
+      box-shadow: 0 0 0 2.5px #FAB008, 0 8px 18px rgba(11, 70, 68, 0.09);
+    }
     .opt .ltr {
-      width: 26px; height: 26px; border-radius: 8px; background: #E8EFEA; color: #0B4644;
-      font-size: 12.5px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 28px; height: 28px; border-radius: 9px; background: #E8EFEA; color: #0B4644;
+      font-size: 13px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .opt.sel .ltr { background: #0B4644; color: #FAB008; }
+    .opt .chk { margin-left: auto; color: #16684A; font-weight: 900; font-size: 15px; }
+
+    .q-momentum {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 12px; font-size: 12px; font-weight: 700; color: #16684A;
+    }
+    .report-link {
+      border: none; background: none; padding: 4px 8px; border-radius: 8px;
+      color: #64748B; font-family: inherit; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .report-link:hover { background: #F1F5F2; color: #0B4644; }
+    .report-box {
+      margin-top: 12px; padding: 13px; border-radius: 14px;
+      background: #FFF9EB; border: 1.5px solid #F3D98B;
+    }
+    .report-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+    .r-chip {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid #CBD5CE; background: #FFFFFF;
+      color: #0B4644; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .r-chip.on { background: #0B4644; color: #FAB008; border-color: #0B4644; }
+
+    /* Reveal Suspense & Score Animations */
+    @keyframes cqPop { 0% { transform: scale(0.86); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes cqPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes cqFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(210px) rotate(360deg); opacity: 0; }
+    }
+    .pop-in { animation: cqPop 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .pulse-q { animation: cqPulse 1.1s ease-in-out infinite; }
+    .confetti-dot {
+      position: absolute; top: 0; width: 8px; height: 8px; border-radius: 2px;
+      pointer-events: none; animation: cqFall 1.6s ease-out forwards;
+    }
+
+    .score-big { font-size: 42px; font-weight: 900; color: #FAB008; line-height: 1; letter-spacing: -0.03em; margin: 6px 0; }
+    .impact-pill {
+      margin-top: 12px; padding: 11px 13px; border-radius: 14px;
+      background: rgba(255, 252, 243, 0.10); border: 1px solid rgba(250, 176, 8, 0.32);
+      font-size: 13px; line-height: 1.45; color: #FFFCF3;
+    }
+
     .lb-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 12px; border-radius: 12px; border: 1px solid #EDF1EF; margin-bottom: 7px; font-size: 13.5px;
+      padding: 11px 13px; border-radius: 13px; border: 1px solid #EDF1EF; margin-bottom: 7px; font-size: 13.5px;
     }
-    .lb-row.me { background: #FFFBEB; border-color: #FAB008; }
-    .err { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 11px 13px; border-radius: 12px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-    .rev-item { border-top: 1px solid #EDF1EF; padding: 14px 0; }
-    .rev-item:first-child { border-top: none; padding-top: 0; }
+    .lb-row.me { background: #FFFBEB; border: 1.5px solid #FAB008; }
+
+    /* Interactive Q Breakdown Pills */
+    .rev-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .rev-pill {
+      padding: 7px 12px; border-radius: 999px; border: 1.5px solid #DCE5E0; background: #FAFBF9;
+      font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; color: #0B4644;
+    }
+    .rev-pill.ok { border-color: #BFE3CD; background: #ECF8F1; color: #16684A; }
+    .rev-pill.bad { border-color: #FECACA; background: #FEF2F2; color: #B91C1C; }
+    .rev-pill.active { box-shadow: 0 0 0 2px #0B4644; transform: translateY(-1px); }
+
+    .rev-card {
+      background: #FFFCF3; border: 1.5px solid #DCE5E0; border-radius: 16px; padding: 15px;
+    }
+    .err { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 11px 13px; border-radius: 12px; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -129,22 +230,74 @@
         error: "",
         joining: false,
         submitting: false,
+        revealing: false,
+        hasAnimatedScore: false,
         qIndex: 0,
         answers: {},
         quizStartedAt: 0,
         timeLeft: 0,
         timerId: null,
         pollId: null,
-        showReview: false,
+        activeReviewIdx: -1,
+        reportOpenKey: "",
+        reportReason: "Confusing or typo",
+        reportSentMap: {},
+        reportBusy: false,
       };
 
       function esc(s) {
-        return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
       }
+
+      // Clean Chemistry & Math LaTeX -> Crisp HTML renderer (zero bloat!)
+      function fmtMath(raw) {
+        var s = esc(raw);
+        // Strip \( \) and $ $ delimiters while formatting inside
+        s = s.replace(/\\\(([\s\S]*?)\\\)/g, "$1");
+        s = s.replace(/\$\$([\s\S]*?)\$\$/g, "$1");
+        s = s.replace(/\$([^$]+)\$/g, "$1");
+        // Common LaTeX symbols
+        s = s.replace(/\\times/g, "×")
+             .replace(/\\div/g, "÷")
+             .replace(/\\pm/g, "±")
+             .replace(/\\le/g, "≤")
+             .replace(/\\ge/g, "≥")
+             .replace(/\\ne/g, "≠")
+             .replace(/\\approx/g, "≈")
+             .replace(/\\rightarrow|\\to/g, "→")
+             .replace(/\\rightleftharpoons/g, "⇌")
+             .replace(/\\pi/g, "π")
+             .replace(/\\theta/g, "θ")
+             .replace(/\\alpha/g, "α")
+             .replace(/\\beta/g, "β")
+             .replace(/\\gamma/g, "γ")
+             .replace(/\\Delta/g, "Δ")
+             .replace(/\\Omega/g, "Ω")
+             .replace(/\\mu/g, "μ")
+             .replace(/\\lambda/g, "λ")
+             .replace(/\\degree|\^\{\\circ\}|\^\\circ/g, "°")
+             .replace(/\\cdot/g, "·")
+             .replace(/\\infty/g, "∞")
+             .replace(/\\sqrt\{([^}]+)\}/g, "√($1)")
+             .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")
+             .replace(/\\text\{([^}]+)\}/g, "$1")
+             .replace(/\\mathrm\{([^}]+)\}/g, "$1");
+        // Subscripts & superscripts: _{10}, _2, ^{2+}, ^2
+        s = s.replace(/_\{([^}]+)\}/g, "<sub>$1</sub>");
+        s = s.replace(/\^\{([^}]+)\}/g, "<sup>$1</sup>");
+        s = s.replace(/_([0-9A-Za-z+\-]+)/g, "<sub>$1</sub>");
+        s = s.replace(/\^([0-9+\-]+)/g, "<sup>$1</sup>");
+        return s;
+      }
+
       function fmtTime(sec) {
         sec = Math.max(0, Math.floor(sec));
-        var m = Math.floor(sec / 60), s = sec % 60;
-        return m + ":" + (s < 10 ? "0" : "") + s;
+        var mm = Math.floor(sec / 60), ss = sec % 60;
+        return mm + ":" + (ss < 10 ? "0" : "") + ss;
       }
 
       function stopTimers() {
@@ -180,10 +333,16 @@
             }
             var prevStatus = state.data && state.data.challenge ? state.data.challenge.status : null;
             state.data = out.d;
+            if (state.activeReviewIdx < 0 && Array.isArray(out.d.myReview) && out.d.myReview.length > 0) {
+              var firstMissed = -1;
+              for (var k = 0; k < out.d.myReview.length; k++) {
+                if (!out.d.myReview[k].isCorrect) { firstMissed = k; break; }
+              }
+              state.activeReviewIdx = firstMissed >= 0 ? firstMissed : 0;
+            }
             if (!silent || prevStatus !== out.d.challenge.status || out.d.challenge.status === "waiting") {
               render();
             }
-            // Poll while waiting for host to start
             if (state.pToken && out.d.challenge.status === "waiting" && !state.pollId) {
               state.pollId = setInterval(function () { fetchState(true); }, 2500);
             } else if (out.d.challenge.status !== "waiting" && state.pollId) {
@@ -198,7 +357,7 @@
       function joinChallenge() {
         var inp = document.getElementById("nickInput");
         var nick = inp ? inp.value.trim() : "";
-        if (nick.length < 2) { state.error = "Enter a nickname (at least 2 characters)."; render(); return; }
+        if (nick.length < 2) { state.error = "Drop a nickname (at least 2 letters) to enter."; render(); return; }
         state.joining = true; state.error = ""; render();
         fetch("/api/challenges", {
           method: "POST",
@@ -223,9 +382,11 @@
       function submitAnswers() {
         if (state.submitting) return;
         state.submitting = true;
+        state.revealing = true;
         if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
         var elapsed = state.quizStartedAt ? Math.max(1, Math.round((Date.now() - state.quizStartedAt) / 1000)) : 60;
         render();
+        var startedAt = Date.now();
         fetch("/api/challenges", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -238,10 +399,114 @@
           })
         })
           .then(function () {
-            state.submitting = false;
-            fetchState(false);
+            var wait = Math.max(0, 1050 - (Date.now() - startedAt));
+            setTimeout(function () {
+              state.submitting = false;
+              state.revealing = false;
+              state.hasAnimatedScore = false;
+              fetchState(false);
+            }, wait);
           })
-          .catch(function () { state.submitting = false; state.error = "Could not submit. Tap Submit again."; render(); });
+          .catch(function () {
+            state.submitting = false;
+            state.revealing = false;
+            state.error = "Could not submit. Tap Submit again.";
+            render();
+          });
+      }
+
+      function sendReport(qObj) {
+        if (!qObj || state.reportBusy) return;
+        state.reportBusy = true;
+        render();
+        var ch = state.data && state.data.challenge;
+        var me = state.data && state.data.myParticipant;
+        fetch("/api/challenges", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "report_question",
+            code: code,
+            questionId: qObj.id || "",
+            revisionId: qObj.revisionId || "",
+            questionText: qObj.question || "",
+            subject: ch ? ch.subject : "",
+            examTrack: ch ? ch.examTrack : "JAMB",
+            nickname: me ? me.nickname : "Student",
+            reason: state.reportReason || "Confusing or typo",
+          })
+        })
+          .then(function () {
+            state.reportBusy = false;
+            state.reportSentMap[qObj.id] = true;
+            state.reportOpenKey = "";
+            render();
+          })
+          .catch(function () {
+            state.reportBusy = false;
+            render();
+          });
+      }
+
+      function renderReportWidget(qObj, keyPrefix) {
+        var rKey = keyPrefix + "_" + qObj.id;
+        if (state.reportSentMap[qObj.id]) {
+          return '<div style="margin-top:10px;font-size:12px;font-weight:800;color:#16684A;text-align:right;">✓ Flagged for Q\'s academic team — thank you!</div>';
+        }
+        if (state.reportOpenKey !== rKey) {
+          return '<div style="margin-top:8px;text-align:right;"><button type="button" class="report-link" data-open-report="' + esc(rKey) + '">⚑ Report wrong or confusing question</button></div>';
+        }
+        var reasons = ["Confusing or typo", "Wrong answer key", "Missing diagram or image", "Out of syllabus"];
+        return '<div class="report-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+            '<span style="font-size:12.5px;font-weight:800;color:#0B4644;">What\'s wrong with this question?</span>' +
+            '<button type="button" data-close-report="1" style="border:none;background:none;color:#64748B;font-weight:800;cursor:pointer;">✕</button>' +
+          '</div>' +
+          '<div class="report-chips">' +
+            reasons.map(function (r) {
+              return '<button type="button" class="r-chip' + (state.reportReason === r ? ' on' : '') + '" data-reason="' + esc(r) + '">' + esc(r) + '</button>';
+            }).join("") +
+          '</div>' +
+          '<button type="button" class="btn-dark" style="min-height:40px;font-size:13px;" data-send-report="' + esc(qObj.id) + '"' + (state.reportBusy ? ' disabled' : '') + '>' +
+            (state.reportBusy ? 'Sending…' : 'Send Report to CrediQ →') +
+          '</button>' +
+        '</div>';
+      }
+
+      function wireReportHandlers(qLookup) {
+        var openBtns = app.querySelectorAll("[data-open-report]");
+        for (var i = 0; i < openBtns.length; i++) {
+          openBtns[i].onclick = function () { state.reportOpenKey = this.getAttribute("data-open-report"); render(); };
+        }
+        var closeBtn = app.querySelector("[data-close-report]");
+        if (closeBtn) closeBtn.onclick = function () { state.reportOpenKey = ""; render(); };
+        var rChips = app.querySelectorAll("[data-reason]");
+        for (var j = 0; j < rChips.length; j++) {
+          rChips[j].onclick = function () { state.reportReason = this.getAttribute("data-reason"); render(); };
+        }
+        var sendBtn = app.querySelector("[data-send-report]");
+        if (sendBtn) {
+          sendBtn.onclick = function () {
+            var qid = this.getAttribute("data-send-report");
+            sendReport(qLookup[qid]);
+          };
+        }
+      }
+
+      function animateResultScore(targetScore, total, targetPct) {
+        if (state.hasAnimatedScore) return;
+        state.hasAnimatedScore = true;
+        var scoreEl = document.getElementById("animScore");
+        var pctEl = document.getElementById("animPct");
+        if (!scoreEl || !pctEl) return;
+        var frame = 0, frames = 26;
+        var t = setInterval(function () {
+          frame += 1;
+          var ease = 1 - Math.pow(1 - Math.min(1, frame / frames), 3);
+          scoreEl.textContent = Math.round(targetScore * ease) + " / " + total;
+          pctEl.textContent = Math.round(targetPct * ease) + "%";
+          if (frame >= frames) clearInterval(t);
+        }, 28);
       }
 
       function render() {
@@ -255,10 +520,45 @@
         var me = state.data.myParticipant;
         var qs = state.data.questions || [];
 
-        // 1. RESULTS SCREEN (Submitted)
+        // 0. SUSPENSEFUL REVEAL BEAT (1.1s WOW transition)
+        if (state.revealing) {
+          app.innerHTML =
+            '<div class="card pop-in" style="text-align:center;padding:42px 22px;background:#0B4644;color:#FFFCF3;">' +
+              '<img class="pulse-q" src="/images/q/384/q-attentive.webp" alt="Q marking" style="width:118px;height:118px;object-fit:contain;margin:0 auto 14px;display:block;" />' +
+              '<div class="eyebrow" style="margin-bottom:8px;">MARKING YOUR ANSWERS</div>' +
+              '<h2 style="margin:0 0 8px;font-size:22px;font-weight:900;">Checking your score &amp; rank…</h2>' +
+              '<p style="margin:0;font-size:13.5px;color:rgba(255,252,243,0.78);">Q is also preparing explanations for any question you missed.</p>' +
+            '</div>';
+          return;
+        }
+
+        // 1. RESULTS SCREEN (WOW Reveal + Free Q Breakdown + Leaderboard)
         if (me && me.status === "submitted") {
           var lb = state.data.leaderboard || [];
           var rev = state.data.myReview || [];
+          var missedCount = rev.filter(function (x) { return !x.isCorrect; }).length;
+          var isJupeb = String(ch.examTrack || "").toUpperCase() === "JUPEB";
+          var estScore = isJupeb
+            ? Math.max(4, Math.min(16, Math.round((me.accuracyPct / 100) * 15) + (me.accuracyPct >= 40 ? 1 : 0)))
+            : Math.max(140, Math.min(390, Math.round(140 + (me.accuracyPct / 100) * 240)));
+
+          var impactLine = isJupeb
+            ? ("Tracking around <strong>" + estScore + "/16</strong> in " + esc(ch.subject) + (missedCount > 0 ? " — fixing the " + missedCount + " you missed below moves you up a full grade." : " — clean sweep!"))
+            : ("Tracking around <strong>" + estScore + "/400</strong> pace in " + esc(ch.subject) + (missedCount > 0 ? " — fixing the " + missedCount + " you missed below can add +35 marks fast." : " — sharp exam-day form!"));
+
+          var myRow = lb.filter(function (x) { return x.isMe; })[0];
+          var rankLine = myRow && lb.length >= 2
+            ? ('Ranked #' + myRow.rank + ' of ' + lb.length + ' · Beat ' + Math.round(((lb.length - myRow.rank) / Math.max(1, lb.length - 1)) * 100) + '% of the group!')
+            : ('Finished in ' + me.elapsedSeconds + ' seconds · Same ' + me.total + ' questions for everyone.');
+
+          var confettiHtml = "";
+          if (me.accuracyPct >= 60) {
+            var colors = ["#FAB008", "#34D399", "#FFFCF3", "#FDE047"];
+            for (var c = 0; c < 14; c++) {
+              confettiHtml += '<span class="confetti-dot" style="left:' + (6 + c * 6.8) + '%;background:' + colors[c % colors.length] + ';animation-delay:' + ((c % 5) * 0.12) + 's;"></span>';
+            }
+          }
+
           var lbHtml = lb.length > 0
             ? lb.map(function (r) {
                 var medal = r.rank === 1 ? "🥇" : (r.rank === 2 ? "🥈" : (r.rank === 3 ? "🥉" : "#" + r.rank));
@@ -269,77 +569,106 @@
               }).join("")
             : '<p style="font-size:13px;color:#5A6B68;margin:0;">Leaderboard is set to host-only for this challenge.</p>';
 
-          var revHtml = state.showReview ? rev.map(function (item, idx) {
-            return '<div class="rev-item">' +
-              '<div style="font-size:12px;font-weight:800;color:' + (item.isCorrect ? '#16684A' : '#DC2626') + ';margin-bottom:4px;">' +
-                'Q' + (idx + 1) + ' · ' + (item.isCorrect ? 'Correct (' + item.correctAnswer + ')' : 'Missed — Your pick: ' + (item.selected || 'None') + ' · Answer: ' + item.correctAnswer) +
+          // Instant Q Breakdown Spotlight (FREE WOW!)
+          var rIdx = state.activeReviewIdx >= 0 && state.activeReviewIdx < rev.length ? state.activeReviewIdx : 0;
+          var activeRev = rev[rIdx];
+          var revLookup = {};
+          rev.forEach(function (it) { revLookup[it.id] = it; });
+
+          var revPillsHtml = rev.map(function (it, idx) {
+            var cls = "rev-pill " + (it.isCorrect ? "ok" : "bad") + (idx === rIdx ? " active" : "");
+            return '<button type="button" class="' + cls + '" data-rev-idx="' + idx + '">Q' + (idx + 1) + ' ' + (it.isCorrect ? '✓' : '✗') + '</button>';
+          }).join("");
+
+          var revBodyHtml = activeRev ? (
+            '<div class="rev-card rev-body">' +
+              '<div style="font-size:12px;font-weight:900;color:' + (activeRev.isCorrect ? '#16684A' : '#B91C1C') + ';margin-bottom:6px;">' +
+                'Question ' + (rIdx + 1) + ' · ' + (activeRev.isCorrect ? 'You nailed it (' + activeRev.correctAnswer + ')' : 'You picked ' + (activeRev.selected || 'None') + ' · Correct answer: ' + activeRev.correctAnswer) +
               '</div>' +
-              '<div style="font-size:14px;font-weight:700;margin-bottom:6px;">' + esc(item.question) + '</div>' +
-              '<div style="font-size:13px;color:#3F5754;background:#F4FAF6;padding:10px 12px;border-radius:10px;">' + esc(item.explanation) + '</div>' +
-            '</div>';
-          }).join("") : "";
+              '<div style="font-size:14.5px;font-weight:800;color:#0B4644;line-height:1.45;margin-bottom:10px;">' + fmtMath(activeRev.question) + '</div>' +
+              '<div style="font-size:13.5px;color:#1E3A38;background:#FFFFFF;border:1px solid #DCE5E0;padding:12px 13px;border-radius:12px;line-height:1.5;">' +
+                '<div style="font-size:11px;font-weight:900;color:#16684A;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Q\'S BREAKDOWN</div>' +
+                fmtMath(activeRev.explanation) +
+              '</div>' +
+              renderReportWidget(activeRev, "rev") +
+            '</div>'
+          ) : "";
 
-          var shareRes = encodeURIComponent("I just scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.hostName + "'s " + ch.subject + " challenge on CrediQ! Try it here:\n" + location.href);
-
-          var myRow = lb.filter(function (x) { return x.isMe; })[0];
-          var rankLine = myRow && lb.length >= 2
-            ? ('Ranked #' + myRow.rank + ' of ' + lb.length + ' · Beat ' + Math.round(((lb.length - myRow.rank) / Math.max(1, lb.length - 1)) * 100) + '% of the group!')
-            : ('Finished in ' + me.elapsedSeconds + ' seconds.');
+          var shareRes = encodeURIComponent("I just scored " + me.score + "/" + me.total + " (" + me.accuracyPct + "%) in " + ch.hostName + "'s " + ch.subject + " challenge on CrediQ! Beat my score here:\n" + location.href);
 
           app.innerHTML =
-            '<div class="perch">' +
-              '<div class="bubble"><div>Challenge complete!</div><strong>' + me.score + ' / ' + me.total + ' (' + me.accuracyPct + '%)</strong></div>' +
+            '<div class="perch pop-in">' +
+              '<div class="bubble"><div>' + (me.accuracyPct >= 80 ? 'Serious exam form!' : (me.accuracyPct >= 60 ? 'Solid run!' : 'Good warm-up!')) + '</div><strong>' + (missedCount > 0 ? 'See Q\'s breakdown below' : 'Zero mistakes!') + '</strong></div>' +
               '<div class="q-crop"><img src="/images/q/384/' + (me.accuracyPct >= 60 ? 'q-celebration.webp' : 'q-proud.webp') + '" alt="Q" /></div>' +
             '</div>' +
-            '<div class="hero">' +
+            '<div class="hero pop-in">' +
+              confettiHtml +
               '<div class="eyebrow">' + esc(ch.examTrack) + ' · ' + esc(ch.subject) + '</div>' +
-              '<h1>You scored ' + me.score + ' / ' + me.total + ' (' + me.accuracyPct + '%)</h1>' +
-              '<p style="color:#FAB008;font-weight:800;margin-bottom:6px;">' + esc(rankLine) + '</p>' +
-              '<p>Save your result on CrediQ to fix your weak topics before exam day.</p>' +
+              '<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;">' +
+                '<div class="score-big" id="animScore">' + (state.hasAnimatedScore ? (me.score + ' / ' + me.total) : ('0 / ' + me.total)) + '</div>' +
+                '<div style="font-size:20px;font-weight:900;color:#FFFCF3;" id="animPct">' + (state.hasAnimatedScore ? (me.accuracyPct + '%') : '0%') + '</div>' +
+              '</div>' +
+              '<p style="color:#FAB008;font-weight:800;margin-bottom:4px;">' + esc(rankLine) + '</p>' +
+              '<div class="impact-pill">' + impactLine + '</div>' +
             '</div>' +
             '<div class="card">' +
-              '<div style="font-size:12px;font-weight:800;color:#5A6B68;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">Group Leaderboard</div>' +
+              '<div style="font-size:12px;font-weight:900;color:#5A6B68;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">Group Leaderboard</div>' +
               lbHtml +
             '</div>' +
-            '<div class="card">' +
-              '<button id="toggleRevBtn" type="button" class="btn-ghost" style="margin-bottom:' + (state.showReview ? '12px' : '0') + ';">' + (state.showReview ? 'Hide Question Explanations' : 'Review Answers & Explanations (' + rev.length + ')') + '</button>' +
-              revHtml +
-            '</div>' +
+            (rev.length > 0 ? (
+              '<div class="card">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                  '<span style="font-size:12px;font-weight:900;color:#0B4644;text-transform:uppercase;letter-spacing:0.06em;">Tap Any Question for Q\'s Breakdown</span>' +
+                  '<span style="font-size:11.5px;font-weight:800;color:#16684A;">Free</span>' +
+                '</div>' +
+                '<div class="rev-pills">' + revPillsHtml + '</div>' +
+                revBodyHtml +
+              '</div>'
+            ) : '') +
             '<div class="card" style="display:grid;gap:10px;">' +
-              '<a class="btn-gold" href="/?ref=CHALLENGE_RESULT">Save My Score &amp; Practise Weak Topics Free →</a>' +
-              '<a class="btn-dark" href="/?ref=HOST_OWN_CHALLENGE">Host Your Own Group Challenge →</a>' +
-              '<a class="btn-ghost" style="display:flex;align-items:center;justify-content:center;text-decoration:none;" href="https://wa.me/?text=' + shareRes + '" target="_blank" rel="noopener noreferrer">Share My Score on WhatsApp</a>' +
+              '<a class="btn-gold" href="/?ref=CHALLENGE_RESULT">Fix My Weak Topics Free →</a>' +
+              '<a class="btn-dark" href="/?ref=HOST_OWN_CHALLENGE">Host Your Own Challenge →</a>' +
+              '<a class="btn-ghost" href="https://wa.me/?text=' + shareRes + '" target="_blank" rel="noopener noreferrer">Share My Score on WhatsApp</a>' +
             '</div>';
 
-          document.getElementById("toggleRevBtn").onclick = function () { state.showReview = !state.showReview; render(); };
+          animateResultScore(me.score, me.total, me.accuracyPct);
+          var rBtns = app.querySelectorAll("[data-rev-idx]");
+          for (var ri = 0; ri < rBtns.length; ri++) {
+            rBtns[ri].onclick = function () {
+              state.activeReviewIdx = Number(this.getAttribute("data-rev-idx"));
+              state.reportOpenKey = "";
+              render();
+            };
+          }
+          wireReportHandlers(revLookup);
           return;
         }
 
-        // 2. JOIN SCREEN (No participant token yet)
+        // 2. JOIN SCREEN (Big, Enticing Nickname Entry)
         if (!state.pToken || !me) {
           var closed = ch.status === "cancelled" || ch.status === "completed" || ch.status === "expired";
           app.innerHTML =
-            '<div class="perch">' +
-              '<div class="bubble"><div>Hosted by ' + esc(ch.hostName) + '</div><strong>Ready to compete?</strong></div>' +
-              '<div class="q-crop"><img src="/images/q/384/q-helpful.webp" alt="Q" /></div>' +
+            '<div class="perch pop-in">' +
+              '<div class="bubble"><div>' + esc(ch.hostName) + ' dared you!</div><strong>Can you beat them?</strong></div>' +
+              '<div class="q-crop"><img src="/images/q/384/q-proud.webp" alt="Q" /></div>' +
             '</div>' +
-            '<div class="hero">' +
+            '<div class="hero pop-in">' +
               '<div class="eyebrow">' + esc(ch.examTrack) + ' GROUP CHALLENGE</div>' +
               '<h1>' + esc(ch.title) + '</h1>' +
-              '<p>Hosted by <strong>' + esc(ch.hostName) + '</strong> · Same questions for everyone · Zero login required to join.</p>' +
+              '<p>Exact same <strong>' + ch.questionCount + ' questions</strong> for everyone · Zero login needed · Instant rank &amp; Q breakdown.</p>' +
             '</div>' +
             '<div class="card">' +
               '<div class="meta-grid">' +
-                '<div class="stat-box"><div class="stat-v">' + ch.questionCount + '</div><div class="stat-k">Questions</div></div>' +
+                '<div class="stat-box"><div class="stat-v">' + ch.questionCount + '</div><div class="stat-k">Same Qs</div></div>' +
                 '<div class="stat-box"><div class="stat-v">' + Math.round(ch.durationSeconds / 60) + 'm</div><div class="stat-k">Time Limit</div></div>' +
                 '<div class="stat-box"><div class="stat-v">' + ch.participantCount + '</div><div class="stat-k">Joined</div></div>' +
               '</div>' +
               (state.error ? '<div class="err">' + esc(state.error) + '</div>' : '') +
               (closed
                 ? '<div class="err">This challenge is no longer accepting new entries (' + esc(ch.status) + ').</div><a class="btn-gold" href="/?ref=CHALLENGE_CLOSED">Start Free Practice on CrediQ →</a>'
-                : '<label style="display:block;font-size:13px;font-weight:800;margin-bottom:6px;">Your Nickname</label>' +
-                  '<input id="nickInput" class="input" type="text" maxlength="28" placeholder="e.g. Tunde, Ada, Scholar01" />' +
-                  '<button id="joinBtn" type="button" class="btn-gold"' + (state.joining ? ' disabled' : '') + '>' + (state.joining ? 'Joining…' : 'Join Challenge →') + '</button>') +
+                : '<label class="nick-label" for="nickInput">Your name on the leaderboard<span class="nick-sub">(no signup)</span></label>' +
+                  '<input id="nickInput" class="input" type="text" maxlength="28" autocomplete="nickname" placeholder="e.g. Tunde, Ada, Future Doc" />' +
+                  '<button id="joinBtn" type="button" class="btn-gold"' + (state.joining ? ' disabled' : '') + '>' + (state.joining ? 'Entering room…' : 'Enter &amp; Beat the Score →') + '</button>') +
             '</div>';
 
           var jb = document.getElementById("joinBtn");
@@ -349,7 +678,7 @@
           return;
         }
 
-        // 3. LIVE WAITING ROOM (Joined, waiting for host to start)
+        // 3. LIVE WAITING ROOM
         if (ch.status === "waiting") {
           var names = (ch.waitingNames || []).map(function (w) {
             return '<span class="name-pill">' + esc(w.nickname) + '</span>';
@@ -383,28 +712,39 @@
         var letters = ["A", "B", "C", "D"];
         var pct = Math.round(((state.qIndex + 1) / qs.length) * 100);
         var answeredCount = Object.keys(state.answers).length;
+        var leftCount = Math.max(0, qs.length - answeredCount);
+        var momentumText = leftCount === 0
+          ? "All " + qs.length + " locked in — ready to reveal!"
+          : (sel ? "Locked in! " + leftCount + " left" : "Pick your best answer");
 
         var optsHtml = letters.filter(function (l) { return q.options && q.options[l]; }).map(function (l) {
           return '<button type="button" class="opt' + (sel === l ? ' sel' : '') + '" data-opt="' + l + '">' +
-            '<span class="ltr">' + l + '</span><span>' + esc(q.options[l]) + '</span></button>';
+            '<span class="ltr">' + l + '</span><span>' + fmtMath(q.options[l]) + '</span>' +
+            (sel === l ? '<span class="chk">✓</span>' : '') +
+          '</button>';
         }).join("");
+
+        var qLookup = {};
+        qLookup[q.id] = q;
 
         app.innerHTML =
           '<div class="card">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:800;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;font-weight:900;">' +
               '<span>Question ' + (state.qIndex + 1) + ' of ' + qs.length + '</span>' +
-              '<span style="color:#B45309;background:#FEF3C7;padding:4px 10px;border-radius:999px;">⏱ <span id="timerVal">' + fmtTime(state.timeLeft) + '</span></span>' +
+              '<span style="color:#B45309;background:#FEF3C7;padding:4px 11px;border-radius:999px;">⏱ <span id="timerVal">' + fmtTime(state.timeLeft) + '</span></span>' +
             '</div>' +
             '<div class="prog-track"><div class="prog-fill" style="width:' + pct + '%;"></div></div>' +
+            '<div class="q-momentum"><span>' + esc(momentumText) + '</span><span>' + answeredCount + '/' + qs.length + ' answered</span></div>' +
             (state.error ? '<div class="err">' + esc(state.error) + '</div>' : '') +
-            '<p class="q-text">' + esc(q.question) + '</p>' +
+            '<p class="q-text">' + fmtMath(q.question) + '</p>' +
             '<div class="opts">' + optsHtml + '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
               '<button id="prevBtn" type="button" class="btn-ghost"' + (state.qIndex === 0 ? ' disabled' : '') + '>← Previous</button>' +
               (state.qIndex < qs.length - 1
                 ? '<button id="nextBtn" type="button" class="btn-dark">Next →</button>'
-                : '<button id="subBtn" type="button" class="btn-gold"' + (state.submitting ? ' disabled' : '') + '>' + (state.submitting ? 'Scoring…' : 'Submit (' + answeredCount + '/' + qs.length + ') →') + '</button>') +
+                : '<button id="subBtn" type="button" class="btn-gold"' + (state.submitting ? ' disabled' : '') + '>' + (state.submitting ? 'Scoring…' : 'Reveal Score (' + answeredCount + '/' + qs.length + ') →') + '</button>') +
             '</div>' +
+            renderReportWidget(q, "quiz") +
           '</div>';
 
         var oBtns = app.querySelectorAll("[data-opt]");
@@ -415,11 +755,12 @@
           };
         }
         var pb = document.getElementById("prevBtn");
-        if (pb) pb.onclick = function () { if (state.qIndex > 0) { state.qIndex -= 1; render(); } };
+        if (pb) pb.onclick = function () { if (state.qIndex > 0) { state.qIndex -= 1; state.reportOpenKey = ""; render(); } };
         var nb = document.getElementById("nextBtn");
-        if (nb) nb.onclick = function () { if (state.qIndex < qs.length - 1) { state.qIndex += 1; render(); } };
+        if (nb) nb.onclick = function () { if (state.qIndex < qs.length - 1) { state.qIndex += 1; state.reportOpenKey = ""; render(); } };
         var sb = document.getElementById("subBtn");
         if (sb) sb.onclick = submitAnswers;
+        wireReportHandlers(qLookup);
       }
 
       fetchState(false);

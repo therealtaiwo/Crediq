@@ -152,6 +152,7 @@ function normalizeServerObjectiveQuestion(row, fallbackSubject) {
 
   return {
     id: String(row.id || crypto.randomUUID()),
+    revisionId: row.revisionId ? String(row.revisionId) : null,
     question,
     options,
     correctAnswer: answerLetter,
@@ -163,6 +164,7 @@ function normalizeServerObjectiveQuestion(row, fallbackSubject) {
 function stripAnswers(questions) {
   return (Array.isArray(questions) ? questions : []).map((q) => ({
     id: q.id,
+    revisionId: q.revisionId || null,
     question: q.question,
     options: q.options,
     topic: q.topic || "General",
@@ -336,6 +338,7 @@ export default async function handler(req, res) {
           const sel = ansMap[q.id] || null;
           return {
             id: q.id,
+            revisionId: q.revisionId || null,
             question: q.question,
             options: q.options,
             topic: q.topic,
@@ -767,6 +770,80 @@ export default async function handler(req, res) {
       }
 
       return res.status(200).json({ ok: true, submitted: true });
+    }
+
+    // 7. REPORT A WRONG OR CONFUSING QUESTION (No login required!)
+    if (action === "report_question") {
+      const burst = checkBurstRateLimit(`ch_report:${clientIp}`, 15, 10 * 60 * 1000);
+      if (burst.limited) {
+        return res.status(429).json({ error: "Too many reports. Please wait a moment." });
+      }
+      const reason = String(body.reason || "Unclear or confusing question").trim().slice(0, 120);
+      const note = String(body.note || "").trim().slice(0, 400);
+      const questionText = String(body.questionText || "").trim().slice(0, 1000);
+      const questionId = String(body.questionId || "").trim().slice(0, 120);
+      const subject = String(body.subject || "").trim().slice(0, 80);
+      const examTrack = String(body.examTrack || "JAMB").trim().slice(0, 20);
+      const code = String(body.code || "").trim().toUpperCase().slice(0, 24);
+      const nickname = sanitizeNickname(body.nickname || "ChallengeGuest");
+      let revId = String(body.revisionId || "").trim();
+
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRe.test(revId) && uuidRe.test(questionId)) {
+        try {
+          const found = await sbRest(
+            serviceKey,
+            `question_revisions?question_id=eq.${encodeURIComponent(questionId)}&select=id&order=created_at.desc&limit=1`
+          );
+          if (Array.isArray(found) && found[0]?.id && uuidRe.test(found[0].id)) {
+            revId = found[0].id;
+          }
+        } catch {}
+      }
+
+      const issueType =
+        reason === "Missing diagram or image"
+          ? "ASSET_MISSING"
+          : reason === "Wrong answer key"
+          ? "ANSWER_CONFLICT"
+          : reason === "Confusing or typo" || reason === "Question has errors or typo"
+          ? "MALFORMED"
+          : reason === "Out of syllabus"
+          ? "SYLLABUS_UNCERTAIN"
+          : "REVIEW_REQUIRED";
+
+      if (uuidRe.test(revId)) {
+        try {
+          await sbRest(serviceKey, "content_issues", {
+            method: "POST",
+            body: JSON.stringify({
+              question_revision_id: revId,
+              issue_type: issueType,
+              status: "OPEN",
+              details: {
+                source: "CHALLENGE_REPORT",
+                reason,
+                note,
+                external_content_id: questionId,
+                question_text: questionText,
+                subject,
+                exam_track: examTrack,
+                challenge_code: code,
+                reporter_nickname: nickname,
+              },
+              created_by: `challenge:${nickname}`,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            }),
+          });
+        } catch (e) {
+          console.error("[challenges] report_question insert error:", e?.message);
+        }
+      } else {
+        console.log("[challenges] report_question (no revId):", { code, questionId, subject, reason, note });
+      }
+
+      return res.status(200).json({ ok: true, reported: true });
     }
 
     return res.status(400).json({ error: "Unsupported action." });

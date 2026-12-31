@@ -8,6 +8,7 @@ import {
 } from "./_lib/supabaseAdmin.js";
 import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
 import { checkBurstRateLimit, getClientIp } from "./_lib/securityWatchdog.js";
+import { sendPaymentConfirmationEmail } from "./_lib/paymentReceiptEmail.js";
 
 // Canonical 2027 plan catalog (server source of truth — never trust client amounts!)
 const PARENT_PLANS = {
@@ -270,11 +271,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Plan pricing could not be verified." });
     }
 
-    // Use parent's optional receipt email if valid, else fall back to student's email or safe receipt email
-    const rawParentEmail = String(body.parentEmail || "").trim().toLowerCase();
-    const validParentEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawParentEmail) ? rawParentEmail : "";
+    // Always use the student's own email for Paystack checkout so parents never have to type an email
     const ctx = await fetchLearnerContext(row.learner_id, serviceKey);
-    const paystackEmail = validParentEmail || ctx.email || `parent-${token.slice(0, 8)}@crediq.com.ng`;
+    const paystackEmail = ctx.email || `student-${token.slice(0, 8)}@crediq.com.ng`;
 
     const reference = `crediq_parent_${token.slice(0, 8)}_${Date.now()}`;
     const callbackUrl = `https://crediq.com.ng/parent-pay/${encodeURIComponent(token)}?reference=${encodeURIComponent(reference)}`;
@@ -449,6 +448,18 @@ export default async function handler(req, res) {
         }),
       }
     ).catch(() => {});
+
+    // Send instant activation confirmation email to the student (non-blocking)
+    await sendPaymentConfirmationEmail({
+      learnerId: row.learner_id,
+      purpose: row.purpose,
+      planLabel: row.plan_label,
+      examTrack: row.exam_track,
+      amountNgn: Math.round(paidKobo / 100),
+      reference: refToCheck,
+      expiresAt,
+      paidByParent: true,
+    }).catch(() => {});
 
     const updated = await fetchRequestByToken(token, serviceKey);
     return res.status(200).json({

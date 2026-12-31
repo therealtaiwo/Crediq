@@ -28,6 +28,7 @@ import {
 } from "./_lib/supabaseAdmin.js";
 import { reportSecurityEvent } from "./_lib/securityWatchdog.js";
 import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
+import { sendPaymentConfirmationEmail } from "./_lib/paymentReceiptEmail.js";
 
 async function findLearnerIdByEmailOrUid(uid, email) {
   const serviceRoleKey = getSupabaseServiceRoleKey();
@@ -406,6 +407,17 @@ export default async function handler(req, res) {
         console.error("[webhook] Referral commission RPC unavailable:", referralError);
         return res.status(500).json({ error: "Referral commission processing deferred" });
       }
+      // Send instant activation confirmation email to the student (non-blocking)
+      await sendPaymentConfirmationEmail({
+        learnerId,
+        fallbackEmail: email || "",
+        purpose,
+        examTrack,
+        amountNgn: Math.round(amount / 100),
+        reference: String(reference).trim(),
+        expiresAt,
+        paidByParent: Boolean(tx.metadata?.paidByParent || parentRequestToken),
+      }).catch(() => {});
     }
 
     console.log(`[webhook] Entitlement (${entitlementType}) granted for learner ${learnerId}, ref: ${reference}`);

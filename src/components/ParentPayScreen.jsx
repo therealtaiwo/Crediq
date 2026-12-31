@@ -38,7 +38,6 @@ export default function ParentPayScreen({ token }) {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
   const [request, setRequest] = useState(null);
-  const [parentEmail, setParentEmail] = useState("");
   const [justVerified, setJustVerified] = useState(false);
 
   const urlParams =
@@ -137,7 +136,6 @@ export default function ParentPayScreen({ token }) {
         body: JSON.stringify({
           action: "checkout",
           token,
-          parentEmail: parentEmail.trim(),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -538,39 +536,6 @@ export default function ParentPayScreen({ token }) {
                       {error}
                     </div>
                   )}
-
-                  <label
-                    htmlFor="parent-receipt-email"
-                    style={{
-                      display: "block",
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      color: "#0B4644",
-                      marginBottom: 6,
-                    }}
-                  >
-                    Email address for Paystack receipt <span style={{ color: "#64748B", fontWeight: 500 }}>(optional)</span>
-                  </label>
-                  <input
-                    id="parent-receipt-email"
-                    type="email"
-                    value={parentEmail}
-                    onChange={(e) => setParentEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      height: 46,
-                      borderRadius: 12,
-                      border: "1px solid #CBD5CE",
-                      padding: "0 13px",
-                      fontSize: 14,
-                      fontFamily: "'Onest', sans-serif",
-                      color: "#0B4644",
-                      background: "#FFFFFF",
-                      marginBottom: 14,
-                    }}
-                  />
 
                   <button
                     type="button"

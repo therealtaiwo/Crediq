@@ -6,6 +6,7 @@ import {
 } from "./_lib/supabaseAdmin.js";
 import { checkBurstRateLimit, getClientIp, reportSecurityEvent } from "./_lib/securityWatchdog.js";
 import { getPaystackSecretKey } from "./_lib/paystackConfig.js";
+import { sendPaymentConfirmationEmail } from "./_lib/paymentReceiptEmail.js";
 
 const PURPOSE_CONFIG = {
   // Current 2027 pricing
@@ -325,6 +326,18 @@ export default async function handler(req, res) {
       } catch (referralError) {
         console.error("[verify-payment] Referral commission RPC unavailable:", referralError);
       }
+
+      // Send instant activation receipt email to the student (non-blocking)
+      await sendPaymentConfirmationEmail({
+        learnerId: user.id,
+        fallbackEmail: userEmail || txEmail || "",
+        purpose,
+        examTrack: verifiedExamTrack,
+        amountNgn: Math.round(paidKobo / 100),
+        reference: reference.trim(),
+        expiresAt,
+        paidByParent: Boolean(tx.metadata?.paidByParent),
+      }).catch(() => {});
     }
 
     return res.status(200).json({

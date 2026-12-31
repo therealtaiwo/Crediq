@@ -193,16 +193,37 @@ export default function ChallengesHubModal({ user, onClose, onRequireAuth }) {
         {/* ACTIVE ROOM VIEW — Clean, Live & Exciting */}
         {activeCode ? (
           <div>
-            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "flex-end", gap: 8, paddingRight: 36, marginBottom: -16, position: "relative", zIndex: 1 }}>
-              <div style={{ background: "#FFFFFF", border: "1px solid #DCE5E0", borderRadius: "14px 14px 4px 14px", padding: "7px 12px", fontSize: 12.5, fontWeight: 700, marginBottom: 18 }}>
-                Room is live! Send to your group.
+            <div
+              className="cq-mascot-perch"
+              style={{
+                paddingRight: 28,
+                marginBottom: -16,
+                marginTop: 4,
+              }}
+            >
+              <div
+                className="cq-speech-bubble"
+                style={{
+                  maxWidth: 196,
+                  fontSize: 13.5,
+                  padding: "10px 14px",
+                  lineHeight: 1.32,
+                }}
+              >
+                <div>Room is live!</div>
+                <div style={{ fontWeight: 800 }}>Send to your group.</div>
               </div>
-              <div style={{ width: 84, height: 78, overflow: "hidden" }}>
-                <QMascotImage pose="celebration" size={256} alt="Q" style={{ width: "100%", height: "120%", objectFit: "contain", objectPosition: "top" }} />
+              <div className="cq-mascot-crop" style={{ width: 114, height: 106 }}>
+                <QMascotImage
+                  pose="celebration"
+                  size={384}
+                  alt="Q celebrating live challenge room"
+                  style={{ filter: "drop-shadow(0 10px 16px rgba(11, 70, 68, 0.18))" }}
+                />
               </div>
             </div>
 
-            <div style={{ background: "#0B4644", color: "#FFFCF3", borderRadius: 22, padding: "20px 18px", position: "relative", zIndex: 2, marginBottom: 14 }}>
+            <div className="cq-nbs-card" style={{ padding: "22px 20px 20px", marginBottom: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                 <span style={{ fontSize: 11, fontWeight: 800, color: "#FAB008", letterSpacing: "0.08em", textTransform: "uppercase" }}>
                   {ch ? `${ch.subject} · ${ch.questionCount} Qs` : "CHALLENGE ROOM"}
@@ -305,16 +326,37 @@ export default function ChallengesHubModal({ user, onClose, onRequireAuth }) {
         ) : (
           /* ULTRA-SIMPLE 2-TAP CREATE VIEW */
           <div>
-            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "flex-end", gap: 8, paddingRight: 36, marginBottom: -16, position: "relative", zIndex: 1 }}>
-              <div style={{ background: "#FFFFFF", border: "1px solid #DCE5E0", borderRadius: "14px 14px 4px 14px", padding: "7px 12px", fontSize: 12.5, fontWeight: 700, marginBottom: 18 }}>
-                Pick a subject &amp; dare your friends!
+            <div
+              className="cq-mascot-perch"
+              style={{
+                paddingRight: 28,
+                marginBottom: -16,
+                marginTop: 4,
+              }}
+            >
+              <div
+                className="cq-speech-bubble"
+                style={{
+                  maxWidth: 196,
+                  fontSize: 13.5,
+                  padding: "10px 14px",
+                  lineHeight: 1.32,
+                }}
+              >
+                <div>Pick a subject &amp;</div>
+                <div style={{ fontWeight: 800 }}>dare your friends!</div>
               </div>
-              <div style={{ width: 84, height: 78, overflow: "hidden" }}>
-                <QMascotImage pose="proud" size={256} alt="Q" style={{ width: "100%", height: "120%", objectFit: "contain", objectPosition: "top" }} />
+              <div className="cq-mascot-crop" style={{ width: 114, height: 106 }}>
+                <QMascotImage
+                  pose="proud"
+                  size={384}
+                  alt="Q inviting you to host a challenge"
+                  style={{ filter: "drop-shadow(0 10px 16px rgba(11, 70, 68, 0.18))" }}
+                />
               </div>
             </div>
 
-            <div style={{ background: "#0B4644", color: "#FFFCF3", borderRadius: 24, padding: "22px 18px 20px", position: "relative", zIndex: 2, marginBottom: 14 }}>
+            <div className="cq-nbs-card" style={{ padding: "22px 20px 20px", marginBottom: 14 }}>
               <div style={{ fontSize: 11, fontWeight: 800, color: "#FAB008", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>
                 {examTrack} GROUP CHALLENGE
               </div>

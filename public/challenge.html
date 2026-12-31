@@ -578,57 +578,85 @@
 
         function finishDraw(qImg) {
           if (qImg) {
-            ctx.drawImage(qImg, W / 2 - 155, 168, 310, 310);
+            ctx.save();
+            ctx.shadowColor = "rgba(4, 24, 22, 0.42)";
+            ctx.shadowBlur = 32;
+            ctx.shadowOffsetY = 16;
+            ctx.drawImage(qImg, W / 2 - 155, 164, 310, 310);
+            ctx.restore();
           }
 
-          // Track & Subject eyebrow
+          // Track & Subject eyebrow pill
+          var eyeTxt = (String(ch.examTrack || "JAMB") + " · " + String(ch.subject || "CHALLENGE")).toUpperCase();
           ctx.textAlign = "center";
+          ctx.font = "800 26px 'Onest', sans-serif";
+          var eW = Math.max(260, ctx.measureText(eyeTxt).width + 54);
+          rrect(ctx, W / 2 - eW / 2, 488, eW, 48, 24);
+          ctx.fillStyle = "rgba(250, 176, 8, 0.14)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(250, 176, 8, 0.42)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
           ctx.fillStyle = "#FAB008";
-          ctx.font = "800 30px 'Onest', sans-serif";
-          ctx.fillText((String(ch.examTrack || "JAMB") + " · " + String(ch.subject || "CHALLENGE")).toUpperCase(), W / 2, 530);
+          ctx.fillText(eyeTxt, W / 2, 521);
 
           // Nickname line
           ctx.fillStyle = "#FFFCF3";
-          ctx.font = "900 52px 'Onest', sans-serif";
-          ctx.fillText((String(me.nickname || "STUDENT").toUpperCase()) + " SCORED", W / 2, 604);
+          ctx.font = "900 50px 'Onest', sans-serif";
+          ctx.fillText((String(me.nickname || "STUDENT").toUpperCase()) + " SCORED", W / 2, 602);
 
-          // Giant Score
+          // Giant Score with subtle depth
+          ctx.save();
+          ctx.shadowColor = "rgba(250, 176, 8, 0.28)";
+          ctx.shadowBlur = 24;
           ctx.fillStyle = "#FAB008";
           ctx.font = "900 176px 'Onest', sans-serif";
-          ctx.fillText(me.score + " / " + me.total, W / 2, 780);
+          ctx.fillText(me.score + " / " + me.total, W / 2, 774);
+          ctx.restore();
 
           // Accuracy & Time badge
           var subLine = me.accuracyPct + "%  ·  " + me.elapsedSeconds + "s";
-          ctx.font = "800 38px 'Onest', sans-serif";
+          ctx.font = "800 36px 'Onest', sans-serif";
           var bW = Math.max(360, ctx.measureText(subLine).width + 72);
-          rrect(ctx, W / 2 - bW / 2, 816, bW, 72, 36);
+          rrect(ctx, W / 2 - bW / 2, 812, bW, 70, 35);
           ctx.fillStyle = "rgba(255, 252, 243, 0.14)";
           ctx.fill();
           ctx.fillStyle = "#FFFCF3";
-          ctx.fillText(subLine, W / 2, 865);
+          ctx.fillText(subLine, W / 2, 860);
 
           // Rank / Pace line
-          ctx.fillStyle = "rgba(255, 252, 243, 0.88)";
-          ctx.font = "700 30px 'Onest', sans-serif";
-          ctx.fillText(rankLine.slice(0, 56), W / 2, 954);
+          ctx.fillStyle = "rgba(255, 252, 243, 0.90)";
+          ctx.font = "700 29px 'Onest', sans-serif";
+          ctx.fillText(rankLine.slice(0, 56), W / 2, 948);
           if (estLine) {
             ctx.fillStyle = "#7CE8B9";
             ctx.font = "800 28px 'Onest', sans-serif";
-            ctx.fillText(estLine.slice(0, 58), W / 2, 1004);
+            ctx.fillText(estLine.slice(0, 58), W / 2, 996);
           }
 
           // Bottom Warm Ivory Dare Banner
-          rrect(ctx, 84, 1068, W - 168, 192, 34);
+          ctx.save();
+          ctx.shadowColor = "rgba(4, 24, 22, 0.30)";
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetY = 10;
+          rrect(ctx, 84, 1054, W - 168, 206, 34);
           ctx.fillStyle = "#FFFCF3";
           ctx.fill();
+          ctx.restore();
 
           ctx.fillStyle = "#0B4644";
           ctx.font = "900 40px 'Onest', sans-serif";
-          ctx.fillText("Think you can beat my score?", W / 2, 1142);
+          ctx.fillText("Think you can beat my score?", W / 2, 1126);
 
-          ctx.fillStyle = "#16684A";
-          ctx.font = "800 32px 'Onest', sans-serif";
-          ctx.fillText("crediq.com.ng/challenge/" + codeTxt, W / 2, 1206);
+          // Gold CTA strip inside footer
+          var linkTxt = "crediq.com.ng/challenge/" + codeTxt;
+          ctx.font = "800 30px 'Onest', sans-serif";
+          var lW = Math.min(W - 220, Math.max(540, ctx.measureText(linkTxt).width + 64));
+          rrect(ctx, W / 2 - lW / 2, 1158, lW, 66, 20);
+          ctx.fillStyle = "#FAB008";
+          ctx.fill();
+          ctx.fillStyle = "#0B4644";
+          ctx.fillText(linkTxt, W / 2, 1201);
 
           cv.toBlob(function (blob) {
             state.bragBusy = false;
@@ -667,11 +695,14 @@
           render();
         }
 
-        var img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = function () { finishDraw(img); };
-        img.onerror = function () { finishDraw(null); };
-        img.src = "/images/q/384/" + (me.accuracyPct >= 60 ? "q-celebration.webp" : "q-proud.webp");
+        var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        ready.then(function () {
+          var img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = function () { finishDraw(img); };
+          img.onerror = function () { finishDraw(null); };
+          img.src = "/images/q/384/" + (me.accuracyPct >= 60 ? "q-celebration.webp" : "q-proud.webp");
+        });
       }
 
       function render() {

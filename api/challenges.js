@@ -64,10 +64,34 @@ async function sbRest(serviceKey, path, options = {}) {
 function stripHtml(html) {
   if (!html) return "";
   return String(html)
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
+    .replace(/<\/?p[^>]*>/gi, "\n")
+    .replace(/<(?:strong|b)[^>]*>([\s\S]*?)<\/(?:strong|b)>/gi, "**$1**")
+    .replace(/<(?:em|i)[^>]*>([\s\S]*?)<\/(?:em|i)>/gi, "*$1*")
+    .replace(/<sup[^>]*>([\s\S]*?)<\/sup>/gi, (_, inner) => `^{${inner.trim()}}`)
+    .replace(/<sub[^>]*>([\s\S]*?)<\/sub>/gi, (_, inner) => `_{${inner.trim()}}`)
+    .replace(/<table[^>]*>([\s\S]*?)<\/table>/gi, (_, tableInner) => {
+      const rows = [];
+      const rowMatches = tableInner.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || [];
+      for (const r of rowMatches) {
+        const cells = (r.match(/<t[hd][^>]*>[\s\S]*?<\/t[hd]>/gi) || []).map((c) =>
+          c.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()
+        );
+        if (cells.length > 0) rows.push(`| ${cells.join(" | ")} |`);
+      }
+      if (rows.length >= 2) {
+        const colCount = rows[0].split("|").filter((x) => x.trim() !== "").length;
+        const sep = `| ${Array(colCount).fill("---").join(" | ")} |`;
+        return `\n${rows[0]}\n${sep}\n${rows.slice(1).join("\n")}\n`;
+      }
+      return rows.join("\n");
+    })
+    .replace(/<li[^>]*>/gi, "\n- ")
     .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
+    .replace(/&nbsp;/gi, " ")
     .replace(/&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, "&")
@@ -76,6 +100,7 @@ function stripHtml(html) {
     .replace(/\u00c2\u00a0/g, " ")
     .replace(/Â\s/g, " ")
     .replace(/Â(?=[&\\,;:\)\]\}])/g, "")
+    .replace(/Â/g, "")
     .replace(/â€™/g, "'")
     .replace(/â€“|â€”/g, "-")
     .replace(/âˆ’/g, "-")

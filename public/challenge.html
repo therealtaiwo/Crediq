@@ -119,9 +119,15 @@
     .prog-track { height: 8px; background: #E6ECE8; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
     .prog-fill { height: 100%; background: linear-gradient(90deg, #FAB008, #16A36E); border-radius: 999px; transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    .q-text { font-size: 17px; font-weight: 800; line-height: 1.5; white-space: pre-wrap; margin: 0 0 16px; color: #0B4644; }
+    .q-text { font-size: 17px; font-weight: 800; line-height: 1.5; white-space: pre-wrap; margin: 0 0 16px; color: #0B4644; overflow-x: auto; }
     .q-text sub, .opt sub, .rev-body sub { font-size: 0.72em; vertical-align: sub; line-height: 0; }
     .q-text sup, .opt sup, .rev-body sup { font-size: 0.72em; vertical-align: super; line-height: 0; }
+    .opt .opt-body { flex: 1; min-width: 0; overflow-x: auto; }
+    .cq-tbl-wrap { overflow-x: auto; margin: 10px 0; border-radius: 12px; border: 1px solid #DCE5E0; }
+    .cq-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; font-weight: 600; background: #FFFFFF; }
+    .cq-tbl th, .cq-tbl td { padding: 8px 11px; border-bottom: 1px solid #EDF1EF; text-align: left; }
+    .cq-tbl th { background: #F2F7F4; font-weight: 800; color: #0B4644; }
+    .katex { font-size: 1.05em; }
 
     .opts { display: grid; gap: 10px; margin-bottom: 16px; }
     .opt {
@@ -362,18 +368,51 @@
         s = s.replace(/\^\{([^}]+)\}/g, "<sup>$1</sup>");
         s = s.replace(/_([0-9A-Za-z+\-]+)/g, "<sub>$1</sub>");
         s = s.replace(/\^([0-9+\-]+)/g, "<sup>$1</sup>");
+        s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+        s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
         return s;
       }
 
-      // Real KaTeX + clean fallback for matrices, nested fractions, chemistry & math
+      function renderPipeTablesIfAny(htmlText) {
+        if (!htmlText || htmlText.indexOf("|") < 0) return htmlText;
+        var lines = htmlText.split("\n");
+        var out = [], buf = [];
+        function flushTable() {
+          if (buf.length < 2) { out = out.concat(buf); buf = []; return; }
+          var rows = buf.filter(function (ln) {
+            var cells = ln.trim().replace(/^\||\|$/g, "").split("|").map(function (c) { return c.trim(); });
+            return !cells.every(function (c) { return /^:?-{2,}:?$/.test(c); });
+          });
+          if (rows.length < 1) { out = out.concat(buf); buf = []; return; }
+          var headCells = rows[0].trim().replace(/^\||\|$/g, "").split("|").map(function (c) { return "<th>" + c.trim() + "</th>"; }).join("");
+          var bodyRows = rows.slice(1).map(function (r) {
+            return "<tr>" + r.trim().replace(/^\||\|$/g, "").split("|").map(function (c) { return "<td>" + c.trim() + "</td>"; }).join("") + "</tr>";
+          }).join("");
+          out.push('<div class="cq-tbl-wrap"><table class="cq-tbl"><thead><tr>' + headCells + '</tr></thead><tbody>' + bodyRows + '</tbody></table></div>');
+          buf = [];
+        }
+        for (var i = 0; i < lines.length; i++) {
+          var t = lines[i].trim();
+          if (t.indexOf("|") >= 0 && t.replace(/^\||\|$/g, "").split("|").length >= 2) {
+            buf.push(lines[i]);
+          } else {
+            flushTable();
+            out.push(lines[i]);
+          }
+        }
+        flushTable();
+        return out.join("\n");
+      }
+
+      // Real KaTeX + full Tests/ContentParser rules (matrices, nested fractions, pipe tables, bold/italic, chemistry)
       function fmtMath(raw) {
-        var str = cleanMojibake(raw);
+        var str = cleanMojibake(raw).replace(/([A-Za-z]{1,3})\u20D7/g, "$\\overrightarrow{$1}$");
         if (!str) return "";
         var hasDelim = /\\\(|\\\[|\$\$?/.test(str);
-        var hasBareTex = /\\begin\{[a-zA-Z*]+\}|\\frac\{|\\sqrt\{|\\int\b|\\sum\b|\\times\b|\\div\b|\\pi\b|\\theta\b/.test(str);
+        var hasBareTex = /\\begin\{[a-zA-Z*]+\}|\\frac\{|\\sqrt\{|\\int\b|\\sum\b|\\lim\b|\\times\b|\\div\b|\\cdot\b|\\pi\b|\\theta\b|\\overrightarrow\{|\\overline\{/.test(str);
 
+        var rendered = "";
         if (window.katex && window.katex.renderToString) {
-          // 1. Delimited \(...\), \[...\], $$...$$, $...$
           if (hasDelim) {
             var out = "";
             var re = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$\n]+\$)/g;
@@ -388,14 +427,16 @@
               last = re.lastIndex;
             }
             if (last < str.length) out += fmtBareTexSegment(str.slice(last));
-            return out;
+            rendered = out;
+          } else if (hasBareTex) {
+            rendered = fmtBareTexSegment(str);
+          } else {
+            rendered = fallbackMathHtml(str);
           }
-          // 2. Bare LaTeX without delimiters (e.g. \begin{pmatrix}...\end{pmatrix} or \frac{{2x+1}^4}{8} + C)
-          if (hasBareTex) {
-            return fmtBareTexSegment(str);
-          }
+        } else {
+          rendered = fallbackMathHtml(str);
         }
-        return fallbackMathHtml(str);
+        return renderPipeTablesIfAny(rendered);
       }
 
       function fmtBareTexSegment(seg) {
@@ -1209,7 +1250,7 @@
 
         var optsHtml = letters.filter(function (l) { return q.options && q.options[l]; }).map(function (l) {
           return '<button type="button" class="opt' + (sel === l ? ' sel' : '') + '" data-opt="' + l + '">' +
-            '<span class="ltr">' + l + '</span><span>' + fmtMath(q.options[l]) + '</span>' +
+            '<span class="ltr">' + l + '</span><span class="opt-body">' + fmtMath(q.options[l]) + '</span>' +
             (sel === l ? '<span class="chk">✓</span>' : '') +
           '</button>';
         }).join("");

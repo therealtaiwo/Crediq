@@ -6,6 +6,7 @@ import QCelebrationModal from "./components/QCelebrationModal";
 import SwipeableSheet from "./components/SwipeableSheet";
 const ChallengesHubModal = lazy(() => import("./components/ChallengesHubModal"));
 const ShareQuestionCardModal = lazy(() => import("./components/ShareQuestionCardModal"));
+const NewYear2027CelebrationModal = lazy(() => import("./components/NewYear2027CelebrationModal"));
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, Play, Target, BarChart2, Shuffle, Flame, Sun, Moon, LogOut,
@@ -15064,6 +15065,7 @@ export default function App() {
   const [examResult,setExamResult]=useState(null);
   const [showPremiumGate,setShowPremiumGate]=useState(false);
   const [showChallengesHub,setShowChallengesHub]=useState(false);
+  const [showNewYear2027,setShowNewYear2027]=useState(false);
   const [showSessionMismatch,setShowSessionMismatch]=useState(false);
   const [showReminderPrompt,setShowReminderPrompt]=useState(false);
   const [showSubjectFeeModal,setShowSubjectFeeModal]=useState(false);
@@ -16485,12 +16487,30 @@ export default function App() {
   const inActiveClass = screen === "notes" && inStudyLesson;
   const showSidebar=!!user&&!["landing","auth","onboard","loading","exam","drill","tutor","theory"].includes(screen)&&!inActiveClass;
   const isMain=MAIN_TABS_ORDER.includes(screen)&&!inActiveClass;
+
+  // Special New Year 2027 celebration burst + Q greeting (Jan 1 – Jan 4, 2027, once per user, or via ?ref=EMAIL_NY2027_Q / ?ny2027=1)
+  useEffect(()=>{
+    if(!isMain||!user||showPremiumGate||showChallengesHub||showReminderPrompt||showSubjectFeeModal||showSessionMismatch||onboardComplete)return;
+    const nowMs=Date.now();
+    const params=typeof window!=="undefined"?new URLSearchParams(window.location.search):null;
+    const forcePreview=params?.get("ny2027")==="1";
+    const fromNyEmail=String(params?.get("ref")||"").toUpperCase()==="EMAIL_NY2027_Q";
+    if(!forcePreview && (nowMs < Date.parse("2027-01-01T00:00:00Z") || nowMs > Date.parse("2027-01-05T00:00:00Z")))return;
+    let alreadySeen=false;
+    try{alreadySeen=localStorage.getItem("crediq_ny2027_welcomed_v1")==="1";}catch{}
+    if(!forcePreview && !fromNyEmail && alreadySeen)return;
+    if(fromNyEmail && alreadySeen)return;
+    const timer=setTimeout(()=>setShowNewYear2027(true),420);
+    return ()=>clearTimeout(timer);
+  },[isMain,user,showPremiumGate,showChallengesHub,showReminderPrompt,showSubjectFeeModal,showSessionMismatch,onboardComplete]);
+
   const navChange=s=>{if(s==="setup")handleNav("setup");else handleNav(s);};
 
   const canSwipeMainTabs=Boolean(
     isMain&&
     user&&
     !showPremiumGate&&
+    !showNewYear2027&&
     !showReminderPrompt&&
     !showSubjectFeeModal&&
     !showSessionMismatch&&
@@ -16549,6 +16569,28 @@ export default function App() {
               setShowChallengesHub(false);
               show("Sign in free to host a group challenge and track results.", "info");
               setScreen("auth");
+            }}
+          />
+        </Suspense>
+      )}
+
+      {showNewYear2027 && user && (
+        <Suspense fallback={null}>
+          <NewYear2027CelebrationModal
+            user={user}
+            onClose={() => {
+              try { localStorage.setItem("crediq_ny2027_welcomed_v1", "1"); } catch {}
+              setShowNewYear2027(false);
+            }}
+            onOpenChallenges={() => {
+              try { localStorage.setItem("crediq_ny2027_welcomed_v1", "1"); } catch {}
+              setShowNewYear2027(false);
+              setShowChallengesHub(true);
+            }}
+            onOpenParentPay={() => {
+              try { localStorage.setItem("crediq_ny2027_welcomed_v1", "1"); } catch {}
+              setShowNewYear2027(false);
+              setShowPremiumGate("Ask a Parent or Sponsor to Pay");
             }}
           />
         </Suspense>

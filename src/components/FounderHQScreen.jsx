@@ -13,6 +13,8 @@ export default function FounderHQScreen({ onExit }) {
   const [overview, setOverview] = useState(null);
   const [loadingOverview, setLoadingOverview] = useState(false);
   const [paystackPing, setPaystackPing] = useState(null);
+  const [nyBlastBusy, setNyBlastBusy] = useState(false);
+  const [nyBlastRes, setNyBlastRes] = useState(null);
   const [telegramTest, setTelegramTest] = useState(null);
 
   // Users + Test Account state
@@ -698,6 +700,50 @@ export default function FounderHQScreen({ onExit }) {
         {/* ── TAB 1: PULSE & SYSTEM HEALTH ────────────────────────────────── */}
         {tab === "overview" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{
+              background: "#0B4644", color: "#FFFCF3", borderRadius: 18, padding: "16px 18px",
+              display: "flex", alignItems: "center", justifyContent: "space-between",
+              gap: 14, flexWrap: "wrap", border: "1.5px solid rgba(250,176,8,0.45)",
+            }}>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#FAB008", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>
+                  NEW YEAR 2027 · Q EMAIL BLAST
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 800 }}>
+                  Send Q's Personalized New Year Email to This-Session Students
+                </div>
+                {nyBlastRes && (
+                  <div style={{ fontSize: 12.5, color: "#A7F3D0", fontWeight: 700, marginTop: 4 }}>
+                    {nyBlastRes.error
+                      ? `Error: ${nyBlastRes.error}`
+                      : `Done — Sent: ${nyBlastRes.sent ?? 0} · Already sent: ${nyBlastRes.skippedAlreadySent ?? 0} · Failed: ${nyBlastRes.failed ?? 0}`}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={nyBlastBusy}
+                onClick={async () => {
+                  setNyBlastBusy(true);
+                  setNyBlastRes(null);
+                  try {
+                    const out = await apiCall("POST", "/api/send-notifications?action=ny2027_blast");
+                    setNyBlastRes(out);
+                  } catch (e) {
+                    setNyBlastRes({ error: e?.message || "Failed to send" });
+                  } finally {
+                    setNyBlastBusy(false);
+                  }
+                }}
+                style={{
+                  padding: "11px 18px", borderRadius: 12, border: "none", background: "#FAB008",
+                  color: "#0B4644", fontWeight: 900, fontSize: 13.5, cursor: nyBlastBusy ? "wait" : "pointer",
+                  whiteSpace: "nowrap", fontFamily: "inherit",
+                }}
+              >
+                {nyBlastBusy ? "Sending via Brevo…" : "Send Now (81 Students) →"}
+              </button>
+            </div>
             <div style={S.kpiGrid}>
               <KpiCard label="Study Sessions" value={stats.totalSessions ?? "—"} />
               <KpiCard label="Question Bank" value={Number(stats.totalQuestions || 0).toLocaleString()} />

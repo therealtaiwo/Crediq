@@ -221,11 +221,10 @@ export default async function handler(req, res) {
 
   // Founder-authenticated 1-tap New Year 2027 Q Email Blast & Live Stats
   if (req.query?.action === "ny2027_blast" || req.query?.action === "ny2027_stats") {
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-    const verified = token ? await verifySupabaseBearerToken(token) : null;
+    const verified = await verifySupabaseBearerToken(req);
+    const verifiedEmail = String(verified?.user?.email || "").trim().toLowerCase();
     const founderEmails = new Set(["taiwooloyedewrites@gmail.com", "favourwrites@gmail.com"]);
-    if (!verified?.email || !founderEmails.has(String(verified.email).toLowerCase())) {
+    if (!verifiedEmail || !founderEmails.has(verifiedEmail)) {
       res.status(401).json({ error: "Founder authentication required." });
       return;
     }

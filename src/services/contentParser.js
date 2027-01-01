@@ -413,14 +413,41 @@ export function normalizeLearningText(raw, options = {}) {
     return "";
   });
 
-  // Decode basic HTML entities
+  // Decode HTML entities (including &rarr; arrows, chemistry/math symbols & numeric entities)
   text = text
     .replace(/&nbsp;/gi, " ")
+    .replace(/&rarr;/gi, "→")
+    .replace(/&larr;/gi, "←")
+    .replace(/&harr;|&rlhar;|&rightleftharpoons;/gi, "⇌")
+    .replace(/&deg;/gi, "°")
+    .replace(/&times;/gi, "×")
+    .replace(/&divide;/gi, "÷")
+    .replace(/&plusmn;/gi, "±")
+    .replace(/&le;/gi, "≤")
+    .replace(/&ge;/gi, "≥")
+    .replace(/&ne;/gi, "≠")
+    .replace(/&asymp;/gi, "≈")
+    .replace(/&infin;/gi, "∞")
+    .replace(/&radic;/gi, "√")
+    .replace(/&pi;/g, "π")
+    .replace(/&theta;/gi, "θ")
+    .replace(/&alpha;/gi, "α")
+    .replace(/&beta;/gi, "β")
+    .replace(/&gamma;/gi, "γ")
+    .replace(/&Delta;/g, "Δ")
+    .replace(/&Omega;/g, "Ω")
+    .replace(/&mu;/gi, "μ")
+    .replace(/&lambda;/gi, "λ")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&rsquo;|&lsquo;|&#39;/gi, "'")
+    .replace(/&ldquo;|&rdquo;|&quot;/gi, '"')
+    .replace(/&hellip;/gi, "…")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
     .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'");
+    .replace(/&gt;/gi, ">");
 
   // 2. Unify LaTeX delimiters: \[...\] -> $$...$$, \(...\) -> $...$
   text = text

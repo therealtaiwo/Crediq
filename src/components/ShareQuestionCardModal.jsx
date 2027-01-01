@@ -2,10 +2,17 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "../config/supabase";
 import SwipeableSheet from "./SwipeableSheet";
 
+const SUB_MAP = { "0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","+":"₊","-":"₋","=":"₌","(":"₍",")":"₎","a":"ₐ","e":"ₑ","o":"ₒ","x":"ₓ","n":"ₙ","m":"ₘ","k":"ₖ","p":"ₚ","s":"ₛ","t":"ₜ" };
+const SUP_MAP = { "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻","=":"⁼","(":"⁽",")":"⁾","n":"ⁿ","i":"ⁱ","x":"ˣ" };
+function toSub(str) { return String(str || "").split("").map((c) => SUB_MAP[c] || c).join(""); }
+function toSup(str) { return String(str || "").split("").map((c) => SUP_MAP[c] || c).join(""); }
+
 function cleanQuestionText(raw) {
-  return String(raw || "")
+  let s = String(raw || "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/p>\s*<p[^>]*>/gi, "\n")
+    .replace(/<sup[^>]*>([\s\S]*?)<\/sup>/gi, (_, inner) => toSup(inner.trim()))
+    .replace(/<sub[^>]*>([\s\S]*?)<\/sub>/gi, (_, inner) => toSub(inner.trim()))
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
@@ -16,21 +23,59 @@ function cleanQuestionText(raw) {
     .replace(/\u00c2\u00a0/g, " ")
     .replace(/Â\s/g, " ")
     .replace(/Â/g, "")
-    .replace(/\\\(|\\\)|\\\[|\\\]|\$\$?/g, "")
+    .replace(/â€™/g, "'")
+    .replace(/â€“|â€”|âˆ’/g, "-")
+    .replace(/Ã—/g, "×")
+    .replace(/Ã·/g, "÷")
+    .replace(/\\\(|\\\)|\\\[|\\\]|\$\$?/g, "");
+
+  // Clean matrices: \begin{pmatrix} a & b \\ c & d \end{pmatrix} -> [ a  b ; c  d ]
+  s = s.replace(/\\begin\{[pbvBV]?matrix\}([\s\S]*?)\\end\{[pbvBV]?matrix\}/g, (_, inner) => {
+    const rows = inner.split("\\\\").map((r) => r.split("&").map((c) => c.trim()).join("  ")).join(" ; ");
+    return `[ ${rows} ]`;
+  });
+
+  // Nested-brace fractions & roots
+  for (let p = 0; p < 3; p += 1) {
+    s = s.replace(/\\frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/g, "($1)/($2)");
+  }
+  s = s
+    .replace(/\\sqrt\{([^}]+)\}/g, (_, inner) => (inner.length <= 2 ? `√${inner}` : `√(${inner})`))
+    .replace(/\\text\{([^}]+)\}/g, "$1")
+    .replace(/\\mathrm\{([^}]+)\}/g, "$1")
+    .replace(/\\overrightarrow\{([^}]+)\}/g, "$1⃗")
     .replace(/\\times/g, "×")
     .replace(/\\div/g, "÷")
+    .replace(/\\cdot/g, "·")
     .replace(/\\pm/g, "±")
+    .replace(/\\le/g, "≤")
+    .replace(/\\ge/g, "≥")
+    .replace(/\\ne/g, "≠")
+    .replace(/\\approx/g, "≈")
+    .replace(/\\infty/g, "∞")
     .replace(/\\rightarrow|\\to/g, "→")
     .replace(/\\rightleftharpoons/g, "⇌")
     .replace(/\\pi/g, "π")
     .replace(/\\theta/g, "θ")
+    .replace(/\\alpha/g, "α")
+    .replace(/\\beta/g, "β")
+    .replace(/\\gamma/g, "γ")
+    .replace(/\\Delta/g, "Δ")
+    .replace(/\\Omega/g, "Ω")
+    .replace(/\\mu/g, "μ")
+    .replace(/\\lambda/g, "λ")
     .replace(/\\degree|\^\{\\circ\}|\^\\circ/g, "°")
-    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")
-    .replace(/_\{([^}]+)\}/g, "$1")
-    .replace(/\^\{([^}]+)\}/g, "^$1")
+    // Convert subscripts & superscripts to crisp Unicode (C₂H₂, SO₄²⁻, x², 10⁻⁴)
+    .replace(/_\{([^}]+)\}/g, (_, g) => toSub(g))
+    .replace(/\^\{([^}]+)\}/g, (_, g) => toSup(g))
+    .replace(/_([0-9+\-]+)/g, (_, g) => toSub(g))
+    .replace(/\^([0-9+\-]+)/g, (_, g) => toSup(g))
+    .replace(/[{}]/g, "")
     .replace(/\s+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+  return s;
 }
 
 function rrect(ctx, x, y, w, h, r) {
@@ -97,29 +142,28 @@ async function renderQuestionCardBlob({ examTrack, subject, questionText, option
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // 2. Top Bar: Subject Pill (left) + CrediQ. Logo (top-right as requested!)
+  // 2. Top Bar: CrediQ. Logo (TOP-LEFT) + Subject Pill (TOP-RIGHT)
+  ctx.textAlign = "left";
+  ctx.font = "900 50px 'Onest', -apple-system, BlinkMacSystemFont, sans-serif";
+  const brandW = ctx.measureText("CrediQ").width;
+  ctx.fillStyle = "#0B4644";
+  ctx.fillText("CrediQ", 74, 115);
+  ctx.fillStyle = "#FAB008";
+  ctx.fillText(".", 74 + brandW, 115);
+
   const tagText = `${String(examTrack || "JAMB").toUpperCase()}  ·  ${String(subject || "PRACTICE").toUpperCase()}`;
   ctx.font = "800 22px 'Onest', -apple-system, BlinkMacSystemFont, sans-serif";
-  const tagW = Math.min(620, Math.max(220, ctx.measureText(tagText).width + 48));
-  rrect(ctx, 74, 72, tagW, 52, 26);
+  const tagW = Math.min(580, Math.max(210, ctx.measureText(tagText).width + 48));
+  const tagX = W - 74 - tagW;
+  rrect(ctx, tagX, 72, tagW, 52, 26);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
   ctx.strokeStyle = "#D4E0DA";
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = "#0B4644";
-  ctx.textAlign = "left";
-  ctx.fillText(tagText.slice(0, 38), 98, 106);
-
-  // CrediQ. logo at TOP RIGHT
-  ctx.font = "900 50px 'Onest', -apple-system, BlinkMacSystemFont, sans-serif";
-  const dotW = ctx.measureText(".").width;
-  const brandW = ctx.measureText("CrediQ").width;
-  const brandX = W - 74 - brandW - dotW;
-  ctx.fillStyle = "#0B4644";
-  ctx.fillText("CrediQ", brandX, 115);
-  ctx.fillStyle = "#FAB008";
-  ctx.fillText(".", brandX + brandW, 115);
+  ctx.textAlign = "center";
+  ctx.fillText(tagText.slice(0, 36), tagX + tagW / 2, 106);
 
   // Load Q mascot
   const qImg = await new Promise((resolve) => {

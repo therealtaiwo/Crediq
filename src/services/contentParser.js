@@ -413,12 +413,13 @@ export function normalizeLearningText(raw, options = {}) {
     return "";
   });
 
-  // Decode HTML entities (including &rarr; arrows, chemistry/math symbols & numeric entities)
+  // Decode HTML entities (decode &amp; first to catch double-escaped &amp;rarr; etc.)
   text = text
+    .replace(/&amp;/gi, "&")
     .replace(/&nbsp;/gi, " ")
-    .replace(/&rarr;/gi, "→")
-    .replace(/&larr;/gi, "←")
-    .replace(/&harr;|&rlhar;|&rightleftharpoons;/gi, "⇌")
+    .replace(/&rarr;|&#8594;|&#x2192;/gi, "→")
+    .replace(/&larr;|&#8592;|&#x2190;/gi, "←")
+    .replace(/&harr;|&rlhar;|&rightleftharpoons;|&#8652;/gi, "⇌")
     .replace(/&deg;/gi, "°")
     .replace(/&times;/gi, "×")
     .replace(/&divide;/gi, "÷")
@@ -445,7 +446,6 @@ export function normalizeLearningText(raw, options = {}) {
     .replace(/&hellip;/gi, "…")
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
-    .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">");
 

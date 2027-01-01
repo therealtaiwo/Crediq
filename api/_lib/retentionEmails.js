@@ -240,7 +240,7 @@ function buildEmailContent(type, ctx) {
   };
 }
 
-async function sendViaBrevo({ brevoKey, toEmail, toName, subject, html, text, unsubUrl, senderName = SENDER_NAME }) {
+async function sendViaBrevo({ brevoKey, toEmail, toName, subject, html, text, unsubUrl, senderName = SENDER_NAME, tags = [] }) {
   const res = await fetch(BREVO_API_URL, {
     method: "POST",
     headers: {
@@ -255,6 +255,7 @@ async function sendViaBrevo({ brevoKey, toEmail, toName, subject, html, text, un
       subject,
       htmlContent: html,
       textContent: text,
+      ...(Array.isArray(tags) && tags.length > 0 ? { tags } : {}),
       headers: {
         "List-Unsubscribe": `<${unsubUrl}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -614,6 +615,7 @@ export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY,
         toEmail: email,
         toName: firstName,
         senderName: "Q from CrediQ",
+        tags: [dedupeKey],
         subject: content.subject,
         html: content.html,
         text: content.text,
@@ -647,4 +649,85 @@ export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY,
   }
 
   return { ok: true, dryRun, eligible: profiles.length, sent, skippedAlreadySent, failed, errors: errors.slice(0, 5) };
+}
+
+export async function getNewYear2027QStats({ apiKey = SUPABASE_SERVICE_ROLE_KEY } = {}) {
+  const headers = { apikey: apiKey, Authorization: `Bearer ${apiKey}` };
+  const dedupeKey = "ny_2027_q_v1";
+  const brevoKey = process.env.BREVO_API_KEY || "";
+
+  // 1. Fetch sent logs from Supabase
+  const logsRes = await fetch(
+    `${SUPABASE_URL}/rest/v1/retention_email_logs?select=learner_id,created_at&dedupe_key=eq.${encodeURIComponent(dedupeKey)}&limit=500`,
+    { headers }
+  );
+  const logs = logsRes.ok ? await logsRes.json() : [];
+  const recipientIds = [...new Set(logs.map((l) => String(l.learner_id || "")).filter(Boolean))];
+  const earliestIso = logs.length > 0
+    ? logs.reduce((min, l) => (l.created_at && l.created_at < min ? l.created_at : min), logs[0].created_at || new Date().toISOString())
+    : "2027-01-01T00:00:00Z";
+
+  // 2. Fetch real Brevo open/click/delivery stats by tag
+  let brevo = { delivered: 0, uniqueOpens: 0, opens: 0, uniqueClicks: 0, clicks: 0, unsubscribed: 0 };
+  if (brevoKey) {
+    try {
+      const bRes = await fetch(
+        `https://api.brevo.com/v3/smtp/statistics/aggregatedReport?tag=${encodeURIComponent(dedupeKey)}&days=7`,
+        { headers: { "api-key": brevoKey, Accept: "application/json" } }
+      );
+      if (bRes.ok) {
+        const bData = await bRes.json().catch(() => ({}));
+        brevo = {
+          delivered: Number(bData.delivered || 0),
+          uniqueOpens: Number(bData.uniqueOpens || 0),
+          opens: Number(bData.opens || 0),
+          uniqueClicks: Number(bData.uniqueClicks || 0),
+          clicks: Number(bData.clicks || 0),
+          unsubscribed: Number(bData.unsubscribed || 0),
+        };
+      }
+    } catch {}
+  }
+
+  // 3. Real Supabase in-app return stats after email send
+  let openedCrediq = 0;
+  let startedSession = 0;
+  let hostedChallenge = 0;
+  let createdParentPay = 0;
+
+  if (recipientIds.length > 0) {
+    const idSet = new Set(recipientIds);
+    const [actRes, sessRes, chRes, ppRes] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/learner_activity_events?select=learner_id&created_at=gte.${encodeURIComponent(earliestIso)}&limit=1000`, { headers }).catch(() => null),
+      fetch(`${SUPABASE_URL}/rest/v1/learning_sessions?select=learner_id&created_at=gte.${encodeURIComponent(earliestIso)}&limit=1000`, { headers }).catch(() => null),
+      fetch(`${SUPABASE_URL}/rest/v1/student_challenges?select=host_learner_id&created_at=gte.${encodeURIComponent(earliestIso)}&limit=500`, { headers }).catch(() => null),
+      fetch(`${SUPABASE_URL}/rest/v1/parent_payment_requests?select=learner_id&created_at=gte.${encodeURIComponent(earliestIso)}&limit=500`, { headers }).catch(() => null),
+    ]);
+    const actRows = actRes && actRes.ok ? await actRes.json().catch(() => []) : [];
+    const sessRows = sessRes && sessRes.ok ? await sessRes.json().catch(() => []) : [];
+    const chRows = chRes && chRes.ok ? await chRes.json().catch(() => []) : [];
+    const ppRows = ppRes && ppRes.ok ? await ppRes.json().catch(() => []) : [];
+
+    const activeSet = new Set();
+    const sessSet = new Set();
+    const chSet = new Set();
+    const ppSet = new Set();
+
+    for (const r of actRows) if (idSet.has(String(r.learner_id))) activeSet.add(String(r.learner_id));
+    for (const r of sessRows) if (idSet.has(String(r.learner_id))) { activeSet.add(String(r.learner_id)); sessSet.add(String(r.learner_id)); }
+    for (const r of chRows) if (idSet.has(String(r.host_learner_id))) { activeSet.add(String(r.host_learner_id)); chSet.add(String(r.host_learner_id)); }
+    for (const r of ppRows) if (idSet.has(String(r.learner_id))) { activeSet.add(String(r.learner_id)); ppSet.add(String(r.learner_id)); }
+
+    openedCrediq = activeSet.size;
+    startedSession = sessSet.size;
+    hostedChallenge = chSet.size;
+    createdParentPay = ppSet.size;
+  }
+
+  return {
+    ok: true,
+    sentCount: recipientIds.length,
+    brevo,
+    app: { openedCrediq, startedSession, hostedChallenge, createdParentPay },
+  };
 }

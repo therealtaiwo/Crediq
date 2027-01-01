@@ -15,6 +15,8 @@ export default function FounderHQScreen({ onExit }) {
   const [paystackPing, setPaystackPing] = useState(null);
   const [nyBlastBusy, setNyBlastBusy] = useState(false);
   const [nyBlastRes, setNyBlastRes] = useState(null);
+  const [nyStats, setNyStats] = useState(null);
+  const [nyStatsBusy, setNyStatsBusy] = useState(false);
   const [telegramTest, setTelegramTest] = useState(null);
 
   // Users + Test Account state
@@ -702,47 +704,91 @@ export default function FounderHQScreen({ onExit }) {
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={{
               background: "#0B4644", color: "#FFFCF3", borderRadius: 18, padding: "16px 18px",
-              display: "flex", alignItems: "center", justifyContent: "space-between",
-              gap: 14, flexWrap: "wrap", border: "1.5px solid rgba(250,176,8,0.45)",
+              display: "flex", flexDirection: "column", gap: 12,
+              border: "1.5px solid rgba(250,176,8,0.45)",
             }}>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: "#FAB008", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>
-                  NEW YEAR 2027 · Q EMAIL BLAST
-                </div>
-                <div style={{ fontSize: 15, fontWeight: 800 }}>
-                  Send Q's Personalized New Year Email to This-Session Students
-                </div>
-                {nyBlastRes && (
-                  <div style={{ fontSize: 12.5, color: "#A7F3D0", fontWeight: 700, marginTop: 4 }}>
-                    {nyBlastRes.error
-                      ? `Error: ${nyBlastRes.error}`
-                      : `Done — Sent: ${nyBlastRes.sent ?? 0} · Already sent: ${nyBlastRes.skippedAlreadySent ?? 0} · Failed: ${nyBlastRes.failed ?? 0}`}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: "#FAB008", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>
+                    NEW YEAR 2027 · Q EMAIL BLAST &amp; LIVE STATS
                   </div>
-                )}
+                  <div style={{ fontSize: 15, fontWeight: 800 }}>
+                    Q's Personalized New Year Email (This-Session Students)
+                  </div>
+                  {nyBlastRes && (
+                    <div style={{ fontSize: 12.5, color: "#A7F3D0", fontWeight: 700, marginTop: 4 }}>
+                      {nyBlastRes.error
+                        ? `Error: ${nyBlastRes.error}`
+                        : `Done — Sent: ${nyBlastRes.sent ?? 0} · Already sent: ${nyBlastRes.skippedAlreadySent ?? 0} · Failed: ${nyBlastRes.failed ?? 0}`}
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    disabled={nyStatsBusy}
+                    onClick={async () => {
+                      setNyStatsBusy(true);
+                      try {
+                        const st = await apiCall("GET", "/api/send-notifications?action=ny2027_stats");
+                        setNyStats(st);
+                      } catch {}
+                      setNyStatsBusy(false);
+                    }}
+                    style={{
+                      padding: "11px 14px", borderRadius: 12, border: "1px solid rgba(255,252,243,0.28)",
+                      background: "rgba(255,252,243,0.10)", color: "#FFFCF3", fontWeight: 800,
+                      fontSize: 13, cursor: nyStatsBusy ? "wait" : "pointer", whiteSpace: "nowrap", fontFamily: "inherit",
+                    }}
+                  >
+                    {nyStatsBusy ? "Loading…" : "View Live Stats"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={nyBlastBusy}
+                    onClick={async () => {
+                      setNyBlastBusy(true);
+                      setNyBlastRes(null);
+                      try {
+                        const out = await apiCall("POST", "/api/send-notifications?action=ny2027_blast");
+                        setNyBlastRes(out);
+                        const st = await apiCall("GET", "/api/send-notifications?action=ny2027_stats").catch(() => null);
+                        if (st) setNyStats(st);
+                      } catch (e) {
+                        setNyBlastRes({ error: e?.message || "Failed to send" });
+                      } finally {
+                        setNyBlastBusy(false);
+                      }
+                    }}
+                    style={{
+                      padding: "11px 18px", borderRadius: 12, border: "none", background: "#FAB008",
+                      color: "#0B4644", fontWeight: 900, fontSize: 13.5, cursor: nyBlastBusy ? "wait" : "pointer",
+                      whiteSpace: "nowrap", fontFamily: "inherit",
+                    }}
+                  >
+                    {nyBlastBusy ? "Sending via Brevo…" : "Send Now (81 Students) →"}
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                disabled={nyBlastBusy}
-                onClick={async () => {
-                  setNyBlastBusy(true);
-                  setNyBlastRes(null);
-                  try {
-                    const out = await apiCall("POST", "/api/send-notifications?action=ny2027_blast");
-                    setNyBlastRes(out);
-                  } catch (e) {
-                    setNyBlastRes({ error: e?.message || "Failed to send" });
-                  } finally {
-                    setNyBlastBusy(false);
-                  }
-                }}
-                style={{
-                  padding: "11px 18px", borderRadius: 12, border: "none", background: "#FAB008",
-                  color: "#0B4644", fontWeight: 900, fontSize: 13.5, cursor: nyBlastBusy ? "wait" : "pointer",
-                  whiteSpace: "nowrap", fontFamily: "inherit",
-                }}
-              >
-                {nyBlastBusy ? "Sending via Brevo…" : "Send Now (81 Students) →"}
-              </button>
+              {nyStats && (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8, paddingTop: 4 }}>
+                  {[
+                    { k: "Sent", v: nyStats.sentCount ?? 0 },
+                    { k: "Delivered", v: nyStats.brevo?.delivered ?? 0 },
+                    { k: "Opened Email", v: nyStats.brevo?.uniqueOpens ?? 0 },
+                    { k: "Clicked Link", v: nyStats.brevo?.uniqueClicks ?? 0 },
+                    { k: "Opened CrediQ", v: nyStats.app?.openedCrediq ?? 0 },
+                    { k: "Practised", v: nyStats.app?.startedSession ?? 0 },
+                    { k: "Challenges", v: nyStats.app?.hostedChallenge ?? 0 },
+                    { k: "Parent Pay", v: nyStats.app?.createdParentPay ?? 0 },
+                  ].map((item) => (
+                    <div key={item.k} style={{ background: "rgba(255,252,243,0.08)", borderRadius: 12, padding: "9px 11px" }}>
+                      <div style={{ fontSize: 10.5, fontWeight: 700, color: "rgba(255,252,243,0.72)", textTransform: "uppercase" }}>{item.k}</div>
+                      <div style={{ fontSize: 20, fontWeight: 900, color: "#FAB008", marginTop: 2 }}>{item.v}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div style={S.kpiGrid}>
               <KpiCard label="Study Sessions" value={stats.totalSessions ?? "—"} />

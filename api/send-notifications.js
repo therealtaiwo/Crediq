@@ -11,7 +11,7 @@
 import webpush from "web-push";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, verifySupabaseBearerToken } from "./_lib/supabaseAdmin.js";
 import { reportSecurityEvent, runSilentAbuseAudit } from "./_lib/securityWatchdog.js";
-import { handleRetentionUnsubscribe, runRetentionEmailSweep, runNewYear2027QBlast } from "./_lib/retentionEmails.js";
+import { handleRetentionUnsubscribe, runRetentionEmailSweep, runNewYear2027QBlast, getNewYear2027QStats } from "./_lib/retentionEmails.js";
 
 function getCurrentWatHour() {
   const now = new Date();
@@ -219,14 +219,19 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Founder-authenticated 1-tap New Year 2027 Q Email Blast (idempotent via ny_2027_q_v1)
-  if (req.query?.action === "ny2027_blast") {
+  // Founder-authenticated 1-tap New Year 2027 Q Email Blast & Live Stats
+  if (req.query?.action === "ny2027_blast" || req.query?.action === "ny2027_stats") {
     const authHeader = req.headers.authorization || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
     const verified = token ? await verifySupabaseBearerToken(token) : null;
     const founderEmails = new Set(["taiwooloyedewrites@gmail.com", "favourwrites@gmail.com"]);
     if (!verified?.email || !founderEmails.has(String(verified.email).toLowerCase())) {
       res.status(401).json({ error: "Founder authentication required." });
+      return;
+    }
+    if (req.query?.action === "ny2027_stats") {
+      const stats = await getNewYear2027QStats({ apiKey: SUPABASE_SERVICE_ROLE_KEY });
+      res.status(200).json(stats);
       return;
     }
     const result = await runNewYear2027QBlast({ apiKey: SUPABASE_SERVICE_ROLE_KEY, dryRun: req.query?.dry === "1" });

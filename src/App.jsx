@@ -2915,7 +2915,6 @@ function ReportModal({question,user,onClose,onSubmit}) {
       padding="8px 20px 36px"
       overlayBackground="rgba(11,70,68,0.48)"
       ariaLabel="Flag this question"
-      sheetClassName="confirm-slide"
       sheetStyle={{border:"2px solid #0B4644",borderBottom:"none",boxShadow:"0 -16px 40px rgba(11,70,68,0.24)"}}
     >
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
@@ -2960,7 +2959,6 @@ function ConfirmQuit({onConfirm,onCancel,answered,total}) {
       padding="8px 20px 36px"
       overlayBackground="rgba(11,70,68,0.45)"
       ariaLabel="Leave this session"
-      sheetClassName="confirm-slide"
       sheetStyle={{border:"1.5px solid #E4E8E3",borderBottom:"none",boxShadow:"0 -16px 40px rgba(11,70,68,0.22)"}}
     >
         <div style={{textAlign:"center",marginBottom:20}}>
@@ -3189,7 +3187,6 @@ function PremiumGate({user,onClose,onUpgrade,onRestore,onRequireAuth,reason}) {
       padding="4px 20px 30px"
       overlayBackground="rgba(6,24,22,0.56)"
       ariaLabel="CrediQ Pass Upgrade"
-      sheetClassName="slide-up spring-in"
       sheetStyle={{border:"1px solid rgba(0,0,0,0.06)",borderBottom:"none",boxShadow:"0 -16px 44px rgba(0,0,0,0.22)"}}
     >
         <button onClick={onClose} aria-label="Close upgrade sheet" style={{position:"absolute",top:2,right:16,width:34,height:34,borderRadius:"50%",background:"#FFFFFF",border:"1px solid rgba(0,0,0,0.06)",boxShadow:"2px 4px 12px rgba(0,0,0,0.08)",cursor:"pointer",color:"#0B4644",fontWeight:800,zIndex:4}}>✕</button>

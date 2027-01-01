@@ -2,16 +2,18 @@ import React, { useEffect, useRef, useState } from "react";
 
 /**
  * SwipeableSheet
- * Native-feeling mobile bottom sheet with smooth 1:1 vertical finger tracking,
- * scroll-aware swipe-down-to-dismiss, velocity flick detection, proportional backdrop fade,
- * tactile grab handle, backdrop tap-to-close, and Escape key support.
+ * Native-feeling iOS/Android bottom sheet:
+ *  - Smooth slide-up entrance on mount (never conflicts with CSS keyframe fill-mode)
+ *  - Non-passive native touchmove listener so 1:1 finger drag works smoothly on Android Chrome & iOS Safari
+ *  - Drag UP to expand full-height (95dvh), drag DOWN to collapse or dismiss
+ *  - Velocity flick detection, proportional backdrop fade, backdrop tap-to-close, Escape key
  */
 export default function SwipeableSheet({
   onClose,
   children,
   zIndex = 250,
   maxWidth = 460,
-  maxHeight = "90dvh",
+  maxHeight = "88dvh",
   background = "#FFFCF3",
   borderRadius = "28px 28px 0 0",
   padding = "0 18px 26px",
@@ -19,18 +21,28 @@ export default function SwipeableSheet({
   overlayPadding = 0,
   overlayStyle = {},
   sheetStyle = {},
-  sheetClassName = "",
-  handleColor = "rgba(11, 70, 68, 0.22)",
+  handleColor = "rgba(11, 70, 68, 0.24)",
   ariaLabel,
   disableBackdropClose = false,
 }) {
+  const [entered, setEntered] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [closing, setClosing] = useState(false);
 
   const scrollRef = useRef(null);
   const sheetRef = useRef(null);
-  const dragStateRef = useRef({
+  const stateRef = useRef({
+    closing: false,
+    expanded: false,
+    dragY: 0,
+  });
+  stateRef.current.closing = closing;
+  stateRef.current.expanded = expanded;
+  stateRef.current.dragY = dragY;
+
+  const dragRef = useRef({
     active: false,
     fromHandle: false,
     startX: 0,
@@ -41,22 +53,26 @@ export default function SwipeableSheet({
     lockedAxis: null, // "y" | "x" | null
   });
 
+  // Smooth slide-up entrance on mount
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   const triggerClose = () => {
-    if (closing) return;
+    if (stateRef.current.closing) return;
     setClosing(true);
     setIsDragging(false);
-    const h = sheetRef.current?.offsetHeight || 480;
-    setDragY(h + 40);
+    const h = sheetRef.current?.offsetHeight || 520;
+    setDragY(h + 48);
     setTimeout(() => {
       if (onClose) onClose();
-    }, 200);
+    }, 220);
   };
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "Escape" && !disableBackdropClose) {
-        triggerClose();
-      }
+      if (e.key === "Escape" && !disableBackdropClose) triggerClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -68,9 +84,9 @@ export default function SwipeableSheet({
   };
 
   const beginDrag = (clientX, clientY, fromHandle) => {
-    if (closing) return;
+    if (stateRef.current.closing) return;
     const now = performance.now();
-    dragStateRef.current = {
+    dragRef.current = {
       active: true,
       fromHandle,
       startX: clientX,
@@ -80,14 +96,12 @@ export default function SwipeableSheet({
       velocity: 0,
       lockedAxis: fromHandle ? "y" : null,
     };
-    if (fromHandle) {
-      setIsDragging(true);
-    }
+    if (fromHandle) setIsDragging(true);
   };
 
   const moveDrag = (clientX, clientY, preventDefault) => {
-    const st = dragStateRef.current;
-    if (!st.active || closing) return;
+    const st = dragRef.current;
+    if (!st.active || stateRef.current.closing) return;
 
     const dx = clientX - st.startX;
     const dy = clientY - st.startY;
@@ -96,7 +110,13 @@ export default function SwipeableSheet({
       if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
       const scrollEl = scrollRef.current;
       const atTop = !scrollEl || scrollEl.scrollTop <= 1;
-      if (dy > 0 && Math.abs(dy) > Math.abs(dx) && atTop) {
+      const atBottom =
+        !scrollEl ||
+        scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 2;
+
+      const vertical = Math.abs(dy) > Math.abs(dx);
+      // Allow dragging DOWN when at top, or dragging UP when not yet expanded & at top/bottom
+      if (vertical && ((dy > 0 && atTop) || (dy < 0 && !stateRef.current.expanded && (atTop || atBottom)))) {
         st.lockedAxis = "y";
         st.startY = clientY;
         st.lastY = clientY;
@@ -110,24 +130,26 @@ export default function SwipeableSheet({
     }
 
     if (st.lockedAxis !== "y") return;
+    if (preventDefault) preventDefault();
 
     const effectiveDy = clientY - st.startY;
-    if (effectiveDy > 0) {
-      if (preventDefault) preventDefault();
-      const now = performance.now();
-      const dt = Math.max(1, now - st.lastTime);
-      st.velocity = (clientY - st.lastY) / dt;
-      st.lastY = clientY;
-      st.lastTime = now;
+    const now = performance.now();
+    const dt = Math.max(1, now - st.lastTime);
+    st.velocity = (clientY - st.lastY) / dt;
+    st.lastY = clientY;
+    st.lastTime = now;
+
+    if (effectiveDy >= 0) {
+      // Smooth 1:1 downward tracking
       setDragY(effectiveDy);
     } else {
-      // Subtle upward rubber-band when pulling past top
-      setDragY(effectiveDy * 0.14);
+      // Smooth upward pull (with gentle resistance once expanded)
+      setDragY(stateRef.current.expanded ? effectiveDy * 0.16 : effectiveDy * 0.55);
     }
   };
 
   const endDrag = () => {
-    const st = dragStateRef.current;
+    const st = dragRef.current;
     if (!st.active) return;
     st.active = false;
     setIsDragging(false);
@@ -137,9 +159,25 @@ export default function SwipeableSheet({
       return;
     }
 
-    const shouldDismiss =
-      dragY > 96 || (st.velocity > 0.42 && dragY > 34);
+    const currentDragY = stateRef.current.dragY;
+    const vel = st.velocity;
 
+    // 1. Dragged or flicked UP -> Expand sheet taller
+    if (currentDragY < -36 || vel < -0.45) {
+      setExpanded(true);
+      setDragY(0);
+      return;
+    }
+
+    // 2. Dragged or flicked DOWN
+    if (stateRef.current.expanded && currentDragY > 60 && currentDragY < 180 && vel < 0.75) {
+      // Collapse from full-height back to normal resting height
+      setExpanded(false);
+      setDragY(0);
+      return;
+    }
+
+    const shouldDismiss = currentDragY > 92 || (vel > 0.42 && currentDragY > 32);
     if (shouldDismiss) {
       triggerClose();
     } else {
@@ -147,26 +185,43 @@ export default function SwipeableSheet({
     }
   };
 
-  // Touch handlers (anywhere on sheet)
-  const onTouchStart = (e) => {
-    if (e.touches.length !== 1) return;
-    const fromHandle = Boolean(e.target?.closest?.("[data-cq-sheet-handle='1']"));
-    if (!fromHandle && isInteractiveInput(e.target)) return;
-    const t = e.touches[0];
-    beginDrag(t.clientX, t.clientY, fromHandle);
-  };
+  // Attach native non-passive touch listeners so Android Chrome never steals the swipe!
+  useEffect(() => {
+    const node = sheetRef.current;
+    if (!node) return;
 
-  const onTouchMove = (e) => {
-    if (!dragStateRef.current.active || e.touches.length !== 1) return;
-    const t = e.touches[0];
-    moveDrag(t.clientX, t.clientY, () => {
-      if (e.cancelable) e.preventDefault();
-    });
-  };
+    const handleTouchStart = (e) => {
+      if (e.touches.length !== 1) return;
+      const fromHandle = Boolean(e.target?.closest?.("[data-cq-sheet-handle='1']"));
+      if (!fromHandle && isInteractiveInput(e.target)) return;
+      const t = e.touches[0];
+      beginDrag(t.clientX, t.clientY, fromHandle);
+    };
 
-  const onTouchEnd = () => endDrag();
+    const handleTouchMove = (e) => {
+      if (!dragRef.current.active || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      moveDrag(t.clientX, t.clientY, () => {
+        if (e.cancelable) e.preventDefault();
+      });
+    };
 
-  // Mouse pointer drag on the grab handle (for desktop testing/users)
+    const handleTouchEnd = () => endDrag();
+
+    node.addEventListener("touchstart", handleTouchStart, { passive: true });
+    node.addEventListener("touchmove", handleTouchMove, { passive: false });
+    node.addEventListener("touchend", handleTouchEnd, { passive: true });
+    node.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+
+    return () => {
+      node.removeEventListener("touchstart", handleTouchStart);
+      node.removeEventListener("touchmove", handleTouchMove);
+      node.removeEventListener("touchend", handleTouchEnd);
+      node.removeEventListener("touchcancel", handleTouchEnd);
+    };
+  }, []);
+
+  // Desktop mouse drag on grab handle
   const onHandleMouseDown = (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -182,9 +237,13 @@ export default function SwipeableSheet({
     window.addEventListener("mouseup", onMouseUp);
   };
 
-  const backdropProgress = closing
+  const backdropOpacity = !entered || closing
     ? 0
     : Math.max(0.15, Math.min(1, 1 - Math.max(0, dragY) / 340));
+
+  const sheetTransform = !entered
+    ? "translate3d(0, 100%, 0)"
+    : `translate3d(0, ${dragY}px, 0)`;
 
   return (
     <div
@@ -205,24 +264,20 @@ export default function SwipeableSheet({
         alignItems: "flex-end",
         justifyContent: "center",
         padding: overlayPadding,
-        opacity: backdropProgress,
-        transition: isDragging ? "none" : "opacity 200ms ease",
+        opacity: backdropOpacity,
+        transition: isDragging ? "none" : "opacity 220ms ease",
         fontFamily: "'Onest', -apple-system, BlinkMacSystemFont, sans-serif",
         ...overlayStyle,
       }}
     >
       <div
         ref={sheetRef}
-        className={sheetClassName}
         onClick={(e) => e.stopPropagation()}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchEnd}
         style={{
           width: "100%",
           maxWidth,
-          maxHeight,
+          maxHeight: expanded ? "96dvh" : maxHeight,
+          minHeight: expanded ? "86dvh" : undefined,
           background,
           borderRadius,
           position: "relative",
@@ -230,17 +285,15 @@ export default function SwipeableSheet({
           flexDirection: "column",
           overflow: "hidden",
           boxShadow: "0 -18px 48px rgba(6, 24, 22, 0.28)",
-          transform: `translate3d(0, ${dragY}px, 0)`,
+          transform: sheetTransform,
           transition: isDragging
             ? "none"
-            : closing
-            ? "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)"
-            : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+            : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), max-height 240ms ease, min-height 240ms ease",
           willChange: "transform",
           ...sheetStyle,
         }}
       >
-        {/* Natural Swipe-Down Grab Handle */}
+        {/* Tactile Drag Handle (drag UP to expand, drag DOWN to dismiss) */}
         <div
           data-cq-sheet-handle="1"
           onMouseDown={onHandleMouseDown}
@@ -250,7 +303,7 @@ export default function SwipeableSheet({
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
-            padding: "11px 0 8px",
+            padding: "12px 0 10px",
             cursor: isDragging ? "grabbing" : "grab",
             touchAction: "none",
             userSelect: "none",
@@ -258,8 +311,8 @@ export default function SwipeableSheet({
         >
           <div
             style={{
-              width: 42,
-              height: 4.5,
+              width: 44,
+              height: 5,
               borderRadius: 999,
               background: handleColor,
             }}

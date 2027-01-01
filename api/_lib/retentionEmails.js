@@ -591,12 +591,32 @@ export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY,
   const logs = logsRes.ok ? await logsRes.json() : [];
   const sentIds = new Set(logs.map((l) => String(l.learner_id || "")));
 
+  // Cross-check Brevo's own event log for tag `ny_2027_q_v1` so any emails already
+  // accepted by Brevo (even if a prior DB log insert failed) are NEVER duplicated.
+  const brevoSentEmails = new Set();
+  if (brevoKey) {
+    try {
+      const evRes = await fetch(
+        `https://api.brevo.com/v3/smtp/statistics/events?tags=${encodeURIComponent(dedupeKey)}&days=3&limit=500`,
+        { headers: { "api-key": brevoKey, Accept: "application/json" } }
+      );
+      if (evRes.ok) {
+        const evData = await evRes.json().catch(() => ({}));
+        for (const ev of evData.events || []) {
+          const em = String(ev.email || "").trim().toLowerCase();
+          if (em) brevoSentEmails.add(em);
+        }
+      }
+    } catch {}
+  }
+
   let sent = 0;
   let skippedAlreadySent = 0;
   let failed = 0;
   const errors = [];
 
   const queue = [];
+  const backfillRows = [];
   for (const p of profiles) {
     const email = String(p.email || "").trim().toLowerCase();
     if (!email || !email.includes("@")) continue;
@@ -604,16 +624,41 @@ export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY,
       skippedAlreadySent += 1;
       continue;
     }
+    if (brevoSentEmails.has(email)) {
+      skippedAlreadySent += 1;
+      sentIds.add(String(p.id));
+      backfillRows.push({
+        learner_id: p.id,
+        email_type: "new_year_2027",
+        dedupe_key: dedupeKey,
+        recipient_email: email,
+        subject: `Happy New Year, ${getFirstName(p.display_name)} — Q brought 2 big upgrades for 2027`,
+        status: "sent",
+      });
+      continue;
+    }
     sentIds.add(String(p.id));
     queue.push({ p, email });
+  }
+
+  if (backfillRows.length > 0 && !dryRun) {
+    await fetch(`${SUPABASE_URL}/rest/v1/retention_email_logs?on_conflict=learner_id,dedupe_key`, {
+      method: "POST",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        Prefer: "resolution=ignore-duplicates,return=minimal",
+      },
+      body: JSON.stringify(backfillRows),
+    }).catch(() => {});
   }
 
   if (dryRun) {
     return { ok: true, dryRun, eligible: profiles.length, sent: queue.length, skippedAlreadySent, failed: 0, errors: [] };
   }
 
-  // Send in parallel batches of 10 so all 81 emails finish in ~2-3 seconds (well under serverless timeout)
-  const BATCH_SIZE = 10;
+  // Send in gentle batches of 5 with a short pause to respect Brevo burst rate limits
+  const BATCH_SIZE = 5;
   for (let i = 0; i < queue.length; i += BATCH_SIZE) {
     const chunk = queue.slice(i, i + BATCH_SIZE);
     await Promise.all(
@@ -661,6 +706,9 @@ export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY,
         }
       })
     );
+    if (i + BATCH_SIZE < queue.length) {
+      await new Promise((r) => setTimeout(r, 250));
+    }
   }
 
   return { ok: true, dryRun, eligible: profiles.length, sent, skippedAlreadySent, failed, errors: errors.slice(0, 5) };

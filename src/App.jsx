@@ -9500,7 +9500,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
 
             <AiTutorButton user={user} question={q} questionId={q.id} studentAnswer={selectedOpt} onUpgrade={onUpgrade} T={T} remainingToday={remainingToday} setRemainingToday={setRemainingToday}/>
             <TopicNotesButton user={user} subject={q.subject||selSub} topic={q.topic} T={T} onUpgrade={onUpgrade} onOpenStudy={onOpenStudy}/>
-            {isFounder(user) && <ShareQuestionButton question={q} subject={q.subject||selSub} examTrack={user?.examTrack||"JAMB"} />}
+            <ShareQuestionButton question={q} subject={q.subject||selSub} examTrack={user?.examTrack||"JAMB"} />
 
             <div style={{marginTop:16}}>
               <BtnPrimary onClick={next}>
@@ -16597,7 +16597,7 @@ export default function App() {
         />
       )}
 
-      {showChallengesHub && user && isFounder(user) && (
+      {showChallengesHub && user && (
         <Suspense fallback={null}>
           <ChallengesHubModal
             user={user}
@@ -16741,7 +16741,7 @@ export default function App() {
               resumeSession={resumeCandidate}
               onResumeSession={handleResumeSession}
               onNav={handleNav}
-              onOpenChallenges={isFounder(user) ? () => setShowChallengesHub(true) : undefined}
+              onOpenChallenges={() => setShowChallengesHub(true)}
               onSelectSubject={(sub, opts) => {
                 if (isGuestAccount(user)) {
                   openAuthFlow("signup", "Create a free account or log in to unlock your study room & tests and save your plan.");

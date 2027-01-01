@@ -240,7 +240,7 @@ function buildEmailContent(type, ctx) {
   };
 }
 
-async function sendViaBrevo({ brevoKey, toEmail, toName, subject, html, text, unsubUrl }) {
+async function sendViaBrevo({ brevoKey, toEmail, toName, subject, html, text, unsubUrl, senderName = SENDER_NAME }) {
   const res = await fetch(BREVO_API_URL, {
     method: "POST",
     headers: {
@@ -249,7 +249,7 @@ async function sendViaBrevo({ brevoKey, toEmail, toName, subject, html, text, un
       Accept: "application/json",
     },
     body: JSON.stringify({
-      sender: { name: SENDER_NAME, email: SENDER_EMAIL },
+      sender: { name: senderName, email: SENDER_EMAIL },
       replyTo: { name: SENDER_NAME, email: SENDER_EMAIL },
       to: [{ email: toEmail, name: toName }],
       subject,
@@ -441,5 +441,210 @@ export async function runRetentionEmailSweep({ apiKey = SUPABASE_SERVICE_ROLE_KE
     }
   }
 
-  return { ok: true, dryRun, isSundayWat, sent, failed, counts, errors };
+  // One-time New Year 2027 Q Blast for this-session students (Jan 1 – Jan 3, 2027, idempotent via ny_2027_q_v1)
+  let newYear2027 = null;
+  if (nowMs >= Date.parse("2027-01-01T00:00:00Z") && nowMs <= Date.parse("2027-01-04T00:00:00Z")) {
+    newYear2027 = await runNewYear2027QBlast({ apiKey, dryRun }).catch((e) => ({
+      ok: false,
+      error: String(e?.message || "NY2027 blast error").slice(0, 160),
+    }));
+  }
+
+  return { ok: true, dryRun, isSundayWat, sent, failed, counts, newYear2027, errors };
+}
+
+function detectStudentExamLabel(rawSubjects) {
+  if (!rawSubjects || typeof rawSubjects !== "object" || Array.isArray(rawSubjects)) {
+    return "JAMB";
+  }
+  const jamb = Array.isArray(rawSubjects.JAMB) ? rawSubjects.JAMB.filter(Boolean) : [];
+  const jupeb = Array.isArray(rawSubjects.JUPEB) ? rawSubjects.JUPEB.filter(Boolean) : [];
+  if (jamb.length > 0 && jupeb.length > 0) return "JAMB & JUPEB";
+  if (jupeb.length > 0) return "JUPEB";
+  return "JAMB";
+}
+
+function buildNewYear2027QEmail({ firstName, examLabel, unsubUrl }) {
+  const safeName = escapeHtml(firstName || "Scholar");
+  const safeExam = escapeHtml(examLabel || "JAMB");
+  const subject = `Happy New Year, ${firstName || "Scholar"} — Q brought 2 big upgrades for 2027`;
+  const ctaUrl = `${APP_ORIGIN}/?ref=EMAIL_NY2027_Q`;
+
+  const html = `<!doctype html>
+<html>
+<body style="margin:0;padding:24px 12px;background:#FFFCF3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0B4644;">
+  <div style="max-width:560px;margin:0 auto;">
+    <div style="background:#0B4644;border-radius:24px;padding:26px 24px 24px;color:#FFFCF3;margin-bottom:18px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td style="vertical-align:middle;">
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.10em;text-transform:uppercase;color:#FAB008;margin-bottom:6px;">HAPPY NEW YEAR · 2027</div>
+            <div style="font-size:24px;font-weight:900;line-height:1.18;color:#FFFFFF;">Hey ${safeName}! Q here.</div>
+          </td>
+          <td style="width:76px;text-align:right;vertical-align:middle;">
+            <img src="${APP_ORIGIN}/images/q/256/q-celebration.webp" alt="Q from CrediQ" width="70" height="70" style="display:inline-block;border-radius:16px;" />
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E1E8E4;border-radius:22px;padding:24px 22px;margin-bottom:16px;">
+      <p style="margin:0 0 14px;font-size:15.5px;line-height:1.6;color:#1A2E2B;">
+        Happy New Year! Hope you're having a really good start to 2027.
+      </p>
+      <p style="margin:0 0 14px;font-size:15.5px;line-height:1.6;color:#1A2E2B;">
+        No long talk today — I just wanted to wish you a strong year ahead and make sure you don't walk into <strong>${safeExam}</strong> this year guessing where you stand.
+      </p>
+      <p style="margin:0 0 18px;font-size:15.5px;line-height:1.6;color:#1A2E2B;">
+        Whenever you're ready to ease back in (even just 3 minutes today or tomorrow), Taiwo and I just dropped <strong>two huge upgrades</strong> on CrediQ for 2027:
+      </p>
+
+      <div style="background:#F4FAF6;border:1.5px solid #C6E6D3;border-radius:16px;padding:16px 18px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:#16684A;margin-bottom:5px;">NEW · LIVE TODAY</div>
+        <div style="font-size:16.5px;font-weight:900;color:#0B4644;margin-bottom:6px;">Group Challenges — Dare Your Study Group</div>
+        <p style="margin:0;font-size:14px;line-height:1.55;color:#27423E;">
+          Pick any subject you offer, get a room link in 2 taps, and test yourself head-to-head with friends on the <strong>exact same questions</strong> — zero signup needed for them, plus a live leaderboard and CrediQ Score Card!
+        </p>
+      </div>
+
+      <div style="background:#FFFBF0;border:1.5px solid #F3D98B;border-radius:16px;padding:16px 18px;margin-bottom:20px;">
+        <div style="font-size:12px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:#B45309;margin-bottom:5px;">NEW · NO CARD NEEDED</div>
+        <div style="font-size:16.5px;font-weight:900;color:#0B4644;margin-bottom:6px;">Ask a Parent or Sponsor to Pay</div>
+        <p style="margin:0;font-size:14px;line-height:1.55;color:#27423E;">
+          Want full CrediQ Pass without using your own card? Tap <strong>"Ask a Parent or Sponsor to Pay"</strong> inside CrediQ to send Mum, Dad, or a sponsor an official payment link on WhatsApp — the moment they pay, your account unlocks automatically!
+        </p>
+      </div>
+
+      <div style="text-align:center;margin:22px 0 8px;">
+        <a href="${ctaUrl}" style="display:inline-block;padding:15px 30px;background:#FAB008;color:#0B4644;text-decoration:none;border-radius:14px;font-weight:900;font-size:15.5px;">Open CrediQ &amp; Try Them Now →</a>
+      </div>
+
+      <p style="margin:20px 0 0;font-size:14.5px;line-height:1.55;color:#3F5754;">
+        Wishing you a winning 2027 — let's make it count!<br/>
+        <strong style="color:#0B4644;">— Q (and Taiwo) · CrediQ</strong>
+      </p>
+    </div>
+
+    <p style="margin:0;text-align:center;font-size:12px;color:#7A8782;">
+      Sent by Q &amp; Taiwo at <a href="${APP_ORIGIN}" style="color:#0B4644;text-decoration:none;font-weight:700;">CrediQ</a> ·
+      <a href="${unsubUrl}" style="color:#7A8782;">Unsubscribe</a>
+    </p>
+  </div>
+</body>
+</html>`;
+
+  const text = `Hi ${firstName || "Scholar"},
+
+Happy New Year! Q here — hope you're having a really good start to 2027.
+
+No long talk today — I just wanted to wish you a strong year ahead and make sure you don't walk into ${examLabel} this year guessing where you stand.
+
+Whenever you're ready to ease back in (even just 3 minutes today or tomorrow), Taiwo and I just dropped two huge upgrades on CrediQ for 2027:
+
+1. GROUP CHALLENGES (LIVE TODAY):
+Pick any subject you offer, get a room link in 2 taps, and test yourself head-to-head with friends on the exact same questions — zero signup needed for them, plus a live leaderboard and CrediQ Score Card!
+
+2. ASK A PARENT OR SPONSOR TO PAY (NEW):
+Want full CrediQ Pass without using your own card? Tap "Ask a Parent or Sponsor to Pay" inside CrediQ to send Mum, Dad, or a sponsor an official payment link on WhatsApp — the moment they pay, your account unlocks automatically!
+
+Open CrediQ & Try Them Now:
+${ctaUrl}
+
+Wishing you a winning 2027 — let's make it count!
+— Q (and Taiwo) · CrediQ
+
+Unsubscribe: ${unsubUrl}`;
+
+  return { subject, html, text };
+}
+
+export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY, dryRun = false } = {}) {
+  const brevoKey = process.env.BREVO_API_KEY;
+  if (!brevoKey && !dryRun) {
+    return { skipped: true, reason: "BREVO_API_KEY not configured" };
+  }
+  if (!apiKey) {
+    return { skipped: true, reason: "SUPABASE_SERVICE_ROLE_KEY missing" };
+  }
+
+  const headers = { apikey: apiKey, Authorization: `Bearer ${apiKey}` };
+  const dedupeKey = "ny_2027_q_v1";
+
+  const [profilesRes, logsRes] = await Promise.all([
+    fetch(
+      `${SUPABASE_URL}/rest/v1/learner_profiles?select=id,email,display_name,subjects,created_at,is_test_account,email_unsubscribed&created_at=gte.2026-11-01T00:00:00Z&email=not.is.null&is_test_account=is.false&email_unsubscribed=is.false&order=created_at.desc&limit=250`,
+      { headers }
+    ),
+    fetch(
+      `${SUPABASE_URL}/rest/v1/retention_email_logs?select=learner_id&dedupe_key=eq.${encodeURIComponent(dedupeKey)}&limit=500`,
+      { headers }
+    ),
+  ]);
+
+  const profiles = profilesRes.ok ? await profilesRes.json() : [];
+  const logs = logsRes.ok ? await logsRes.json() : [];
+  const sentIds = new Set(logs.map((l) => String(l.learner_id || "")));
+
+  let sent = 0;
+  let skippedAlreadySent = 0;
+  let failed = 0;
+  const errors = [];
+
+  for (const p of profiles) {
+    const email = String(p.email || "").trim().toLowerCase();
+    if (!email || !email.includes("@")) continue;
+    if (sentIds.has(String(p.id))) {
+      skippedAlreadySent += 1;
+      continue;
+    }
+
+    const firstName = getFirstName(p.display_name, email);
+    const examLabel = detectStudentExamLabel(p.subjects);
+    const unsubUrl = buildUnsubscribeUrl(p.id);
+    const content = buildNewYear2027QEmail({ firstName, examLabel, unsubUrl });
+
+    if (dryRun) {
+      sent += 1;
+      continue;
+    }
+
+    try {
+      const msgId = await sendViaBrevo({
+        brevoKey,
+        toEmail: email,
+        toName: firstName,
+        senderName: "Q from CrediQ",
+        subject: content.subject,
+        html: content.html,
+        text: content.text,
+        unsubUrl,
+      });
+
+      await fetch(`${SUPABASE_URL}/rest/v1/retention_email_logs?on_conflict=learner_id,dedupe_key`, {
+        method: "POST",
+        headers: {
+          ...headers,
+          "Content-Type": "application/json",
+          Prefer: "resolution=ignore-duplicates,return=minimal",
+        },
+        body: JSON.stringify({
+          learner_id: p.id,
+          email_type: "new_year_2027",
+          dedupe_key: dedupeKey,
+          recipient_email: email,
+          subject: content.subject,
+          provider_message_id: msgId,
+          status: "sent",
+        }),
+      }).catch(() => {});
+
+      sentIds.add(String(p.id));
+      sent += 1;
+    } catch (err) {
+      failed += 1;
+      errors.push({ email, message: String(err?.message || "Brevo error").slice(0, 120) });
+    }
+  }
+
+  return { ok: true, dryRun, eligible: profiles.length, sent, skippedAlreadySent, failed, errors: errors.slice(0, 5) };
 }

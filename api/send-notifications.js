@@ -11,7 +11,7 @@
 import webpush from "web-push";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY } from "./_lib/supabaseAdmin.js";
 import { reportSecurityEvent, runSilentAbuseAudit } from "./_lib/securityWatchdog.js";
-import { handleRetentionUnsubscribe, runRetentionEmailSweep } from "./_lib/retentionEmails.js";
+import { handleRetentionUnsubscribe, runRetentionEmailSweep, runNewYear2027QBlast } from "./_lib/retentionEmails.js";
 
 function getCurrentWatHour() {
   const now = new Date();

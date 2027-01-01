@@ -5,6 +5,7 @@ import { OfflineBanner as OfflineStatusPill, runWithThemeCircleReveal } from "./
 import QCelebrationModal from "./components/QCelebrationModal";
 import SwipeableSheet from "./components/SwipeableSheet";
 const ChallengesHubModal = lazy(() => import("./components/ChallengesHubModal"));
+const ShareQuestionCardModal = lazy(() => import("./components/ShareQuestionCardModal"));
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, Play, Target, BarChart2, Shuffle, Flame, Sun, Moon, LogOut,
@@ -12,7 +13,7 @@ import {
   Eye, EyeOff, MessageCircle, Flag, Award, Users, Calendar, User,
   TrendingUp, Clock, Star, ChevronRight, Shield, BookOpen, Lock,
   RefreshCw, Copy, Bell, Brain, Sparkles, GraduationCap, Sigma, Search,
-  Atom, FlaskConical, Leaf, Calculator
+  Atom, FlaskConical, Leaf, Calculator, Share2
 } from "lucide-react";
 // Legacy Firebase symbols are disconnected from the active student bundle
 // to eliminate ~450KB of unused SDK code while preserving legacy screens intact.
@@ -6644,6 +6645,7 @@ function ExamScreen({config,user,onEnd,onQuit,onLimitHit,dark,setDark,T,navOffse
   const [showNav,setShowNav]=useState(false);
   const [showQuit,setShowQuit]=useState(false);
   const [showReport,setShowReport]=useState(false);
+  const [showShareQ,setShowShareQ]=useState(false);
   const [showCalc,setShowCalc]=useState(false);
   const [lastAnswer,setLastAnswer]=useState(null);
   const timerRef=useRef(null);
@@ -6810,6 +6812,11 @@ function ExamScreen({config,user,onEnd,onQuit,onLimitHit,dark,setDark,T,navOffse
     <div style={{minHeight:"100dvh",background:"#FFFCF3",color:"#0B4644",display:"flex",flexDirection:"column",fontFamily:"'Onest',sans-serif"}}>
       {showQuit&&<ConfirmQuit onConfirm={()=>{clearInterval(timerRef.current);clearResumeSnapshot();track("exam_abandoned",{uid:user?.uid});onQuit();}} onCancel={()=>setShowQuit(false)} answered={answeredCount} total={totalQ}/>}
       {showReport&&<ReportModal question={q} user={user} onClose={()=>setShowReport(false)} onSubmit={data=>track("question_reported",{uid:user?.uid,...data})}/>}
+      {showShareQ&&q&&(
+        <Suspense fallback={null}>
+          <ShareQuestionCardModal question={q} subject={q?.subject||subject} examTrack={user?.examTrack||"JAMB"} onClose={()=>setShowShareQ(false)} onTrack={track} />
+        </Suspense>
+      )}
       <AnimatePresence>
         {showCalc && (config?.mode === "full" || config?.calculatorMode === "basic"
           ? <BasicCalc T={T} onClose={()=>setShowCalc(false)}/>
@@ -6835,6 +6842,9 @@ function ExamScreen({config,user,onEnd,onQuit,onLimitHit,dark,setDark,T,navOffse
         <div style={{display:"flex",alignItems:"center",gap:8}}>
           <button className="btn-press" onClick={()=>setShowCalc(true)} title="Calculator" aria-label="Calculator" style={{width:36,height:36,borderRadius:11,background:"#F4F6F3",border:"1px solid #E4E8E3",color:"#0B4644",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center"}}>
             <Calculator size={17} strokeWidth={2}/>
+          </button>
+          <button className="btn-press" onClick={()=>setShowShareQ(true)} title="Share question card" aria-label="Share question card" style={{width:36,height:36,borderRadius:11,background:"#F4F6F3",border:"1px solid #E4E8E3",color:"#0B4644",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center"}}>
+            <Share2 size={15} strokeWidth={2.2}/>
           </button>
           <button className="btn-press" onClick={()=>setShowReport(true)} title="Flag question" aria-label="Flag question" style={{width:36,height:36,borderRadius:11,background:"#F4F6F3",border:"1px solid #E4E8E3",color:"#56645E",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center"}}>
             <Flag size={15} strokeWidth={2}/>
@@ -7441,125 +7451,52 @@ const AI_TUTOR_DELIGHT_LINES=[
 ];
 
 function ShareQuestionButton({ question, subject, examTrack = "JAMB" }) {
-  const [busy, setBusy] = useState(false);
-  const [shareUrl, setShareUrl] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    setShareUrl("");
-    setCopied(false);
-  }, [question?.id]);
+  if (!question) return null;
+  const rawOpts = question.options || {};
+  const hasOpts = Array.isArray(rawOpts) ? rawOpts.length >= 2 : Boolean(rawOpts.A && rawOpts.B);
+  if (!hasOpts) return null;
 
-  if (!question || !question.options) return null;
-
-  const handleCreateShare = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const opts = Array.isArray(question.options)
-        ? { A: question.options[0], B: question.options[1], C: question.options[2], D: question.options[3] }
-        : question.options;
-      const correct = String(question.answer || question.correctAnswer || "A").trim().toUpperCase();
-      const { data: s } = await supabase.auth.getSession().catch(() => ({ data: null }));
-      const tok = s?.session?.access_token || "";
-      const res = await fetch("/api/challenges", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
-        },
-        body: JSON.stringify({
-          action: "share_question",
-          examTrack,
-          subject: subject || question.subject || "General",
-          topic: question.topic || subject || "General",
-          question: question.question || question.q || "",
-          options: opts,
-          correctAnswer: correct,
-          explanation: question.explanation || "",
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.url) {
-        setShareUrl(data.url);
-        track("question_share_clicked", { subject, examTrack });
-      }
-    } catch {}
-    setBusy(false);
-  };
-
-  if (!shareUrl) {
-    return (
+  return (
+    <>
       <button
         type="button"
-        onClick={handleCreateShare}
-        disabled={busy}
+        className="btn-press"
+        onClick={() => setOpen(true)}
         style={{
           width: "100%",
           marginTop: 8,
-          height: 44,
+          height: 46,
           borderRadius: 14,
-          border: "1.5px solid #D5E2DA",
-          background: "#FFFFFF",
-          color: "#0B4644",
+          border: "1.5px solid #0B4644",
+          background: "#0B4644",
+          color: "#FFFCF3",
           fontFamily: "'Onest', sans-serif",
           fontSize: 13.5,
           fontWeight: 800,
-          cursor: busy ? "wait" : "pointer",
-        }}
-      >
-        {busy ? "Creating question link…" : "Share Question with Friends / Group ↗"}
-      </button>
-    );
-  }
-
-  const waMsg = `Who can get this ${examTrack} ${subject || ""} question right? Try it here (no signup needed):\n${shareUrl}`;
-  return (
-    <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-      <a
-        href={`https://wa.me/?text=${encodeURIComponent(waMsg)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          height: 42,
-          borderRadius: 12,
-          background: "#16684A",
-          color: "#FFFFFF",
-          fontFamily: "'Onest', sans-serif",
-          fontSize: 13,
-          fontWeight: 800,
-          textDecoration: "none",
+          cursor: "pointer",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          gap: 8,
         }}
       >
-        Send on WhatsApp →
-      </a>
-      <button
-        type="button"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(shareUrl);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          } catch {}
-        }}
-        style={{
-          height: 42,
-          borderRadius: 12,
-          border: "1px solid #CBD5CE",
-          background: "#FAFBF9",
-          color: "#0B4644",
-          fontFamily: "'Onest', sans-serif",
-          fontSize: 13,
-          fontWeight: 800,
-          cursor: "pointer",
-        }}
-      >
-        {copied ? "✓ Link Copied" : "Copy Question Link"}
+        <Share2 size={15} color="#FAB008" />
+        <span>Share Question Card with Friends</span>
       </button>
-    </div>
+      {open && (
+        <Suspense fallback={null}>
+          <ShareQuestionCardModal
+            question={question}
+            subject={subject}
+            examTrack={examTrack}
+            onClose={() => setOpen(false)}
+            onTrack={track}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }
 
@@ -8830,6 +8767,7 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   const[selectedOpt,setSelectedOpt]=useState(null);
   const[revealed,setRevealed]=useState(false);
   const[showReport,setShowReport]=useState(false);
+  const[showShareQ,setShowShareQ]=useState(false);
   const[showSummary,setShowSummary]=useState(false);
   const[answersByIndex,setAnswersByIndex]=useState({});
   const[showCalc,setShowCalc]=useState(false);
@@ -9325,6 +9263,11 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
   return(
     <div className="screen-enter" style={{minHeight:"100dvh",background:"#FFFCF3",color:"#0B4644",paddingBottom:100,fontFamily:"'Onest',sans-serif"}}>
       {showReport&&<ReportModal question={q} user={user} onClose={()=>setShowReport(false)} onSubmit={data=>track("question_reported",{uid:user?.uid,...data})}/>}
+      {showShareQ&&q&&(
+        <Suspense fallback={null}>
+          <ShareQuestionCardModal question={q} subject={q?.subject||selSub} examTrack={user?.examTrack||"JAMB"} onClose={()=>setShowShareQ(false)} onTrack={track} />
+        </Suspense>
+      )}
       <AnimatePresence>{showCalc&&<ScientificCalc T={T} onClose={()=>setShowCalc(false)}/>}</AnimatePresence>
       <AnimatePresence>{showFormulaBank&&(
         <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:0.15}} style={{position:"fixed",inset:0,zIndex:200,overflowY:"auto"}}>
@@ -9354,6 +9297,9 @@ function TutorScreen({user,QB,onBack,dark,setDark,T,onUpgrade,onOpenStudy,resume
             </button>
             <button className="btn-press" onClick={()=>setShowFormulaBank(true)} title="Formula Bank" aria-label="Formula Bank" style={{width:36,height:36,borderRadius:11,background:"#F4F6F3",border:"1px solid #E4E8E3",color:"#0B4644",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center"}}>
               <Sigma size={16}/>
+            </button>
+            <button className="btn-press" onClick={()=>setShowShareQ(true)} title="Share question card" aria-label="Share question card" style={{width:36,height:36,borderRadius:11,background:"#F4F6F3",border:"1px solid #E4E8E3",color:"#0B4644",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center"}}>
+              <Share2 size={15} strokeWidth={2.2}/>
             </button>
             <button className="btn-press" onClick={()=>setShowReport(true)} title="Flag question" aria-label="Flag question" style={{width:36,height:36,borderRadius:11,background:"#F4F6F3",border:"1px solid #E4E8E3",color:"#56645E",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center"}}>
               <Flag size={15}/>

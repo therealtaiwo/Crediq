@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * SwipeableSheet
@@ -53,10 +54,19 @@ export default function SwipeableSheet({
     lockedAxis: null, // "y" | "x" | null
   });
 
-  // Smooth slide-up entrance on mount
+  // Smooth slide-up entrance on mount + lock background scroll while open
   useEffect(() => {
     const id = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(id);
+    const prevOverflow = typeof document !== "undefined" ? document.body.style.overflow : "";
+    if (typeof document !== "undefined") {
+      document.body.style.overflow = "hidden";
+    }
+    return () => {
+      cancelAnimationFrame(id);
+      if (typeof document !== "undefined") {
+        document.body.style.overflow = prevOverflow;
+      }
+    };
   }, []);
 
   const triggerClose = () => {
@@ -245,7 +255,7 @@ export default function SwipeableSheet({
     ? "translate3d(0, 100%, 0)"
     : `translate3d(0, ${dragY}px, 0)`;
 
-  return (
+  const sheetMarkup = (
     <div
       role="dialog"
       aria-modal="true"
@@ -337,4 +347,9 @@ export default function SwipeableSheet({
       </div>
     </div>
   );
+
+  if (typeof document !== "undefined" && document.body) {
+    return createPortal(sheetMarkup, document.body);
+  }
+  return sheetMarkup;
 }

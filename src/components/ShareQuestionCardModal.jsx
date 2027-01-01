@@ -164,7 +164,7 @@ async function renderQuestionCardBlob({ examTrack, subject, questionText, option
   const cardX = 72;
   const cardY = 308;
   const cardW = W - 144;
-  const cardH = 824;
+  const cardH = 886;
 
   ctx.save();
   ctx.shadowColor = "rgba(11, 70, 68, 0.22)";
@@ -246,18 +246,11 @@ async function renderQuestionCardBlob({ examTrack, subject, questionText, option
     }
   });
 
-  // 5. Bottom-Center CTA + Official Link (exact placement requested!)
+  // 5. Clean, non-spammy bottom-center domain (group-admin friendly!)
   ctx.textAlign = "center";
-  rrect(ctx, 180, 1164, W - 360, 74, 22);
-  ctx.fillStyle = "#FAB008";
-  ctx.fill();
   ctx.fillStyle = "#0B4644";
-  ctx.font = "800 27px 'Onest', sans-serif";
-  ctx.fillText("Tap link to check answer & Q's breakdown  →", W / 2, 1211);
-
-  ctx.fillStyle = "#0B4644";
-  ctx.font = "800 28px 'Onest', sans-serif";
-  ctx.fillText(shortLink || "crediq.com.ng", W / 2, 1288);
+  ctx.font = "800 32px 'Onest', sans-serif";
+  ctx.fillText("crediq.com.ng", W / 2, 1272);
 
   return new Promise((resolve) => cv.toBlob((b) => resolve(b), "image/png"));
 }
@@ -344,7 +337,7 @@ export default function ShareQuestionCardModal({
     };
   }, [question, subject, examTrack]);
 
-  const shareText = `Can you get this ${examTrack} ${subject || ""} question right? Pick A, B, C or D & see Q's breakdown (no signup):\n${shareUrl}`;
+  const shareText = `What's the answer here — A, B, C or D?`;
 
   const handleDownload = () => {
     if (!pngBlob) return;
@@ -437,7 +430,7 @@ export default function ShareQuestionCardModal({
               boxShadow: "0 10px 24px rgba(250, 176, 8, 0.30)",
             }}
           >
-            Share Card + Link →
+            Share Question Card →
           </button>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>

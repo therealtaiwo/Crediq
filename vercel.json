@@ -723,6 +723,26 @@
       "destination": "/unical-medicine-cutoff-2027.html"
     },
     {
+      "source": "/jamb-2027-registration-date-requirements",
+      "destination": "/jamb-2027-registration-date-requirements.html"
+    },
+    {
+      "source": "/how-to-score-300-in-jamb-2027",
+      "destination": "/how-to-score-300-in-jamb-2027.html"
+    },
+    {
+      "source": "/jamb-2027-subject-combinations-all-courses",
+      "destination": "/jamb-2027-subject-combinations-all-courses.html"
+    },
+    {
+      "source": "/jupeb-2027-registration-timetable-passing-points",
+      "destination": "/jupeb-2027-registration-timetable-passing-points.html"
+    },
+    {
+      "source": "/jamb-2027-exam-date-countdown-timetable",
+      "destination": "/jamb-2027-exam-date-countdown-timetable.html"
+    },
+    {
       "source": "/parent-pay/:token",
       "destination": "/parent-pay.html"
     },

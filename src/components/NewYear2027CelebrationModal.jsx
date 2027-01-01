@@ -1,8 +1,15 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { X, Users, HeartHandshake, ArrowRight, Sparkles } from "lucide-react";
 
-const COLORS = ["#FAB008", "#0B4644", "#22C55E", "#FDE047", "#FFFCF3", "#14B8A6"];
+const FIREWORK_PALETTE = [
+  "#FAB008",
+  "#FDE047",
+  "#FFF7D6",
+  "#34D399",
+  "#FFFCF3",
+  "#F59E0B",
+];
 
 function getFirstName(user) {
   const raw = String(user?.name || user?.display_name || user?.fullName || "").trim();
@@ -28,81 +35,127 @@ export default function NewYear2027CelebrationModal({
   onOpenParentPay,
 }) {
   const canvasRef = useRef(null);
+  const spawnBurstRef = useRef(null);
 
-  // Lightweight 60fps confetti burst (~3.4s, auto-stops to save battery)
+  // Full-screen 60fps golden fireworks + floating stardust + interactive tap-to-burst
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext("2d");
     if (!ctx) return undefined;
 
+    let w = window.innerWidth;
+    let h = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.scale(dpr, dpr);
 
-    const particles = Array.from({ length: 56 }, (_, i) => {
-      const fromLeft = i % 2 === 0;
-      const startX = fromLeft ? w * (0.15 + Math.random() * 0.25) : w * (0.6 + Math.random() * 0.25);
-      const startY = h * (0.18 + Math.random() * 0.14);
-      const angle = (fromLeft ? -0.9 : -2.2) + (Math.random() - 0.5) * 1.1;
-      const speed = 5 + Math.random() * 7.5;
-      return {
-        x: startX,
-        y: startY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 2.5,
-        size: 5 + Math.random() * 6,
-        color: COLORS[i % COLORS.length],
-        rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.22,
-        isRect: i % 3 !== 0,
-      };
-    });
+    const resize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
 
-    const startTime = performance.now();
-    let rafId = 0;
+    const sparks = [];
+    const stars = Array.from({ length: 34 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 0.9 + Math.random() * 1.9,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.015 + Math.random() * 0.025,
+    }));
 
-    const tick = (now) => {
-      const elapsed = now - startTime;
-      if (elapsed > 3400) {
-        ctx.clearRect(0, 0, w, h);
-        return;
+    const spawnBurst = (cx, cy, count = 42, power = 1) => {
+      const baseColor = FIREWORK_PALETTE[Math.floor(Math.random() * FIREWORK_PALETTE.length)];
+      for (let i = 0; i < count; i += 1) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = (2.2 + Math.random() * 5.2) * power;
+        sparks.push({
+          x: cx,
+          y: cy,
+          px: cx,
+          py: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.7,
+          life: 1,
+          decay: 0.013 + Math.random() * 0.012,
+          size: 1.8 + Math.random() * 2.6,
+          color: i % 3 === 0 ? "#FFFCF3" : i % 2 === 0 ? "#FAB008" : baseColor,
+        });
       }
-      ctx.clearRect(0, 0, w, h);
-      const fade = elapsed > 2400 ? Math.max(0, 1 - (elapsed - 2400) / 1000) : 1;
+    };
+    spawnBurstRef.current = spawnBurst;
 
-      for (const p of particles) {
+    // Choreographed opening fireworks sequence
+    const timers = [
+      setTimeout(() => spawnBurst(w * 0.22, h * 0.2, 44, 1.05), 140),
+      setTimeout(() => spawnBurst(w * 0.78, h * 0.18, 44, 1.05), 420),
+      setTimeout(() => spawnBurst(w * 0.5, h * 0.14, 52, 1.2), 780),
+      setTimeout(() => spawnBurst(w * 0.16, h * 0.34, 34, 0.9), 1550),
+      setTimeout(() => spawnBurst(w * 0.84, h * 0.32, 34, 0.9), 1950),
+    ];
+
+    let rafId = 0;
+    const render = () => {
+      ctx.clearRect(0, 0, w, h);
+
+      // Gentle breathing golden stardust
+      for (const s of stars) {
+        s.phase += s.speed;
+        const alpha = 0.16 + 0.34 * (0.5 + 0.5 * Math.sin(s.phase));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(250, 210, 90, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+
+      // Luminous firework trails
+      for (let i = sparks.length - 1; i >= 0; i -= 1) {
+        const p = sparks[i];
+        p.px = p.x;
+        p.py = p.y;
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.22; // gentle gravity
-        p.vx *= 0.992;
-        p.rot += p.vrot;
+        p.vx *= 0.968;
+        p.vy = p.vy * 0.968 + 0.085;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
 
         ctx.save();
-        ctx.globalAlpha = fade;
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = p.color;
-        if (p.isRect) {
-          ctx.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6);
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size * 0.42, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = p.size;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(p.px, p.py);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 0.45, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
-      rafId = requestAnimationFrame(tick);
+
+      rafId = requestAnimationFrame(render);
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(render);
+    return () => {
+      timers.forEach(clearTimeout);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+    };
   }, []);
 
-  // Lock background scroll while open
+  // Lock background scroll
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -111,38 +164,87 @@ export default function NewYear2027CelebrationModal({
     };
   }, []);
 
+  const handleSkyTap = useCallback((e) => {
+    if (spawnBurstRef.current) {
+      spawnBurstRef.current(e.clientX, e.clientY, 36, 0.95);
+    }
+  }, []);
+
   const firstName = getFirstName(user);
   const examLabel = getExamLabel(user);
 
   return createPortal(
     <div
-      onClick={onClose}
+      onClick={handleSkyTap}
       style={{
         position: "fixed",
         inset: 0,
         zIndex: 1200,
-        background: "rgba(6, 30, 29, 0.72)",
-        backdropFilter: "blur(6px)",
-        WebkitBackdropFilter: "blur(6px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "18px 16px",
+        background:
+          "radial-gradient(900px 620px at 50% 18%, rgba(250, 176, 8, 0.22) 0%, rgba(250, 176, 8, 0) 58%), radial-gradient(700px 600px at 18% 85%, rgba(20, 184, 166, 0.16) 0%, rgba(5, 34, 33, 0) 60%), linear-gradient(165deg, #0B4644 0%, #062E2C 52%, #041D1C 100%)",
+        color: "#FFFCF3",
         fontFamily: "'Onest', -apple-system, BlinkMacSystemFont, sans-serif",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "space-between",
+        overflowY: "auto",
+        WebkitOverflowScrolling: "touch",
+        padding: "max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom))",
       }}
     >
       <style>{`
-        @keyframes cqNyPopIn {
-          0% { opacity: 0; transform: translateY(22px) scale(0.94); }
+        @keyframes cqNyFadeUp {
+          0% { opacity: 0; transform: translateY(22px) scale(0.97); }
           100% { opacity: 1; transform: translateY(0) scale(1); }
         }
-        @keyframes cqNyFloatQ {
+        @keyframes cqNyQEntrance {
+          0% { opacity: 0; transform: scale(0.72) translateY(24px); }
+          65% { opacity: 1; transform: scale(1.05) translateY(-4px); }
+          100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes cqNyQFloat {
           0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
-          50% { transform: translateY(-6px) rotate(1.5deg); }
+          50% { transform: translateY(-8px) rotate(1.5deg); }
+        }
+        @keyframes cqNyAuraPulse {
+          0%, 100% { transform: scale(0.96); opacity: 0.65; }
+          50% { transform: scale(1.08); opacity: 1; }
+        }
+        @keyframes cqNy2027Reveal {
+          0% { opacity: 0; transform: scale(0.86); letter-spacing: 0.08em; }
+          100% { opacity: 1; transform: scale(1); letter-spacing: -0.06em; }
+        }
+        @keyframes cqNyShimmer {
+          0% { background-position: -200% 0; }
+          100% { background-position: 200% 0; }
+        }
+        .cq-ny-stagger-1 { opacity: 0; animation: cqNyFadeUp 0.55s cubic-bezier(0.22,1,0.36,1) 0.12s forwards; }
+        .cq-ny-stagger-2 { opacity: 0; animation: cqNyFadeUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.28s forwards; }
+        .cq-ny-stagger-3 { opacity: 0; animation: cqNyFadeUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.44s forwards; }
+        .cq-ny-stagger-4 { opacity: 0; animation: cqNyFadeUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.58s forwards; }
+        .cq-ny-card {
+          transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+        }
+        .cq-ny-card:active {
+          transform: scale(0.98);
         }
       `}</style>
 
-      {/* Confetti Canvas */}
+      {/* Subtle Architectural Grid */}
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          backgroundImage:
+            "linear-gradient(rgba(255,252,243,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,252,243,0.035) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+          pointerEvents: "none",
+          zIndex: 1,
+        }}
+      />
+
+      {/* Full-Screen Golden Fireworks Canvas */}
       <canvas
         ref={canvasRef}
         style={{
@@ -151,173 +253,241 @@ export default function NewYear2027CelebrationModal({
           width: "100%",
           height: "100%",
           pointerEvents: "none",
-          zIndex: 1202,
+          zIndex: 2,
         }}
       />
 
-      {/* Celebration Card */}
+      {/* Top Brand + Close Bar */}
       <div
-        onClick={(e) => e.stopPropagation()}
         style={{
           position: "relative",
-          zIndex: 1201,
+          zIndex: 4,
           width: "100%",
-          maxWidth: 400,
-          borderRadius: 28,
-          overflow: "hidden",
-          background: "#FFFCF3",
-          boxShadow: "0 28px 64px rgba(0, 0, 0, 0.42)",
-          animation: "cqNyPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+          maxWidth: 420,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingTop: 4,
         }}
       >
-        {/* Top Deep Forest Hero */}
+        <div style={{ fontSize: 22, fontWeight: 900, letterSpacing: "-0.03em", color: "#FFFCF3" }}>
+          CrediQ<span style={{ color: "#FAB008" }}>.</span>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          aria-label="Close New Year celebration"
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: "50%",
+            border: "1px solid rgba(255,252,243,0.2)",
+            background: "rgba(255,252,243,0.08)",
+            backdropFilter: "blur(8px)",
+            color: "#FFFCF3",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+          }}
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      {/* Center Stage: Monumental 2027 + Hero Q + Personalized Headline */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 4,
+          width: "100%",
+          maxWidth: 420,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          textAlign: "center",
+          margin: "auto 0",
+          padding: "10px 0 14px",
+        }}
+      >
+        {/* Q + Monumental 2027 Halo */}
         <div
           style={{
             position: "relative",
-            background: "linear-gradient(155deg, #0D5250 0%, #0B4644 60%, #073331 100%)",
-            padding: "22px 22px 20px",
-            color: "#FFFCF3",
-            overflow: "hidden",
+            width: "100%",
+            height: 178,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            marginBottom: 8,
           }}
         >
-          {/* Subtle 2027 Watermark */}
+          {/* Giant Translucent 2027 Behind Q */}
           <div
             style={{
               position: "absolute",
-              right: -12,
-              top: -14,
-              fontSize: 112,
+              fontSize: "clamp(108px, 30vw, 138px)",
               fontWeight: 900,
-              letterSpacing: "-0.05em",
-              color: "rgba(250, 176, 8, 0.09)",
-              lineHeight: 1,
-              pointerEvents: "none",
+              lineHeight: 0.9,
+              color: "rgba(250, 176, 8, 0.13)",
               userSelect: "none",
+              pointerEvents: "none",
+              animation: "cqNy2027Reveal 0.8s cubic-bezier(0.22,1,0.36,1) forwards",
             }}
           >
             2027
           </div>
 
-          {/* Close Button */}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close New Year greeting"
+          {/* Golden Radial Aura */}
+          <div
             style={{
               position: "absolute",
-              top: 14,
-              right: 14,
-              width: 34,
-              height: 34,
+              width: 170,
+              height: 170,
               borderRadius: "50%",
-              border: "1px solid rgba(255,252,243,0.22)",
-              background: "rgba(255,252,243,0.1)",
-              color: "#FFFCF3",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-              zIndex: 3,
+              background: "radial-gradient(circle, rgba(250,176,8,0.34) 0%, rgba(250,176,8,0) 70%)",
+              animation: "cqNyAuraPulse 3s ease-in-out infinite",
+              pointerEvents: "none",
             }}
-          >
-            <X size={17} />
-          </button>
+          />
 
-          <div style={{ display: "flex", alignItems: "center", gap: 14, position: "relative", zIndex: 2 }}>
+          {/* Hero Q Celebration */}
+          <div style={{ animation: "cqNyQEntrance 0.65s cubic-bezier(0.22,1,0.36,1) forwards" }}>
             <img
-              src="/images/q/256/q-celebration.webp"
+              src="/images/q/512/q-celebration.webp"
               alt="Q celebrating 2027"
-              width={78}
-              height={78}
+              width={142}
+              height={142}
               style={{
-                width: 78,
-                height: 78,
+                width: 142,
+                height: 142,
                 objectFit: "contain",
-                flexShrink: 0,
-                filter: "drop-shadow(0 10px 18px rgba(0,0,0,0.3))",
-                animation: "cqNyFloatQ 2.8s ease-in-out infinite",
+                filter: "drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45))",
+                animation: "cqNyQFloat 3.2s ease-in-out 0.65s infinite",
               }}
             />
-            <div style={{ paddingRight: 24 }}>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 5,
-                  background: "rgba(250, 176, 8, 0.18)",
-                  border: "1px solid rgba(250, 176, 8, 0.5)",
-                  color: "#FAB008",
-                  fontSize: 10.5,
-                  fontWeight: 800,
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                  marginBottom: 7,
-                }}
-              >
-                <Sparkles size={11} />
-                Happy New Year · 2027
-              </div>
-              <div style={{ fontSize: 23, fontWeight: 900, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
-                Happy New Year, {firstName}!
-              </div>
-            </div>
           </div>
-
-          <p
-            style={{
-              margin: "12px 0 0",
-              fontSize: 13.5,
-              lineHeight: 1.5,
-              color: "rgba(255, 252, 243, 0.86)",
-              position: "relative",
-              zIndex: 2,
-            }}
-          >
-            2027 is your year to clear <strong style={{ color: "#FAB008" }}>{examLabel}</strong> in one sitting. Q just unlocked two new upgrades for you today:
-          </p>
         </div>
 
-        {/* Lower Ivory Body with 2 Interactive Upgrade Tiles */}
-        <div style={{ padding: "18px 18px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+        {/* Shimmer Pill */}
+        <div
+          className="cq-ny-stagger-1"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "6px 14px",
+            borderRadius: 999,
+            background: "rgba(250, 176, 8, 0.14)",
+            border: "1px solid rgba(250, 176, 8, 0.48)",
+            color: "#FAB008",
+            fontSize: 11.5,
+            fontWeight: 800,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            marginBottom: 14,
+          }}
+        >
+          <Sparkles size={13} />
+          Happy New Year · 2027
+        </div>
+
+        {/* Big Personalized Editorial Headline */}
+        <h1
+          className="cq-ny-stagger-2"
+          style={{
+            margin: 0,
+            fontSize: "clamp(32px, 9vw, 40px)",
+            fontWeight: 900,
+            lineHeight: 1.06,
+            letterSpacing: "-0.035em",
+            color: "#FFFCF3",
+          }}
+        >
+          {firstName},<br />
+          <span
+            style={{
+              background: "linear-gradient(90deg, #FAB008 0%, #FFF1B8 50%, #FAB008 100%)",
+              backgroundSize: "200% auto",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              animation: "cqNyShimmer 4s linear infinite",
+            }}
+          >
+            this is your year.
+          </span>
+        </h1>
+
+        <p
+          className="cq-ny-stagger-2"
+          style={{
+            margin: "12px 0 22px",
+            fontSize: 14.5,
+            lineHeight: 1.5,
+            color: "rgba(255, 252, 243, 0.78)",
+            maxWidth: 340,
+          }}
+        >
+          One sitting for <strong style={{ color: "#FFFCF3" }}>{examLabel}</strong>. No guesswork. Two new CrediQ upgrades just went live for you today:
+        </p>
+
+        {/* Two Frosted Glass Interactive Upgrade Cards */}
+        <div
+          className="cq-ny-stagger-3"
+          style={{
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+            textAlign: "left",
+          }}
+        >
           <button
             type="button"
-            onClick={() => {
+            className="cq-ny-card"
+            onClick={(e) => {
+              e.stopPropagation();
               onClose();
               if (onOpenChallenges) onOpenChallenges();
             }}
             style={{
               width: "100%",
               textAlign: "left",
-              background: "#FFFFFF",
-              border: "1.5px solid #D9E8E3",
-              borderRadius: 18,
-              padding: "13px 14px",
+              background: "rgba(255, 252, 243, 0.08)",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+              border: "1px solid rgba(250, 176, 8, 0.34)",
+              borderRadius: 20,
+              padding: "14px 16px",
               display: "flex",
               alignItems: "center",
-              gap: 12,
+              gap: 13,
               cursor: "pointer",
+              color: "#FFFCF3",
             }}
           >
             <div
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 13,
-                background: "#E8F5F0",
-                color: "#0B4644",
+                width: 44,
+                height: 44,
+                borderRadius: 14,
+                background: "rgba(250, 176, 8, 0.16)",
+                border: "1px solid rgba(250, 176, 8, 0.4)",
+                color: "#FAB008",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
               }}
             >
-              <Users size={20} />
+              <Users size={21} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                <span style={{ fontSize: 14.5, fontWeight: 800, color: "#0B4644" }}>Group Challenges</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 2 }}>
+                <span style={{ fontSize: 15, fontWeight: 800, color: "#FFFCF3" }}>Group Challenges</span>
                 <span
                   style={{
                     fontSize: 9.5,
@@ -329,59 +499,65 @@ export default function NewYear2027CelebrationModal({
                     letterSpacing: "0.05em",
                   }}
                 >
-                  NEW
+                  LIVE
                 </span>
               </div>
-              <div style={{ fontSize: 12.5, color: "#526965", lineHeight: 1.35 }}>
-                Dare your study group on 5 real questions — no signup needed for friends.
+              <div style={{ fontSize: 12.5, color: "rgba(255,252,243,0.74)", lineHeight: 1.35 }}>
+                Dare your study group on 5 real questions — no signup for friends.
               </div>
             </div>
-            <ArrowRight size={17} color="#0B4644" style={{ flexShrink: 0 }} />
+            <ArrowRight size={18} color="#FAB008" style={{ flexShrink: 0 }} />
           </button>
 
           <button
             type="button"
-            onClick={() => {
+            className="cq-ny-card"
+            onClick={(e) => {
+              e.stopPropagation();
               onClose();
               if (onOpenParentPay) onOpenParentPay();
             }}
             style={{
               width: "100%",
               textAlign: "left",
-              background: "#FFFFFF",
-              border: "1.5px solid #F1E3BC",
-              borderRadius: 18,
-              padding: "13px 14px",
+              background: "rgba(255, 252, 243, 0.06)",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+              border: "1px solid rgba(255, 252, 243, 0.16)",
+              borderRadius: 20,
+              padding: "14px 16px",
               display: "flex",
               alignItems: "center",
-              gap: 12,
+              gap: 13,
               cursor: "pointer",
+              color: "#FFFCF3",
             }}
           >
             <div
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 13,
-                background: "#FEF6DF",
-                color: "#9A6700",
+                width: 44,
+                height: 44,
+                borderRadius: 14,
+                background: "rgba(52, 211, 153, 0.14)",
+                border: "1px solid rgba(52, 211, 153, 0.35)",
+                color: "#34D399",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
               }}
             >
-              <HeartHandshake size={20} />
+              <HeartHandshake size={21} />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                <span style={{ fontSize: 14.5, fontWeight: 800, color: "#0B4644" }}>Ask a Parent to Pay</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 2 }}>
+                <span style={{ fontSize: 15, fontWeight: 800, color: "#FFFCF3" }}>Ask a Parent to Pay</span>
                 <span
                   style={{
                     fontSize: 9.5,
                     fontWeight: 900,
-                    background: "#0B4644",
-                    color: "#FAB008",
+                    background: "rgba(255,252,243,0.16)",
+                    color: "#FFFCF3",
                     padding: "2px 7px",
                     borderRadius: 999,
                     letterSpacing: "0.05em",
@@ -390,37 +566,59 @@ export default function NewYear2027CelebrationModal({
                   NEW
                 </span>
               </div>
-              <div style={{ fontSize: 12.5, color: "#526965", lineHeight: 1.35 }}>
+              <div style={{ fontSize: 12.5, color: "rgba(255,252,243,0.74)", lineHeight: 1.35 }}>
                 Send Mum, Dad, or a sponsor a 1-tap link — unlocks automatically.
               </div>
             </div>
-            <ArrowRight size={17} color="#0B4644" style={{ flexShrink: 0 }} />
+            <ArrowRight size={18} color="rgba(255,252,243,0.75)" style={{ flexShrink: 0 }} />
           </button>
+        </div>
+      </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              marginTop: 4,
-              width: "100%",
-              padding: "14px 18px",
-              borderRadius: 16,
-              border: "none",
-              background: "#FAB008",
-              color: "#0B4644",
-              fontSize: 15,
-              fontWeight: 900,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              boxShadow: "0 8px 20px rgba(250, 176, 8, 0.28)",
-            }}
-          >
-            Let’s Make 2027 Count
-            <ArrowRight size={17} />
-          </button>
+      {/* Bottom Primary Gold CTA + Tap Hint */}
+      <div
+        className="cq-ny-stagger-4"
+        style={{
+          position: "relative",
+          zIndex: 4,
+          width: "100%",
+          maxWidth: 420,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 10,
+        }}
+      >
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          style={{
+            width: "100%",
+            padding: "16px 20px",
+            borderRadius: 18,
+            border: "none",
+            background: "linear-gradient(135deg, #FBC02D 0%, #FAB008 100%)",
+            color: "#062E2C",
+            fontSize: 16,
+            fontWeight: 900,
+            letterSpacing: "-0.01em",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            boxShadow: "0 14px 34px rgba(250, 176, 8, 0.34)",
+          }}
+        >
+          Let’s Make 2027 Count
+          <ArrowRight size={18} />
+        </button>
+
+        <div style={{ fontSize: 11.5, color: "rgba(255, 252, 243, 0.48)", fontWeight: 600 }}>
+          Tap anywhere on the sky for fireworks ✨
         </div>
       </div>
     </div>,

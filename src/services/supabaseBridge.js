@@ -973,15 +973,33 @@ function getOrCreateVisitorId() {
   }
 }
 
+const BOT_UA_PATTERN = /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|facebot|whatsapp|telegrambot|twitterbot|linkedinbot|discordbot|slackbot|bingpreview|googleother|google-inspectiontool|lighthouse|pagespeed|headlesschrome|phantomjs|playwright|puppeteer|curl\/|wget\/|python-requests|go-http-client|prerender|safelinks|barracuda|proofpoint|mimecast|urlscan|ahrefs|semrush|mj12bot|dotbot|bytespider|petalbot|yandex|duckduckbot|applebot|oai-searchbot|gptbot|claudebot|perplexitybot/i;
+
+function isLikelyBotClient() {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return true;
+  try {
+    if (navigator.webdriver) return true;
+    const ua = String(navigator.userAgent || "");
+    if (!ua || BOT_UA_PATTERN.test(ua)) return true;
+    if (typeof document !== "undefined" && document.visibilityState === "prerender") return true;
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 /**
  * Records a privacy-safe anonymous/authenticated funnel step into `public.funnel_events`.
  * Deduplicated per (visitor_id, step_name, Africa/Lagos day) so refreshes never inflate counts.
+ * Excludes search crawlers, link-preview fetchers, and email security scanners from analytics
+ * while still allowing them to crawl and render pages normally.
  */
 export function recordFunnelStepToSupabase(
   stepName,
   { learnerId = null, refCode = null, examTrack = null, metadata = {} } = {}
 ) {
   if (!stepName || typeof window === "undefined") return;
+  if (isLikelyBotClient()) return;
   const visitorId = getOrCreateVisitorId();
   if (!visitorId) return;
 

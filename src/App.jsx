@@ -16358,8 +16358,7 @@ export default function App() {
 
   useEffect(()=>{
     const uid = user?.isGuest ? null : (user?.uid || null);
-    if(screen==="onboard") recordFunnelStepToSupabase("onboarding_started",{learnerId:uid,examTrack:user?.examTrack});
-    else if(screen==="auth") recordFunnelStepToSupabase("auth_prompt_shown",{learnerId:uid,examTrack:user?.examTrack});
+    if(screen==="auth") recordFunnelStepToSupabase("auth_prompt_shown",{learnerId:uid,examTrack:user?.examTrack});
     else if(screen==="dashboard") recordFunnelStepToSupabase("home_viewed",{learnerId:uid,examTrack:user?.examTrack});
   },[screen,user?.uid,user?.isGuest,user?.examTrack]);
 
@@ -16710,6 +16709,10 @@ export default function App() {
               onBackToHome={()=>setScreen("dashboard")}
               initialShowWelcome={onboardStartWithWelcome}
               onSignIn={()=>openAuthFlow("login","")}
+              onOnboardingStart={(track)=>{
+                const uid = user?.isGuest ? null : (user?.uid || null);
+                recordFunnelStepToSupabase("onboarding_started",{learnerId:uid,examTrack:track||user?.examTrack});
+              }}
             />
           )}
           {screen==="postonboard"&&user&&<PostOnboardingHookScreen user={user} T={T}

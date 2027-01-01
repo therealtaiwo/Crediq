@@ -447,10 +447,12 @@ export default function OnboardingFlowScreen({
   onBackToHome,
   initialShowWelcome = false,
   onSignIn,
+  onOnboardingStart,
 }) {
   // Stages:
   // Streamlined 4-step cinematic onboarding (zero Continue-Continue-Continue fatigue)
   const [stage, setStage] = useState(initialShowWelcome ? "welcome" : "ask_name");
+  const onboardingStartedFiredRef = useRef(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -517,6 +519,20 @@ export default function OnboardingFlowScreen({
       prev.includes(examCode) ? prev.filter((x) => x !== examCode) : [...prev, examCode]
     );
   };
+
+  // Only count onboarding_started once a real user advances past the welcome screen
+  // or actively starts filling in onboarding (never on blank page load).
+  useEffect(() => {
+    if (onboardingStartedFiredRef.current || !onOnboardingStart) return;
+    const movedPastWelcome = initialShowWelcome && stage !== "welcome";
+    const interactedDirectly =
+      !initialShowWelcome &&
+      (stage !== "ask_name" || learnerName.trim().length >= 2 || selectedExams.length > 0);
+    if (movedPastWelcome || interactedDirectly) {
+      onboardingStartedFiredRef.current = true;
+      onOnboardingStart(selectedExams[0] || user?.examTrack || null);
+    }
+  }, [stage, initialShowWelcome, learnerName, selectedExams, onOnboardingStart, user?.examTrack]);
 
   const toggleJambSubject = (sub) => {
     if (sub === "Use of English") return; // Required in JAMB

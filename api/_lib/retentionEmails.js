@@ -559,6 +559,11 @@ Unsubscribe: ${unsubUrl}`;
   return { subject, html, text };
 }
 
+function buildUnsubscribeUrl(learnerId) {
+  const unsubSig = signUnsubscribeToken(learnerId);
+  return `${APP_ORIGIN}/api/send-notifications?action=unsubscribe&uid=${encodeURIComponent(learnerId)}&sig=${encodeURIComponent(unsubSig)}`;
+}
+
 export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY, dryRun = false } = {}) {
   const brevoKey = process.env.BREVO_API_KEY;
   if (!brevoKey && !dryRun) {
@@ -591,6 +596,7 @@ export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY,
   let failed = 0;
   const errors = [];
 
+  const queue = [];
   for (const p of profiles) {
     const email = String(p.email || "").trim().toLowerCase();
     if (!email || !email.includes("@")) continue;
@@ -598,54 +604,63 @@ export async function runNewYear2027QBlast({ apiKey = SUPABASE_SERVICE_ROLE_KEY,
       skippedAlreadySent += 1;
       continue;
     }
+    sentIds.add(String(p.id));
+    queue.push({ p, email });
+  }
 
-    const firstName = getFirstName(p.display_name, email);
-    const examLabel = detectStudentExamLabel(p.subjects);
-    const unsubUrl = buildUnsubscribeUrl(p.id);
-    const content = buildNewYear2027QEmail({ firstName, examLabel, unsubUrl });
+  if (dryRun) {
+    return { ok: true, dryRun, eligible: profiles.length, sent: queue.length, skippedAlreadySent, failed: 0, errors: [] };
+  }
 
-    if (dryRun) {
-      sent += 1;
-      continue;
-    }
+  // Send in parallel batches of 10 so all 81 emails finish in ~2-3 seconds (well under serverless timeout)
+  const BATCH_SIZE = 10;
+  for (let i = 0; i < queue.length; i += BATCH_SIZE) {
+    const chunk = queue.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      chunk.map(async ({ p, email }) => {
+        const firstName = getFirstName(p.display_name);
+        const examLabel = detectStudentExamLabel(p.subjects);
+        const unsubUrl = buildUnsubscribeUrl(p.id);
+        const content = buildNewYear2027QEmail({ firstName, examLabel, unsubUrl });
 
-    try {
-      const msgId = await sendViaBrevo({
-        brevoKey,
-        toEmail: email,
-        toName: firstName,
-        senderName: "Q from CrediQ",
-        tags: [dedupeKey],
-        subject: content.subject,
-        html: content.html,
-        text: content.text,
-        unsubUrl,
-      });
+        try {
+          const msgId = await sendViaBrevo({
+            brevoKey,
+            toEmail: email,
+            toName: firstName,
+            senderName: "Q from CrediQ",
+            tags: [dedupeKey],
+            subject: content.subject,
+            html: content.html,
+            text: content.text,
+            unsubUrl,
+          });
 
-      await fetch(`${SUPABASE_URL}/rest/v1/retention_email_logs?on_conflict=learner_id,dedupe_key`, {
-        method: "POST",
-        headers: {
-          ...headers,
-          "Content-Type": "application/json",
-          Prefer: "resolution=ignore-duplicates,return=minimal",
-        },
-        body: JSON.stringify({
-          learner_id: p.id,
-          email_type: "new_year_2027",
-          dedupe_key: dedupeKey,
-          recipient_email: email,
-          subject: content.subject,
-          provider_message_id: msgId,
-          status: "sent",
-        }),
-      }).catch(() => {});
+          await fetch(`${SUPABASE_URL}/rest/v1/retention_email_logs?on_conflict=learner_id,dedupe_key`, {
+            method: "POST",
+            headers: {
+              ...headers,
+              "Content-Type": "application/json",
+              Prefer: "resolution=ignore-duplicates,return=minimal",
+            },
+            body: JSON.stringify({
+              learner_id: p.id,
+              email_type: "new_year_2027",
+              dedupe_key: dedupeKey,
+              recipient_email: email,
+              subject: content.subject,
+              provider_message_id: msgId,
+              status: "sent",
+            }),
+          }).catch(() => {});
 
-      sentIds.add(String(p.id));
-      sent += 1;
-    } catch (err) {
-      failed += 1;
-      errors.push({ email, message: String(err?.message || "Brevo error").slice(0, 120) });
-    }
+          sent += 1;
+        } catch (err) {
+          failed += 1;
+          errors.push({ email, message: String(err?.message || "Brevo error").slice(0, 120) });
+        }
+      })
+    );
   }
 
   return { ok: true, dryRun, eligible: profiles.length, sent, skippedAlreadySent, failed, errors: errors.slice(0, 5) };

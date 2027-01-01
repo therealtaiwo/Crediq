@@ -228,13 +228,17 @@ export default async function handler(req, res) {
       res.status(401).json({ error: "Founder authentication required." });
       return;
     }
-    if (req.query?.action === "ny2027_stats") {
-      const stats = await getNewYear2027QStats({ apiKey: SUPABASE_SERVICE_ROLE_KEY });
-      res.status(200).json(stats);
-      return;
+    try {
+      if (req.query?.action === "ny2027_stats") {
+        const stats = await getNewYear2027QStats({ apiKey: SUPABASE_SERVICE_ROLE_KEY });
+        res.status(200).json(stats);
+        return;
+      }
+      const result = await runNewYear2027QBlast({ apiKey: SUPABASE_SERVICE_ROLE_KEY, dryRun: req.query?.dry === "1" });
+      res.status(200).json(result);
+    } catch (err) {
+      res.status(500).json({ error: String(err?.message || "New Year blast failed") });
     }
-    const result = await runNewYear2027QBlast({ apiKey: SUPABASE_SERVICE_ROLE_KEY, dryRun: req.query?.dry === "1" });
-    res.status(200).json(result);
     return;
   }
 

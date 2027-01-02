@@ -743,6 +743,14 @@
       "destination": "/jamb-2027-exam-date-countdown-timetable.html"
     },
     {
+      "source": "/will-i-get-in",
+      "destination": "/will-i-get-in.html"
+    },
+    {
+      "source": "/admission-chances",
+      "destination": "/will-i-get-in.html"
+    },
+    {
       "source": "/parent-pay/:token",
       "destination": "/parent-pay.html"
     },

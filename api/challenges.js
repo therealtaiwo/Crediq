@@ -459,6 +459,65 @@ export default async function handler(req, res) {
     const action = String(body.action || "").trim().toLowerCase();
     const clientIp = getClientIp(req);
 
+    // 0. WILL I GET IN? 2027 — Live 60-Second 4-Subject JAMB Question Sampler (No login required!)
+    if (action === "admission_check") {
+      const burst = checkBurstRateLimit(`adm_check:${clientIp}`, 30, 10 * 60 * 1000);
+      if (burst.limited) {
+        return res.status(429).json({ error: "Too many checks right now. Give it a minute and try again." });
+      }
+      const rawSubjects = Array.isArray(body.subjects) ? body.subjects.slice(0, 4) : [];
+      const subjects = rawSubjects
+        .map((s) => String(s || "").trim())
+        .filter((s) => Boolean(UI_SUBJECT_TO_CANONICAL[s]));
+      if (subjects.length < 1) {
+        return res.status(400).json({ error: "Please provide valid JAMB subjects." });
+      }
+
+      const fetchedPerSubject = await Promise.all(
+        subjects.map(async (subName) => {
+          const canonicalCode = UI_SUBJECT_TO_CANONICAL[subName];
+          const rpcRows = await sbRest(serviceKey, "rpc/get_published_questions_for_subject_v1", {
+            method: "POST",
+            body: JSON.stringify({
+              p_exam_code: "JAMB",
+              p_subject_code: canonicalCode,
+            }),
+          }).catch(() => []);
+
+          const rawList = Array.isArray(rpcRows) ? rpcRows : [];
+          // Prefer crisp, self-contained text questions (no diagrams, no long reading passages)
+          const normalized = rawList
+            .filter((r) => !r?.assetPath)
+            .map((r) => normalizeServerObjectiveQuestion(r, subName))
+            .filter(Boolean);
+
+          const snappy = normalized.filter(
+            (q) =>
+              q.question.length >= 18 &&
+              q.question.length <= 260 &&
+              !q.question.includes("| ---") &&
+              Object.values(q.options).every((o) => o && o.length <= 120)
+          );
+          const pool = snappy.length > 0 ? snappy : normalized;
+          if (!pool.length) return null;
+
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          return {
+            id: picked.id,
+            subject: subName,
+            topic: picked.topic || subName,
+            question: picked.question,
+            options: picked.options,
+            correctAnswer: picked.correctAnswer,
+            explanation: picked.explanation,
+          };
+        })
+      );
+
+      const questions = fetchedPerSubject.filter(Boolean);
+      return res.status(200).json({ ok: true, questions });
+    }
+
     // 1. SHARE A QUESTION (No login required!)
     if (action === "share_question") {
       const burst = checkBurstRateLimit(`share_q:${clientIp}`, 30, 10 * 60 * 1000);

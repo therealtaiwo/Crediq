@@ -472,6 +472,7 @@ export default async function handler(req, res) {
       if (subjects.length < 1) {
         return res.status(400).json({ error: "Please provide valid JAMB subjects." });
       }
+      const perSubject = Number(body.perSubject) === 1 ? 1 : 2;
 
       const fetchedPerSubject = await Promise.all(
         subjects.map(async (subName) => {
@@ -498,23 +499,23 @@ export default async function handler(req, res) {
               !q.question.includes("| ---") &&
               Object.values(q.options).every((o) => o && o.length <= 120)
           );
-          const pool = snappy.length > 0 ? snappy : normalized;
-          if (!pool.length) return null;
+          const pool = snappy.length >= perSubject ? snappy : normalized;
+          if (!pool.length) return [];
 
-          const picked = pool[Math.floor(Math.random() * pool.length)];
-          return {
-            id: picked.id,
+          const picked = shuffleArray(pool).slice(0, perSubject);
+          return picked.map((q) => ({
+            id: q.id,
             subject: subName,
-            topic: picked.topic || subName,
-            question: picked.question,
-            options: picked.options,
-            correctAnswer: picked.correctAnswer,
-            explanation: picked.explanation,
-          };
+            topic: q.topic || subName,
+            question: q.question,
+            options: q.options,
+            correctAnswer: q.correctAnswer,
+            explanation: q.explanation,
+          }));
         })
       );
 
-      const questions = fetchedPerSubject.filter(Boolean);
+      const questions = fetchedPerSubject.flat();
       return res.status(200).json({ ok: true, questions });
     }
 
